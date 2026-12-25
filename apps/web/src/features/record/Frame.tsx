@@ -30,6 +30,8 @@ export function Frame(props: {
   subtitle: (string | null)[]
   deleteLabel: string
   onDelete: () => void
+  /** Under the header, in view on both phone tabs. */
+  actions?: ReactNode
   fields: ReactNode
   activity: ReactNode
 }) {
@@ -60,6 +62,7 @@ export function Frame(props: {
         </Button>
         <CloseButton />
       </header>
+      {props.actions}
       <fieldset className="mx-4 mt-3 flex w-fit gap-1 rounded-lg border border-line p-1 md:hidden">
         <legend className="sr-only">{t('record.show')}</legend>
         {(['history', 'fields'] as const).map((value) => (

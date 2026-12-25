@@ -183,6 +183,11 @@ test('adds, searches, opens and deletes a company', async ({ page }) => {
   await expect(rowButtons(page)).toHaveText(['Явір'])
   await page.getByRole('button', { name: 'Явір', exact: true }).click()
   await expect(page).toHaveURL(/company=[0-9a-f-]{36}/)
+  // The panel arrives a moment after the URL, and lies over the list once it has.
+  const panel = page.getByRole('dialog', { name: 'Явір' })
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
 
   await page.getByRole('button', { name: 'Видалити: Явір' }).click()
   await expect(page.getByRole('heading', { name: 'Нічого не знайдено' })).toBeVisible()
