@@ -1,6 +1,6 @@
 import type { Due, taskCreateSchema, taskListSchema, taskUpdateSchema } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
 import type { SelectedFields } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
@@ -57,8 +57,12 @@ const moment = sql`coalesce(${task.dueAt}, '-infinity')`
 
 export async function listTasks(ctx: ServiceContext, input: z.infer<typeof taskListSchema>) {
   const after = input.cursor ? decodeCursor(input.cursor) : null
+  // Finished tasks are read as a log, latest first; the others as a plan, soonest first.
+  const log = input.state === 'done'
   const [afterDay, afterMoment] = after?.[0].split('|') ?? []
-  const rows = await selectTasks(ctx, { sortValue: sql<string>`${day}::text || '|' || ${moment}::text` })
+  const rows = await selectTasks(ctx, {
+    sortValue: log ? sql<string>`${task.doneAt}::text` : sql<string>`${day}::text || '|' || ${moment}::text`,
+  })
     .where(
       and(
         visible(ctx),
@@ -70,12 +74,14 @@ export async function listTasks(ctx: ServiceContext, input: z.infer<typeof taskL
         input.dealId ? eq(task.dealId, input.dealId) : undefined,
         input.from ? gte(task.dueOn, input.from) : undefined,
         input.to ? lte(task.dueOn, input.to) : undefined,
-        after
-          ? sql`(${day}, ${moment}, ${task.id}) > (${afterDay}::date, ${afterMoment}::timestamptz, ${after[1]})`
-          : undefined,
+        !after
+          ? undefined
+          : log
+            ? sql`(${task.doneAt}, ${task.id}) < (${after[0]}::timestamptz, ${after[1]})`
+            : sql`(${day}, ${moment}, ${task.id}) > (${afterDay}::date, ${afterMoment}::timestamptz, ${after[1]})`,
       ),
     )
-    .orderBy(day, moment, task.id)
+    .orderBy(...(log ? [desc(task.doneAt), desc(task.id)] : [day, moment, task.id]))
     .limit(input.limit + 1)
 
   const page = rows.slice(0, input.limit)

@@ -86,6 +86,9 @@ Meetings and tasks differ by icon as well as colour.
 
 A row of chips wraps onto a second line when it does not fit.
 
+In the calendar, `Shift` with an arrow moves the focused task by a day or a week, `Space` ticks it, `T`
+moves it to tomorrow and `M` asks for a date.
+
 Shortcuts: `J/K` move in lists, `Enter` open, `Esc` close. `C` create and `/` search come with the command
 menu in Phase 2, as does `?` help.
 Single-key shortcuts must not fire while typing, and must be possible to turn off (WCAG 2.1.4).

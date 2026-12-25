@@ -29,6 +29,18 @@ describe('tasks', () => {
     expect(titles(await api.tasks.list({ to: '2027-01-01' }))).toEqual(['раніше'])
   })
 
+  it('lists finished tasks latest first, and pages without gaps', async () => {
+    const { api } = await testWorkspace(db)
+    for (const title of ['перше', 'друге', 'третє']) {
+      const { id } = await api.tasks.create({ title })
+      await api.tasks.setDone({ id, done: true })
+    }
+    const first = await api.tasks.list({ state: 'done', limit: 2 })
+    const rest = await api.tasks.list({ state: 'done', limit: 2, cursor: first.nextCursor })
+    expect([...titles(first), ...titles(rest)]).toEqual(['третє', 'друге', 'перше'])
+    expect(rest.nextCursor).toBeNull()
+  })
+
   it('assigns to the current user unless told otherwise, and changes or removes the date', async () => {
     const { api, userId } = await testWorkspace(db)
     const { id } = await api.tasks.create({ title: 'Дзвінок', due: { on: '2027-01-02' } })
