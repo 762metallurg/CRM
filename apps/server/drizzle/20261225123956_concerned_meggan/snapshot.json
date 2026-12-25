@@ -1,0 +1,2156 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "986187df-424a-419c-836e-e521d0f9b9b4",
+  "prevIds": [
+    "2f75886a-77a3-415b-b3b0-9a0c669a73d5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "channel_kind"
+      ],
+      "writes": [
+        "s|enum|public.channel_kind",
+        "n|enum|public.channel_kind",
+        "e|enum|public.channel_kind",
+        "n|type|public.channel_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "activity_type"
+      ],
+      "writes": [
+        "s|enum|public.activity_type",
+        "n|enum|public.activity_type",
+        "e|enum|public.activity_type",
+        "n|type|public.activity_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "company"
+      ],
+      "writes": [
+        "s|tbl|public.company",
+        "n|tbl|public.company",
+        "e|tbl|public.company",
+        "n|rel|public.company",
+        "n|type|public.company",
+        "n|rel|public.company_pkey",
+        "n|rel|public.company_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact"
+      ],
+      "writes": [
+        "s|tbl|public.contact",
+        "n|tbl|public.contact",
+        "e|tbl|public.contact",
+        "n|rel|public.contact",
+        "n|type|public.contact",
+        "n|rel|public.contact_pkey",
+        "n|rel|public.contact_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact_channel"
+      ],
+      "writes": [
+        "s|tbl|public.contact_channel",
+        "n|tbl|public.contact_channel",
+        "e|tbl|public.contact_channel",
+        "n|rel|public.contact_channel",
+        "n|type|public.contact_channel",
+        "n|rel|public.contact_channel_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.channel_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|tbl|public.activity",
+        "n|tbl|public.activity",
+        "e|tbl|public.activity",
+        "n|rel|public.activity",
+        "n|type|public.activity",
+        "n|rel|public.activity_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.activity_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "note"
+      ],
+      "writes": [
+        "s|tbl|public.note",
+        "n|tbl|public.note",
+        "e|tbl|public.note",
+        "n|rel|public.note",
+        "n|type|public.note",
+        "n|rel|public.note_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company",
+        "company_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_name_idx",
+        "n|idx|public.company_name_idx",
+        "e|idx|public.company_name_idx",
+        "n|rel|public.company_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.company.workspace_id",
+        "n|col|public.company.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company",
+        "company_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_search_idx",
+        "n|idx|public.company_search_idx",
+        "e|idx|public.company_search_idx",
+        "n|rel|public.company_search_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.company.search_text"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact",
+        "contact_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_name_idx",
+        "n|idx|public.contact_name_idx",
+        "e|idx|public.contact_name_idx",
+        "n|rel|public.contact_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact",
+        "contact_recent_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_recent_idx",
+        "n|idx|public.contact_recent_idx",
+        "e|idx|public.contact_recent_idx",
+        "n|rel|public.contact_recent_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.last_activity_at",
+        "n|col|public.contact.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact",
+        "contact_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_company_idx",
+        "n|idx|public.contact_company_idx",
+        "e|idx|public.contact_company_idx",
+        "n|rel|public.contact_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.company_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact",
+        "contact_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_search_idx",
+        "n|idx|public.contact_search_idx",
+        "e|idx|public.contact_search_idx",
+        "n|rel|public.contact_search_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.contact.search_text"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact_channel",
+        "contact_channel_contact_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_channel_contact_idx",
+        "n|idx|public.contact_channel_contact_idx",
+        "e|idx|public.contact_channel_contact_idx",
+        "n|rel|public.contact_channel_contact_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact_channel",
+        "n|sch|public",
+        "n|col|public.contact_channel.contact_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "contact_channel",
+        "contact_channel_match_idx"
+      ],
+      "writes": [
+        "s|idx|public.contact_channel_match_idx",
+        "n|idx|public.contact_channel_match_idx",
+        "e|idx|public.contact_channel_match_idx",
+        "n|rel|public.contact_channel_match_idx"
+      ],
+      "reads": [
+        "n|tbl|public.contact_channel",
+        "n|sch|public",
+        "n|col|public.contact_channel.workspace_id",
+        "n|col|public.contact_channel.kind",
+        "n|col|public.contact_channel.normalized"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity",
+        "activity_contact_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_contact_idx",
+        "n|idx|public.activity_contact_idx",
+        "e|idx|public.activity_contact_idx",
+        "n|rel|public.activity_contact_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.contact_id",
+        "n|col|public.activity.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity",
+        "activity_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_company_idx",
+        "n|idx|public.activity_company_idx",
+        "e|idx|public.activity_company_idx",
+        "n|rel|public.activity_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.company_id",
+        "n|col|public.activity.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "company"
+      ],
+      "writes": [
+        "s|fk|public.company.company_workspace_id_workspace_id_fkey",
+        "n|fk|public.company.company_workspace_id_workspace_id_fkey",
+        "e|fk|public.company.company_workspace_id_workspace_id_fkey",
+        "n|con|public.company.company_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.company.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "company"
+      ],
+      "writes": [
+        "s|fk|public.company.company_owner_id_user_id_fkey",
+        "n|fk|public.company.company_owner_id_user_id_fkey",
+        "e|fk|public.company.company_owner_id_user_id_fkey",
+        "n|con|public.company.company_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.company.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact"
+      ],
+      "writes": [
+        "s|fk|public.contact.contact_workspace_id_workspace_id_fkey",
+        "n|fk|public.contact.contact_workspace_id_workspace_id_fkey",
+        "e|fk|public.contact.contact_workspace_id_workspace_id_fkey",
+        "n|con|public.contact.contact_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact"
+      ],
+      "writes": [
+        "s|fk|public.contact.contact_owner_id_user_id_fkey",
+        "n|fk|public.contact.contact_owner_id_user_id_fkey",
+        "e|fk|public.contact.contact_owner_id_user_id_fkey",
+        "n|con|public.contact.contact_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.contact.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact"
+      ],
+      "writes": [
+        "s|fk|public.contact.contact_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|fk|public.contact.contact_workspace_id_company_id_company_workspace_id_id_fkey",
+        "e|fk|public.contact.contact_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|con|public.contact.contact_workspace_id_company_id_company_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.company_id",
+        "n|col|public.company.workspace_id",
+        "n|col|public.company.id",
+        "e|uniqueness|public.company.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact_channel"
+      ],
+      "writes": [
+        "s|fk|public.contact_channel.contact_channel_workspace_id_workspace_id_fkey",
+        "n|fk|public.contact_channel.contact_channel_workspace_id_workspace_id_fkey",
+        "e|fk|public.contact_channel.contact_channel_workspace_id_workspace_id_fkey",
+        "n|con|public.contact_channel.contact_channel_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contact_channel",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.contact_channel.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "contact_channel"
+      ],
+      "writes": [
+        "s|fk|public.contact_channel.contact_channel_S4HA6SEOvAM4_fkey",
+        "n|fk|public.contact_channel.contact_channel_S4HA6SEOvAM4_fkey",
+        "e|fk|public.contact_channel.contact_channel_S4HA6SEOvAM4_fkey",
+        "n|con|public.contact_channel.contact_channel_S4HA6SEOvAM4_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.contact_channel",
+        "n|sch|public",
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.contact_channel.workspace_id",
+        "n|col|public.contact_channel.contact_id",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.id",
+        "e|uniqueness|public.contact.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_workspace_id_workspace_id_fkey",
+        "n|fk|public.activity.activity_workspace_id_workspace_id_fkey",
+        "e|fk|public.activity.activity_workspace_id_workspace_id_fkey",
+        "n|con|public.activity.activity_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_actor_id_user_id_fkey",
+        "n|fk|public.activity.activity_actor_id_user_id_fkey",
+        "e|fk|public.activity.activity_actor_id_user_id_fkey",
+        "n|con|public.activity.activity_actor_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.activity.actor_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_note_id_note_id_fkey",
+        "n|fk|public.activity.activity_note_id_note_id_fkey",
+        "e|fk|public.activity.activity_note_id_note_id_fkey",
+        "n|con|public.activity.activity_note_id_note_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.note",
+        "n|sch|public",
+        "n|col|public.activity.note_id",
+        "n|col|public.note.id",
+        "e|uniqueness|public.note.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "n|fk|public.activity.activity_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "e|fk|public.activity.activity_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "n|con|public.activity.activity_workspace_id_contact_id_contact_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.contact_id",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.id",
+        "e|uniqueness|public.contact.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|fk|public.activity.activity_workspace_id_company_id_company_workspace_id_id_fkey",
+        "e|fk|public.activity.activity_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|con|public.activity.activity_workspace_id_company_id_company_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.company_id",
+        "n|col|public.company.workspace_id",
+        "n|col|public.company.id",
+        "e|uniqueness|public.company.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "note"
+      ],
+      "writes": [
+        "s|fk|public.note.note_workspace_id_workspace_id_fkey",
+        "n|fk|public.note.note_workspace_id_workspace_id_fkey",
+        "e|fk|public.note.note_workspace_id_workspace_id_fkey",
+        "n|con|public.note.note_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.note",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.note.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "note"
+      ],
+      "writes": [
+        "s|fk|public.note.note_author_id_user_id_fkey",
+        "n|fk|public.note.note_author_id_user_id_fkey",
+        "e|fk|public.note.note_author_id_user_id_fkey",
+        "n|con|public.note.note_author_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.note",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.note.author_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "company",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "contact",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "contact_channel",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "activity",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "note",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "channel_kind",
+        "values": [
+          "email",
+          "phone",
+          "telegram"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "activity_type",
+        "values": [
+          "created",
+          "note",
+          "imported"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "search_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "search_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "last_activity_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "kind",
+        "type": "channel_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "value",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "normalized",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "is_primary",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "type",
+        "type": "activity_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "actor_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "note_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "data",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "body",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "\"name\" collate \"uk-x-icu\"",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search_text",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "\"name\" collate \"uk-x-icu\"",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_recent_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "last_activity_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_company_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "company_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search_text",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_channel_contact_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_channel_match_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "normalized",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_contact_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_company_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "company_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_workspace_id_company_id_company_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "company_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "company",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_channel_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_channel_S4HA6SEOvAM4_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contact",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_actor_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_note_id_note_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "note_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "note",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contact",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_workspace_id_company_id_company_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "company_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "company",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "note_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "note_author_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "contact_channel_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "note_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "company",
+        "name": "company_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "contact_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

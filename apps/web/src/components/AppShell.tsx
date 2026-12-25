@@ -16,6 +16,8 @@ import {
 import { Dialog } from 'radix-ui'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Toaster } from 'sonner'
+import { GlobalSearch } from '../features/search/GlobalSearch.tsx'
 import { queryClient } from '../lib/trpc.ts'
 import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
 import { Button } from './ui/button.tsx'
@@ -114,6 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <aside className="sticky top-0 hidden h-dvh flex-col gap-4 border-r border-line bg-surface p-3 md:flex">
         <Brand />
+        <GlobalSearch />
         <Navigation />
       </aside>
 
@@ -147,9 +150,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Dialog.Root>
       </header>
 
-      <main id="content" className="mx-auto w-full max-w-5xl p-4 md:p-8">
+      <main id="content" className="mx-auto w-full min-w-0 max-w-7xl p-4 md:p-8">
         {children}
       </main>
+      {/* Messages with an Undo button, used instead of confirmation dialogs. */}
+      <Toaster position="bottom-center" />
     </div>
   )
 }

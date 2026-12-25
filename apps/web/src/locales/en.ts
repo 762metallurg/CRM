@@ -1,4 +1,15 @@
+import * as companiesText from '../features/companies/locales.ts'
+import * as contactsText from '../features/contacts/locales.ts'
+import * as csvText from '../features/import/locales.ts'
+import * as recordText from '../features/record/locales.ts'
+import * as searchText from '../features/search/locales.ts'
+
 export const en = {
+  contacts: contactsText.en,
+  companies: companiesText.en,
+  record: recordText.en,
+  csv: csvText.en,
+  search: searchText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

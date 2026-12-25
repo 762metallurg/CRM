@@ -1,10 +1,5 @@
-import { sql } from 'drizzle-orm'
-import { boolean, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
-
-const id = () => uuid('id').primaryKey().default(sql`uuidv7()`)
-const time = (name: string) => timestamp(name, { withTimezone: true })
-const createdAt = () => time('created_at').notNull().defaultNow()
-const updatedAt = () => time('updated_at').notNull().defaultNow()
+import { boolean, index, pgEnum, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
 
 // user, session, account and verification are read and written by better-auth.
 export const user = pgTable('user', {

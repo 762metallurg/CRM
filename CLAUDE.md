@@ -62,6 +62,7 @@ pnpm lint                     # Biome check; pnpm format fixes
 pnpm typecheck
 pnpm test                     # Vitest, uses the nytka_test database
 pnpm test:e2e                 # Playwright against a production build, uses nytka_e2e
+                              # TEST_DB_SUFFIX and E2E_PORT keep parallel checkouts apart
 pnpm build && pnpm check:bundle
 pnpm db:generate              # new migration after changing a schema.ts
 pnpm db:migrate

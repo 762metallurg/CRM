@@ -1,3 +1,8 @@
+import * as companiesText from '../features/companies/locales.ts'
+import * as contactsText from '../features/contacts/locales.ts'
+import * as csvText from '../features/import/locales.ts'
+import * as recordText from '../features/record/locales.ts'
+import * as searchText from '../features/search/locales.ts'
 import type { en } from './en.ts'
 
 // Ukrainian has its own plural forms, so keys ending in a plural suffix differ from English.
@@ -8,7 +13,21 @@ type AuthKeys = Translation<typeof en.auth> & {
   errors: { passwordTooLong_few: string; passwordTooLong_many: string }
 }
 
-export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
+// Feature dictionaries are typed by their own files; locales.test.ts checks that both languages match.
+type FeatureKeys = {
+  contacts: typeof contactsText.uk
+  companies: typeof companiesText.uk
+  record: typeof recordText.uk
+  csv: typeof csvText.uk
+  search: typeof searchText.uk
+}
+
+export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { auth: AuthKeys } & FeatureKeys = {
+  contacts: contactsText.uk,
+  companies: companiesText.uk,
+  record: recordText.uk,
+  csv: csvText.uk,
+  search: searchText.uk,
   nav: {
     today: 'Сьогодні',
     inbox: 'Вхідні',
