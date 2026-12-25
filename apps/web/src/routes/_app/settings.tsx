@@ -1,27 +1,91 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { ChevronLeft } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageTitle } from '../../components/Page.tsx'
 import { LanguageSwitcher, ThemeToggle } from '../../components/Preferences.tsx'
+import { PipelineSkeleton } from '../../features/pipelines/PipelineSkeleton.tsx'
+import { WorkspaceLinks } from '../../features/pipelines/WorkspaceLinks.tsx'
+import { idParam } from '../../lib/search-params.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 
-export const Route = createFileRoute('/_app/settings')({ component: SettingsPage })
+// Brings the drag-and-drop library, so it is loaded only when asked for.
+const PipelineSettings = lazy(() => import('../../features/pipelines/PipelineSettings.tsx'))
+
+interface SettingsSearch {
+  /** General settings when absent. */
+  section?: 'pipelines'
+  pipeline?: string
+}
+
+export const Route = createFileRoute('/_app/settings')({
+  validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
+    section: search.section === 'pipelines' ? 'pipelines' : undefined,
+    pipeline: idParam(search.pipeline),
+  }),
+  component: SettingsPage,
+})
+
+const sectionLink = 'flex min-h-9 items-center rounded-lg px-3 text-sm text-muted hover:bg-accent-soft hover:text-ink'
+const currentSection = { className: 'bg-accent-soft font-medium !text-ink' }
 
 function SettingsPage() {
   const { t } = useTranslation()
+  const { section, pipeline } = Route.useSearch()
+  const navigate = Route.useNavigate()
   useDocumentTitle(t('nav.settings'))
   return (
     <>
       <PageTitle>{t('nav.settings')}</PageTitle>
-      <dl className="mt-6 grid max-w-md grid-cols-2 items-center gap-4 rounded-xl border border-line bg-surface p-6 text-sm">
-        <dt>{t('settings.language')}</dt>
-        <dd>
-          <LanguageSwitcher />
-        </dd>
-        <dt>{t('settings.theme')}</dt>
-        <dd>
-          <ThemeToggle />
-        </dd>
-      </dl>
+      <div className="mt-6 md:grid md:grid-cols-[10rem_minmax(0,1fr)] md:items-start md:gap-6">
+        <nav aria-label={t('pipeline.sections')} className="hidden flex-col gap-0.5 md:flex">
+          <Link
+            to="/settings"
+            search={{}}
+            activeOptions={{ exact: true }}
+            className={sectionLink}
+            activeProps={currentSection}
+          >
+            {t('pipeline.general')}
+          </Link>
+          <Link to="/settings" search={{ section: 'pipelines' }} className={sectionLink} activeProps={currentSection}>
+            {t('pipeline.title')}
+          </Link>
+        </nav>
+
+        {section === 'pipelines' ? (
+          <div className="max-w-3xl">
+            <Link to="/settings" search={{}} className="mb-3 flex min-h-8 w-fit items-center gap-1 text-sm md:hidden">
+              <ChevronLeft size={16} aria-hidden />
+              {t('pipeline.back')}
+            </Link>
+            <h2 className="mb-3 text-lg font-semibold md:sr-only">{t('pipeline.title')}</h2>
+            <Suspense fallback={<PipelineSkeleton />}>
+              <PipelineSettings
+                selected={pipeline}
+                onSelect={(id) => void navigate({ search: (now) => ({ ...now, pipeline: id }), replace: true })}
+              />
+            </Suspense>
+          </div>
+        ) : (
+          <div className="max-w-md">
+            <section className="rounded-xl border border-line bg-surface p-4 md:p-6">
+              <h2 className="font-semibold">{t('pipeline.interface')}</h2>
+              <dl className="mt-3 grid grid-cols-2 items-center gap-4 text-sm">
+                <dt>{t('settings.language')}</dt>
+                <dd>
+                  <LanguageSwitcher />
+                </dd>
+                <dt>{t('settings.theme')}</dt>
+                <dd>
+                  <ThemeToggle />
+                </dd>
+              </dl>
+            </section>
+            <WorkspaceLinks />
+          </div>
+        )}
+      </div>
     </>
   )
 }
