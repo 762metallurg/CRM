@@ -53,6 +53,27 @@ describe('identity', () => {
     expect(rows[0].ip_address).toBe('127.0.0.1')
   })
 
+  it('takes the client address from the platform header only when one is configured', async () => {
+    const behindPlatform = await buildApp(db, { ...config, clientIpHeader: 'cf-connecting-ip' })
+    const addressRecorded = async (target: typeof app, email: string) => {
+      await target.inject({
+        method: 'POST',
+        url: '/api/auth/sign-up/email',
+        headers: { origin: config.appUrl, 'cf-connecting-ip': '203.0.113.7' },
+        payload: { name: 'Proxy', email, password: 'correct-horse' },
+      })
+      const { rows } = await db.$client.query(
+        'select s.ip_address from session s join "user" u on u.id = s.user_id where u.email = $1',
+        [email],
+      )
+      return rows[0].ip_address
+    }
+
+    expect(await addressRecorded(behindPlatform, 'platform@example.com')).toBe('203.0.113.7')
+    expect(await addressRecorded(app, 'direct@example.com')).toBe('127.0.0.1')
+    await behindPlatform.close()
+  })
+
   it('gives each new user their own workspace and owner role', async () => {
     const first = (await me(await signUp('first@example.com'))).json().result.data
     const second = (await me(await signUp('second@example.com'))).json().result.data

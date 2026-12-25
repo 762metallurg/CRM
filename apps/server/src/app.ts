@@ -15,10 +15,11 @@ const defaultWebRoot = fileURLToPath(new URL('../../web/dist', import.meta.url))
 /** Auth payloads are a few short fields. */
 const authBodyLimit = 16 * 1024
 
-/** Request headers plus the address Fastify resolved, overwriting anything the client sent under that name. */
-function withClientIp(request: FastifyRequest) {
+/** Request headers plus the visitor's address, overwriting anything the client sent under that name. */
+function withClientIp(request: FastifyRequest, platformHeader?: string) {
   const headers = fromNodeHeaders(request.headers)
-  headers.set(clientIpHeader, request.ip)
+  const fromPlatform = platformHeader ? request.headers[platformHeader] : undefined
+  headers.set(clientIpHeader, typeof fromPlatform === 'string' ? fromPlatform : request.ip)
   return headers
 }
 
@@ -51,7 +52,7 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
       const response = await auth.handler(
         new Request(new URL(request.url, config.appUrl), {
           method: request.method,
-          headers: withClientIp(request),
+          headers: withClientIp(request, config.clientIpHeader),
           body: request.body ? JSON.stringify(request.body) : undefined,
         }),
       )

@@ -13,6 +13,8 @@ const schema = z
     // Proxies in front of the app. Too high lets clients fake their address and dodge rate limits.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     BETTER_AUTH_SECRET: z.string().min(32).optional(),
+    // A header the platform sets to the visitor's address. Only safe when clients cannot reach the app around it.
+    CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   })
   .transform((env, ctx) => {
     const production = env.NODE_ENV === 'production'
@@ -30,6 +32,8 @@ const schema = z
       databaseUrl: env.DATABASE_URL,
       appUrl,
       trustProxyHops: production ? env.TRUST_PROXY_HOPS : 0,
+      // Render serves everything through Cloudflare, whose proxies make hop counting unreliable.
+      clientIpHeader: env.CLIENT_IP_HEADER ?? (env.RENDER_EXTERNAL_URL ? 'cf-connecting-ip' : undefined),
       authSecret: env.BETTER_AUTH_SECRET ?? devSecret,
     }
   })

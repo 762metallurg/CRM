@@ -47,8 +47,9 @@ docker run --rm -p 3000:3000 \
    (not pooled) connection string.
 2. On [Render](https://render.com), create a Blueprint from this repository (it reads `render.yaml`)
    and paste the string as `DATABASE_URL`.
-3. After the first deploy, measure how many proxies sit in front of the app and set `TRUST_PROXY_HOPS`
-   (default 1) to match. Sign-in rate limits rely on seeing the real client address.
+Sign-in rate limits need the visitor's real address. On Render it is read from Cloudflare's
+`CF-Connecting-IP` header automatically. Elsewhere set `TRUST_PROXY_HOPS` to the number of proxies in front
+of the app (default 1), or `CLIENT_IP_HEADER` to a header your platform sets.
 
 ## Documentation
 
