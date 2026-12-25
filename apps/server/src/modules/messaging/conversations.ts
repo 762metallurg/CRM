@@ -30,10 +30,11 @@ const sendTimeout = sql`interval '2 minutes'`
 const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
 
 /**
- * No reply has reached them since they last wrote: leaving aside replies that failed, the newest message is theirs.
- * The first test spares most chats the second.
+ * The account is still connected, so the chat can be answered, and no reply has reached them since they last wrote:
+ * leaving aside replies that failed, the newest message is theirs. The test of the direction spares most chats the
+ * search.
  */
-const unanswered = sql<boolean>`(${conversation.lastDirection} = 'in' or coalesce((
+const unanswered = sql<boolean>`${integrationAccount.disconnectedAt} is null and (${conversation.lastDirection} = 'in' or coalesce((
   select ${message.direction} = 'in' from ${message}
   where ${message.workspaceId} = ${conversation.workspaceId} and ${message.conversationId} = ${conversation.id}
     and not (${message.status} = 'failed' or (${stuck}))
@@ -103,14 +104,15 @@ export async function getConversation(ctx: ServiceContext, id: string) {
 }
 
 export async function conversationCounts(ctx: ServiceContext) {
-  const inWorkspace = eq(conversation.workspaceId, ctx.workspaceId)
-  // Counted by condition rather than with `filter`: in a one-table select list Drizzle leaves column names
-  // unqualified, and `unanswered` needs to tell the chat's columns from its messages'.
-  const [unread, waiting] = await Promise.all([
-    ctx.db.$count(conversation, and(inWorkspace, gt(conversation.unread, 0))),
-    ctx.db.$count(conversation, and(inWorkspace, unanswered)),
-  ])
-  return { unread, unanswered: waiting }
+  const [row] = await ctx.db
+    .select({
+      unread: sql<number>`count(*) filter (where ${conversation.unread} > 0)::int`,
+      unanswered: sql<number>`count(*) filter (where ${unanswered})::int`,
+    })
+    .from(conversation)
+    .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
+    .where(eq(conversation.workspaceId, ctx.workspaceId))
+  return row ?? { unread: 0, unanswered: 0 }
 }
 
 /** Newest first. */

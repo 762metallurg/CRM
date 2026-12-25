@@ -136,6 +136,21 @@ describe('connecting a bot', () => {
   })
 })
 
+describe('unanswered chats', () => {
+  it('are only those that can still be answered, so they never crowd out others', async () => {
+    const { api } = await setUp()
+    const { id } = await api.integrations.enableSimulator()
+    await api.conversations.simulate({ sender: { name: 'Тест' }, text: 'Привіт' })
+    const unanswered = async () => (await api.conversations.list({ filter: 'unanswered' })).items
+    expect(await unanswered()).toHaveLength(1)
+
+    await api.integrations.disconnect({ id })
+    expect(await unanswered()).toEqual([])
+    expect(await api.conversations.counts()).toEqual({ unread: 1, unanswered: 0 })
+    expect((await api.conversations.list({})).items).toHaveLength(1)
+  })
+})
+
 describe('incoming messages', () => {
   it('are accepted only with the secret, once each, from people in private chats', async () => {
     const { api, post } = await connected()

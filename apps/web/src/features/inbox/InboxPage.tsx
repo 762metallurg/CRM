@@ -195,7 +195,7 @@ function Empty({ filter }: { filter: Filter }) {
       {none && filter === 'all' && (
         <Link
           to="/settings"
-          search={{ section: 'integrations' } as never}
+          search={{ section: 'integrations' }}
           className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink hover:opacity-90"
         >
           {t('inbox.empty.connect')}

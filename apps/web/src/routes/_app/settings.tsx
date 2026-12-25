@@ -7,6 +7,7 @@ import { LanguageSwitcher, ThemeToggle } from '../../components/Preferences.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { ShortcutsToggle } from '../../features/command/ShortcutsToggle.tsx'
 import { openHelp } from '../../features/command/store.ts'
+import { IntegrationsSkeleton } from '../../features/integrations/IntegrationsSkeleton.tsx'
 import { PipelineSkeleton } from '../../features/pipelines/PipelineSkeleton.tsx'
 import { WorkspaceLinks } from '../../features/pipelines/WorkspaceLinks.tsx'
 import { idParam } from '../../lib/search-params.ts'
@@ -14,16 +15,17 @@ import { useDocumentTitle } from '../../lib/title.ts'
 
 // Brings the drag-and-drop library, so it is loaded only when asked for.
 const PipelineSettings = lazy(() => import('../../features/pipelines/PipelineSettings.tsx'))
+const IntegrationsSettings = lazy(() => import('../../features/integrations/IntegrationsSettings.tsx'))
 
 interface SettingsSearch {
   /** General settings when absent. */
-  section?: 'pipelines'
+  section?: 'pipelines' | 'integrations'
   pipeline?: string
 }
 
 export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
-    section: search.section === 'pipelines' ? 'pipelines' : undefined,
+    section: search.section === 'pipelines' || search.section === 'integrations' ? search.section : undefined,
     pipeline: idParam(search.pipeline),
   }),
   component: SettingsPage,
@@ -54,21 +56,37 @@ function SettingsPage() {
           <Link to="/settings" search={{ section: 'pipelines' }} className={sectionLink} activeProps={currentSection}>
             {t('pipeline.title')}
           </Link>
+          <Link
+            to="/settings"
+            search={{ section: 'integrations' }}
+            className={sectionLink}
+            activeProps={currentSection}
+          >
+            {t('integrations.title')}
+          </Link>
         </nav>
 
-        {section === 'pipelines' ? (
+        {section ? (
           <div className="max-w-3xl">
             <Link to="/settings" search={{}} className="mb-3 flex min-h-8 w-fit items-center gap-1 text-sm md:hidden">
               <ChevronLeft size={16} aria-hidden />
               {t('pipeline.back')}
             </Link>
-            <h2 className="mb-3 text-lg font-semibold md:sr-only">{t('pipeline.title')}</h2>
-            <Suspense fallback={<PipelineSkeleton />}>
-              <PipelineSettings
-                selected={pipeline}
-                onSelect={(id) => void navigate({ search: (now) => ({ ...now, pipeline: id }), replace: true })}
-              />
-            </Suspense>
+            <h2 className="mb-3 text-lg font-semibold md:sr-only">
+              {t(section === 'pipelines' ? 'pipeline.title' : 'integrations.title')}
+            </h2>
+            {section === 'pipelines' ? (
+              <Suspense fallback={<PipelineSkeleton />}>
+                <PipelineSettings
+                  selected={pipeline}
+                  onSelect={(id) => void navigate({ search: (now) => ({ ...now, pipeline: id }), replace: true })}
+                />
+              </Suspense>
+            ) : (
+              <Suspense fallback={<IntegrationsSkeleton />}>
+                <IntegrationsSettings />
+              </Suspense>
+            )}
           </div>
         ) : (
           <div className="max-w-md">

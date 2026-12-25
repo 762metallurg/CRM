@@ -73,8 +73,7 @@ export function ReadOnly() {
       <p>{t('inbox.composer.disconnected')}</p>
       <Link
         to="/settings"
-        // The integrations section is validated by the settings route.
-        search={{ section: 'integrations' } as never}
+        search={{ section: 'integrations' }}
         className="mt-1 inline-flex min-h-8 items-center font-medium underline underline-offset-4"
       >
         {t('inbox.composer.reconnect')}

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { trpc } from '../../lib/trpc.ts'
+import { PhoneIntegrationsLink } from '../integrations/PhoneLink.tsx'
 
 /** How a phone, which has no room for a list of sections, gets to the others. */
 export function WorkspaceLinks() {
@@ -29,6 +30,7 @@ export function WorkspaceLinks() {
         </span>
         <ChevronRight size={18} aria-hidden />
       </Link>
+      <PhoneIntegrationsLink />
     </section>
   )
 }
