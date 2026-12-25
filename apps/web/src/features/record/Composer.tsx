@@ -1,0 +1,92 @@
+import type { RecordRef } from '@nytka/shared'
+import { type InfiniteData, useMutation } from '@tanstack/react-query'
+import { type FormEvent, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '../../components/ui/button.tsx'
+import { trpc } from '../../lib/trpc.ts'
+import { optimistic, type TimelinePage } from './data.ts'
+import { timelineKey } from './Timeline.tsx'
+
+// What was typed but not saved survives closing the panel.
+const drafts = new Map<string, string>()
+
+export function Composer({ record }: { record: RecordRef }) {
+  const { t } = useTranslation()
+  const id = useId()
+  const draftKey = 'contactId' in record ? record.contactId : record.companyId
+  const [body, setBody] = useState(() => drafts.get(draftKey) ?? '')
+  const [failed, setFailed] = useState(false)
+
+  const type = (next: string) => {
+    drafts.set(draftKey, next)
+    setBody(next)
+  }
+
+  const add = useMutation(
+    trpc.contacts.addNote.mutationOptions(
+      optimistic<InfiniteData<TimelinePage>, { body: string }>(timelineKey(record), (data, input) => {
+        const [first, ...rest] = data.pages
+        if (!first) return data
+        const pending = {
+          id: `pending-${data.pages.length}-${first.items.length}`,
+          type: 'note' as const,
+          occurredAt: new Date().toISOString(),
+          data: {},
+          actorName: null,
+          authorId: null,
+          contactId: null,
+          noteId: null,
+          noteBody: input.body,
+        }
+        return { ...data, pages: [{ ...first, items: [pending, ...first.items] }, ...rest] }
+      }),
+    ),
+  )
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault()
+    const text = body.trim()
+    if (!text) return
+    setFailed(false)
+    type('')
+    try {
+      await add.mutateAsync({ record, body: text })
+    } catch {
+      // Put the note back, above anything typed in the meantime.
+      const typedSince = drafts.get(draftKey)
+      type(typedSince ? `${text}\n${typedSince}` : text)
+      setFailed(true)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-2 rounded-xl border border-control bg-surface p-3 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-accent"
+    >
+      <label htmlFor={id} className="sr-only">
+        {t('record.note.new')}
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={10_000}
+        value={body}
+        placeholder={t('record.note.placeholder')}
+        className="field-sizing-content max-h-60 min-h-12 w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted"
+        onChange={(event) => type(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void submit(event)
+        }}
+      />
+      {failed && (
+        <p role="alert" className="text-xs text-danger">
+          {t('record.note.failed')}
+        </p>
+      )}
+      <Button type="submit" size="sm" className="self-end" disabled={!body.trim()}>
+        {t('record.save')}
+      </Button>
+    </form>
+  )
+}
