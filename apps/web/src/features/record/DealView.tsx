@@ -1,4 +1,12 @@
-import { type Currency, currencies, type Locale, maxDealAmount } from '@nytka/shared/constants'
+import {
+  type Currency,
+  currencies,
+  isDayInRange,
+  type Locale,
+  maxDay,
+  maxDealAmount,
+  minDay,
+} from '@nytka/shared/constants'
 import { useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, RotateCcw, Trophy, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
@@ -8,7 +16,9 @@ import { Button } from '../../components/ui/button.tsx'
 import { invalidateRecords } from '../../lib/invalidate.ts'
 import { formatMoney, moneyInput, parseMoney } from '../../lib/money.ts'
 import { useMounted } from '../../lib/mounted.ts'
+import { optimistic } from '../../lib/optimistic.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { toasterId } from '../../lib/toaster.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 import { useDealActions } from '../deals/actions.ts'
 import { ContactPicker } from '../deals/ContactPicker.tsx'
@@ -17,7 +27,7 @@ import { LostDialog } from '../deals/LostDialog.tsx'
 import { StageBadge } from '../deals/StageBadge.tsx'
 import { RecordTasks } from '../tasks/RecordTasks.tsx'
 import { Composer } from './Composer.tsx'
-import { isNotFound, type Member, optimistic, retryUnlessNotFound, toasterId, undoDuration } from './data.ts'
+import { isNotFound, type Member, retryUnlessNotFound, undoDuration } from './data.ts'
 import { Frame, Unavailable } from './Frame.tsx'
 import { Fact, OwnerField, Section } from './fields.tsx'
 import { InlineText, inputClass } from './InlineText.tsx'
@@ -248,7 +258,9 @@ function CloseDateField({ value, onSave }: { value: string | null; onSave: (valu
     setSeen(value)
     setDraft(value ?? '')
   }
+  const [refused, setRefused] = useState(false)
   const commit = () => {
+    if (draft && !isDayInRange(draft)) return setRefused(true)
     if (draft !== (value ?? '')) onSave(draft || null)
   }
   return (
@@ -259,16 +271,26 @@ function CloseDateField({ value, onSave }: { value: string | null; onSave: (valu
       <input
         id={id}
         type="date"
-        min="2000-01-01"
-        max="2100-12-31"
+        min={minDay}
+        max={maxDay}
         value={draft}
+        aria-invalid={refused || undefined}
+        aria-describedby={refused ? `${id}-error` : undefined}
         className={inputClass}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setRefused(false)
+        }}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit()
         }}
       />
+      {refused && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-danger">
+          {t('deals.panel.dateRange')}
+        </p>
+      )}
     </div>
   )
 }

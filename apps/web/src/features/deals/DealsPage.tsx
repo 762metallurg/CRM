@@ -1,7 +1,7 @@
 import type { DealSort, DealStatus } from '@nytka/shared/constants'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
-import { Plus, User } from 'lucide-react'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { Plus, Settings, User } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -120,6 +120,17 @@ export function DealsPage() {
             </option>
           ))}
         </select>
+        {pipeline && (
+          <Link
+            to="/settings"
+            search={{ section: 'pipelines', pipeline: pipeline.id }}
+            aria-label={t('deals.pipelineSettings')}
+            title={t('deals.pipelineSettings')}
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink"
+          >
+            <Settings size={16} aria-hidden />
+          </Link>
+        )}
         {owner ? (
           <RemovableChip removeLabel={t('deals.clearOwner')} onRemove={() => setSearch({ owner: undefined })}>
             {t('deals.ownerIs', { name: ownerName ?? t('record.unknown') })}

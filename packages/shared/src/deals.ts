@@ -3,6 +3,7 @@ import {
   currencies,
   dealSorts,
   dealStatuses,
+  isDayInRange,
   maxDealAmount,
   maxDealContacts,
   maxPageSize,
@@ -28,7 +29,7 @@ export const stageDeleteSchema = z.object({ id, moveToStageId: id.optional() })
 
 const amount = z.number().int().min(0).max(maxDealAmount)
 const currency = z.enum(currencies)
-const day = z.iso.date()
+const day = z.iso.date().refine(isDayInRange, 'DAY_OUT_OF_RANGE')
 const title = string().trim().min(1).max(200)
 
 export const dealCreateSchema = z.object({
@@ -63,6 +64,8 @@ export const dealStatusSchema = z.object({
   status: z.enum(dealStatuses),
   /** Kept only when the deal is lost. */
   lostReason: string().trim().max(500).optional(),
+  /** Set by Undo: a deal closed again keeps the moment it was closed before. */
+  restore: z.boolean().optional(),
 })
 /** Contacts are linked one at a time, so that two editors do not undo each other. */
 export const dealContactSchema = z.object({ dealId: id, contactId: id })
@@ -78,7 +81,8 @@ export const dealListSchema = z.object({
   contactId: id.optional(),
   /** Only open deals with no open task: the ones that will be forgotten. */
   noNextStep: z.boolean().optional(),
-  sort: z.enum(dealSorts).default('created'),
+  /** `idle`, the longest without activity first, is not offered in the table. */
+  sort: z.enum([...dealSorts, 'idle']).default('created'),
   cursor: string().max(1000).nullish(),
   limit: z.number().int().min(1).max(maxPageSize).default(pageSize),
 })

@@ -1,7 +1,7 @@
-import type { RecordRef } from '@nytka/shared'
+import type { TimelineRecord } from '@nytka/shared'
 import { sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
-import { colleagueMatches, companyMatches, contactMatches, noteMatches } from './queries.ts'
+import { colleagueMatches, companyMatches, contactMatches, dealMatches, noteMatches } from './queries.ts'
 import { searchWords, snippet } from './terms.ts'
 
 /** How alike a word must be to count as a typo. The default, 0.6, misses one wrong letter in a short name. */
@@ -23,7 +23,7 @@ export async function tuneForSearch(tx: Tx) {
 
 export async function globalSearch(ctx: ServiceContext, query: string) {
   const words = searchWords(query)
-  if (words.length === 0) return { contacts: [], companies: [], notes: [] }
+  if (words.length === 0) return { contacts: [], companies: [], deals: [], notes: [] }
 
   return ctx.db.transaction(async (tx) => {
     await tuneForSearch(tx)
@@ -35,11 +35,16 @@ export async function globalSearch(ctx: ServiceContext, query: string) {
       companies.map((c) => c.id),
       contacts.map((c) => c.id),
     )
+    const deals = await dealMatches(tx, ctx, words)
     const found = words.some((word) => word.length >= minNoteWordLength) ? await noteMatches(tx, ctx, words) : []
 
     const notes = found.map((row) => {
-      const record: RecordRef = row.contactId ? { contactId: row.contactId } : { companyId: row.companyId ?? '' }
-      const name = (row.contactId ? row.contactName : row.companyName) ?? ''
+      const record: TimelineRecord = row.dealId
+        ? { dealId: row.dealId }
+        : row.contactId
+          ? { contactId: row.contactId }
+          : { companyId: row.companyId ?? '' }
+      const name = (row.dealId ? row.dealTitle : row.contactId ? row.contactName : row.companyName) ?? ''
       return { id: row.id, record, name, snippet: snippet(row.body, words) }
     })
     return {
@@ -48,6 +53,7 @@ export async function globalSearch(ctx: ServiceContext, query: string) {
         ...colleagues.map((c) => ({ ...c, viaCompany: true })),
       ],
       companies,
+      deals,
       notes,
     }
   })

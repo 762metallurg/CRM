@@ -11,6 +11,7 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { deal, dealStageHistory, pipeline, stage } from './schema.ts'
+import { recordStageMoves } from './service.ts'
 
 const livePipeline = (ctx: ServiceContext) => and(eq(pipeline.workspaceId, ctx.workspaceId), isNull(pipeline.deletedAt))
 const liveStage = (ctx: ServiceContext) => and(eq(stage.workspaceId, ctx.workspaceId), isNull(stage.deletedAt))
@@ -127,7 +128,7 @@ async function stagesOf(tx: Tx, ctx: ServiceContext, pipelineId: string) {
     .where(and(livePipeline(ctx), eq(pipeline.id, pipelineId)))
   if (!owner) throw notFound()
   return tx
-    .select({ id: stage.id, position: stage.position })
+    .select({ id: stage.id, name: stage.name, position: stage.position })
     .from(stage)
     .where(and(liveStage(ctx), eq(stage.pipelineId, pipelineId)))
     .orderBy(asc(stage.position), asc(stage.id))
@@ -180,7 +181,7 @@ export async function deleteStage(ctx: ServiceContext, { id, moveToStageId }: z.
   await ctx.db.transaction(async (tx) => {
     await lockPipelines(tx, ctx)
     const [current] = await tx
-      .select({ pipelineId: stage.pipelineId })
+      .select({ pipelineId: stage.pipelineId, name: stage.name })
       .from(stage)
       .where(and(liveStage(ctx), eq(stage.id, id)))
       .for('update')
@@ -203,7 +204,7 @@ export async function deleteStage(ctx: ServiceContext, { id, moveToStageId }: z.
       .update(deal)
       .set({ stageId: target, updatedAt: new Date() })
       .where(inStage)
-      .returning({ id: deal.id, status: deal.status })
+      .returning({ id: deal.id, status: deal.status, companyId: deal.companyId, deletedAt: deal.deletedAt })
     if (moved.length > 0)
       await tx.insert(dealStageHistory).values(
         moved.map((d) => ({
@@ -215,6 +216,12 @@ export async function deleteStage(ctx: ServiceContext, { id, moveToStageId }: z.
           changedById: ctx.userId,
         })),
       )
+    await recordStageMoves(
+      tx,
+      ctx,
+      moved.filter((d) => !d.deletedAt),
+      { from: current.name, to: (others.find((s) => s.id === target) as (typeof others)[number]).name },
+    )
     await tx
       .update(stage)
       .set({ deletedAt: new Date() })

@@ -3,10 +3,10 @@ import { Dialog } from 'radix-ui'
 import { useRef } from 'react'
 import { Toaster } from 'sonner'
 import { useReturnFocus } from '../../components/return-focus.ts'
+import { toasterId } from '../../lib/toaster.ts'
 import { CompanyView } from './CompanyView.tsx'
 import { ContactView } from './ContactView.tsx'
 import { DealView } from './DealView.tsx'
-import { toasterId } from './data.ts'
 
 /** The side panel for one contact, company or deal, opened from anywhere through the URL. */
 export default function RecordPanel({ record, onClose }: { record: TimelineRecord; onClose: () => void }) {

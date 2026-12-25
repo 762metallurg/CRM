@@ -63,12 +63,6 @@ export const en = {
       generic: 'Something went wrong. Check your connection and try again.',
     },
   },
-  today: {
-    greeting: 'Hello, {{name}}',
-    workspace: 'Workspace: {{name}}',
-    emptyTitle: 'Nothing needs you yet',
-    emptyBody: 'Contacts, deals and tasks arrive in the next releases. Your next steps will show up here.',
-  },
   soon: {
     title: 'Not built yet',
     body: 'This section is on the roadmap.',

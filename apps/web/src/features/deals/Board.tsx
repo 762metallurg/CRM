@@ -48,6 +48,7 @@ function DropColumn({ id, label, children }: { id: string; label: string; childr
   return (
     <section
       ref={setNodeRef}
+      data-stage={id}
       aria-label={label}
       className={cn('flex w-68 shrink-0 flex-col gap-2 rounded-xl p-1', isOver && 'bg-accent-soft')}
     >
@@ -81,7 +82,8 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
   const titleOf = (id: string) => `[data-card="${id}"] [data-row-open]`
 
   function choose(card: Card, choice: MoveChoice) {
-    if ('stage' in choice) focusNext.current = titleOf(card.id)
+    // Only in the new column: a render before the move lands would focus the card that is about to go.
+    if ('stage' in choice) focusNext.current = `[data-stage="${choice.stage.id}"] ${titleOf(card.id)}`
     else if (choice.status === 'won') {
       // The card leaves the board: go to its neighbour, or to the column.
       const own = stages.find((s) => s.id === card.stageId)?.items ?? []
@@ -100,7 +102,7 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
     if (stage) choose(card, { stage })
   }
 
-  const shortcuts = useListKeys((step) => {
+  useListKeys((step) => {
     const cards = [...(root.current?.querySelectorAll<HTMLElement>('[data-row-open]') ?? [])]
     const current = cards.indexOf(document.activeElement as HTMLElement)
     cards[Math.max(0, Math.min(cards.length - 1, current + step))]?.focus()
@@ -173,16 +175,6 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
           </DropColumn>
         ))}
       </div>
-      {/* Single-key shortcuts must be possible to turn off (WCAG 2.1.4). */}
-      <label className="flex min-h-8 w-fit items-center gap-2 text-xs text-muted">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          checked={shortcuts.enabled}
-          onChange={(event) => shortcuts.setEnabled(event.target.checked)}
-        />
-        {t('deals.shortcuts')}
-      </label>
       <DragOverlay dropAnimation={null}>
         {dragged && (
           <div className={cn(cardClass(dragged), 'cursor-grabbing shadow-xl')}>

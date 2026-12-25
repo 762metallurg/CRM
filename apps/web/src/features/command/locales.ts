@@ -1,4 +1,56 @@
 // Owned by the command feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
-export const en = {}
+export const en = {
+  actions: 'Actions',
+  go: 'Go to',
+  createTitle: 'Create',
+  create: { deal: 'New deal', contact: 'New contact', company: 'New company', task: 'New task' },
+  help: 'Keyboard shortcuts',
+  close: 'Close',
+  singleKeys: 'Single-key shortcuts',
+  singleKeysHint: 'C, /, ?, J, K and the like. They do not work while you type.',
+  sections: { general: 'Everywhere', board: 'Deal board', calendar: 'Calendar' },
+  keys: {
+    search: 'Search and commands',
+    create: 'Create',
+    find: 'Search',
+    list: 'Move in a list',
+    open: 'Open',
+    close: 'Close or cancel',
+    help: 'This help',
+    moveDeal: 'Move the deal to another stage',
+    moveMenu: 'Open the move menu',
+    menuChoice: 'In the menu: stage, won, lost',
+    moveTask: 'Move the task by a day or a week',
+    complete: 'Complete the task',
+    tomorrow: 'Move to tomorrow',
+    pickDate: 'Choose a date',
+  },
+}
 
-export const uk: typeof en = {}
+export const uk: typeof en = {
+  actions: 'Дії',
+  go: 'Перейти',
+  createTitle: 'Створити',
+  create: { deal: 'Нова угода', contact: 'Новий контакт', company: 'Нова компанія', task: 'Нове завдання' },
+  help: 'Клавіатурні скорочення',
+  close: 'Закрити',
+  singleKeys: 'Однолітерні скорочення',
+  singleKeysHint: 'C, /, ?, J, K та подібні. Не спрацьовують під час набору тексту.',
+  sections: { general: 'Усюди', board: 'Дошка угод', calendar: 'Календар' },
+  keys: {
+    search: 'Пошук і команди',
+    create: 'Створити',
+    find: 'Пошук',
+    list: 'Рух по списку',
+    open: 'Відкрити',
+    close: 'Закрити або скасувати',
+    help: 'Ця довідка',
+    moveDeal: 'Перемістити угоду на інший етап',
+    moveMenu: 'Відкрити меню переміщення',
+    menuChoice: 'У меню: етап, виграно, програно',
+    moveTask: 'Перенести завдання на день чи тиждень',
+    complete: 'Виконати завдання',
+    tomorrow: 'Перенести на завтра',
+    pickDate: 'Вибрати дату',
+  },
+}

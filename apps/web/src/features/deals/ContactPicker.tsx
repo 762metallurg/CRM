@@ -44,7 +44,8 @@ export function ContactPicker({ label, hint, exclude, onPick }: Props) {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing || !q) return
           // Do not send the form around it.
           event.preventDefault()
-          if (matches[0]) pick(matches[0])
+          // Until the answer for this text arrives, the list still shows the previous one.
+          if (!found.isPlaceholderData && matches[0]) pick(matches[0])
         }}
       />
       {hint && (
@@ -53,7 +54,7 @@ export function ContactPicker({ label, hint, exclude, onPick }: Props) {
         </p>
       )}
       {matches.length > 0 && (
-        <ul className="rounded-lg border border-line p-1">
+        <ul aria-busy={found.isPlaceholderData} className="rounded-lg border border-line p-1">
           {matches.map((contact) => (
             <li key={contact.id}>
               <button

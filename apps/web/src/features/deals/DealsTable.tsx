@@ -187,7 +187,6 @@ export function DealsTable(props: Props) {
             )
           }
           text={{
-            shortcuts: t('deals.shortcuts'),
             loading: t('deals.loading'),
             moreFailed: t('deals.loadFailed'),
             retry: t('deals.retry'),

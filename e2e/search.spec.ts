@@ -26,7 +26,7 @@ async function seed(page: Page) {
   return { company, olena, petro }
 }
 
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Пошук контактів, компаній і нотаток' })
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Пошук і команди' })
 
 test('finds a record from the keyboard and opens it', async ({ page }) => {
   const { company, petro } = await seed(page)
@@ -34,6 +34,8 @@ test('finds a record from the keyboard and opens it', async ({ page }) => {
   await page.keyboard.press('Control+k')
   const input = dialog(page).getByRole('combobox')
   await expect(input).toBeFocused()
+  // Before anything is typed, the menu offers actions.
+  await expect(dialog(page).getByRole('option', { name: 'Нова угода' })).toHaveAttribute('aria-selected', 'true')
   await expectAccessible(page)
 
   await input.fill('коваль')
@@ -99,7 +101,7 @@ test('opens from the button, explains an empty result and closes with Esc', asyn
   const button = page.getByRole('button', { name: 'Пошук', exact: true })
 
   await button.click()
-  await expect(dialog(page)).toContainText('Введіть щонайменше два символи.')
+  await expect(dialog(page).getByRole('group', { name: 'Дії' })).toBeVisible()
   await dialog(page).getByRole('combobox').fill('щось зовсім інше')
   await expect(dialog(page).getByRole('status')).toContainText('Нічого не знайдено')
   await expectAccessible(page)
@@ -124,4 +126,60 @@ test('works on a phone, in the dark theme', async ({ page }) => {
   await expectAccessible(page)
   await found.click()
   await expect(page).toHaveURL(`/?company=${company.id}`)
+})
+
+test('offers actions and sections, and creates what the page is about', async ({ page }) => {
+  await seed(page)
+  const input = dialog(page).getByRole('combobox')
+
+  await page.keyboard.press('/')
+  await expect(input).toBeFocused()
+  await input.fill('налашт')
+  await expect(dialog(page).getByRole('option')).toHaveText(['Налаштування'])
+  await input.press('Enter')
+  await expect(page).toHaveURL('/settings')
+
+  await page.keyboard.press('Control+k')
+  await input.fill('компанії')
+  await input.press('Enter')
+  await expect(page).toHaveURL('/companies')
+  await expect(page.locator('#content')).toBeFocused()
+
+  // C offers only new records, the page's own first.
+  await page.keyboard.press('c')
+  const create = page.getByRole('dialog', { name: 'Створити' })
+  await expect(create.getByRole('option')).toHaveText(['Нова компанія', 'Нова угода', 'Новий контакт', 'Нове завдання'])
+  await expectAccessible(page)
+  await create.getByRole('combobox').fill('щось')
+  await expect(create.getByText('Нічого не знайдено')).toBeVisible()
+  await create.getByRole('combobox').fill('')
+  await page.keyboard.press('Enter')
+  const form = page.getByRole('dialog', { name: 'Нова компанія' })
+  await expect(form.getByLabel('Назва')).toBeFocused()
+  // Not a shortcut while typing, nor over a form.
+  await page.keyboard.type('c/?')
+  await expect(form.getByLabel('Назва')).toHaveValue('c/?')
+  await page.keyboard.press('Escape')
+  await expect(form).toBeHidden()
+
+  await page.keyboard.press('?')
+  const help = page.getByRole('dialog', { name: 'Клавіатурні скорочення' })
+  await expect(help.getByRole('switch', { name: 'Однолітерні скорочення' })).toBeChecked()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(help).toBeHidden()
+})
+
+test('finds a deal and opens it', async ({ page }) => {
+  await seed(page)
+  await create(page, 'pipelines.ensure', { name: 'Воронка', stages: [{ name: 'Нові', probability: 10 }] })
+  const list = await (await page.request.get('/trpc/pipelines.list')).json()
+  const stageId = list.result.data[0].stages[0].id
+  const deal = await create(page, 'deals.create', { title: 'Редизайн сайту', stageId })
+
+  await page.keyboard.press('Control+k')
+  await dialog(page).getByRole('combobox').fill('редизайн')
+  await expect(dialog(page).getByRole('group', { name: 'Угоди' }).getByRole('option')).toContainText('Нові')
+  await dialog(page).getByRole('combobox').press('Enter')
+  await expect(page).toHaveURL(`/?deal=${deal.id}`)
 })

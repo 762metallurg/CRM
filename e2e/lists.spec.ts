@@ -107,11 +107,19 @@ test('moves with J and K, selects a range, assigns and deletes with undo', async
   await search.fill('')
   await expect(rowButtons(page)).toHaveCount(4)
 
-  const toggle = page.getByRole('checkbox', { name: 'J / K — рух по списку, Enter — відкрити' })
+  // One switch turns every single-key shortcut off.
+  await page.goto('/settings')
+  const toggle = page.getByRole('switch', { name: 'Однолітерні скорочення' })
   await toggle.uncheck()
-  await page.keyboard.press('j')
-  await expect(toggle).toBeFocused()
+  await page.getByRole('link', { name: 'Контакти' }).click()
+  await expect(rowButtons(page)).toHaveCount(4)
+  for (const key of ['j', 'c', '/', '?']) await page.keyboard.press(key)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(rowButtons(page).first()).not.toBeFocused()
+  await page.goto('/settings')
   await toggle.check()
+  await page.goto('/contacts')
+  await expect(rowButtons(page)).toHaveCount(4)
 
   await box(page, 'Андрій').click()
   await box(page, 'Віра').click({ modifiers: ['Shift'] })

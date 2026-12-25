@@ -5,7 +5,7 @@ import { testDatabaseUrl } from '../../test/database.ts'
 import { recreateDatabase } from '../../test/global-setup.ts'
 import { testWorkspace } from '../../test/workspace.ts'
 import { seedWorkspace } from '../contacts/index.ts'
-import { companyMatches, contactMatches } from './queries.ts'
+import { companyMatches, contactMatches, dealMatches } from './queries.ts'
 import { tuneForSearch } from './service.ts'
 import { searchWords } from './terms.ts'
 
@@ -14,14 +14,28 @@ const url = testDatabaseUrl(`nytka_plan${process.env.TEST_DB_SUFFIX ?? ''}`)
 const db = createDb(url)
 let ctx: { db: typeof db; workspaceId: string; userId: string }
 
+/** As many deals as contacts, titled after them, written directly: the API would take minutes. */
+async function fillDeals(workspaceId: string, count: number) {
+  await db.$client.query(
+    `with p as (insert into pipeline (id, workspace_id, name) values (gen_random_uuid(), $1, 'p') returning id),
+     s as (insert into stage (id, workspace_id, pipeline_id, name, position, probability)
+       select gen_random_uuid(), $1, id, 's', 0, 10 from p returning id, pipeline_id)
+     insert into deal (id, workspace_id, pipeline_id, stage_id, title, search_text)
+     select gen_random_uuid(), $1, s.pipeline_id, s.id, c.name, c.search_text
+     from s, (select name, search_text from contact where workspace_id = $1 limit $2) c`,
+    [workspaceId, count],
+  )
+}
+
 beforeAll(async () => {
   await recreateDatabase(url)
-  for (const table of ['contact', 'company']) {
+  for (const table of ['contact', 'company', 'deal']) {
     await db.$client.query(`alter table ${table} set (autovacuum_enabled = false)`)
   }
   const fill = async (count: number, seed: number) => {
     const { workspaceId, userId } = await testWorkspace(db)
     await seedWorkspace({ db, workspaceId, userId }, { count, seed })
+    await fillDeals(workspaceId, count)
     return { db, workspaceId, userId }
   }
   // Statistics taken before one workspace grew large, as after a bulk import and before autovacuum.
@@ -38,13 +52,14 @@ describe('name search on a large workspace with old statistics', () => {
       for (const [query, index] of [
         [contactMatches(tx, ctx, searchWords(q)), 'contact_search_idx'],
         [companyMatches(tx, ctx, searchWords(q)), 'company_search_idx'],
+        [dealMatches(tx, ctx, searchWords(q)), 'deal_search_idx'],
       ] as const) {
         // The raw result is node-postgres's own, which drizzle's types do not spell out.
         const plan = (await tx.execute(sql`explain ${query.getSQL()}`)) as unknown as { rows: object[] }
         const text = JSON.stringify(plan.rows)
         expect(text).toContain(index)
         // No scan of the whole workspace through one of its b-trees.
-        expect(text).not.toMatch(/(contact|company)_(name|recent|company|workspace_id)_(idx|key)/)
+        expect(text).not.toMatch(/(contact|company|deal)_(name|recent|company|workspace_id|board|title)_(idx|key)/)
       }
     })
   })

@@ -11,6 +11,7 @@ import { invalidateRecords } from '../../lib/invalidate.ts'
 import { parseMoney } from '../../lib/money.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { ContactPicker } from './ContactPicker.tsx'
+import { companyChoice } from './company-choice.ts'
 import { usePipelines } from './data.ts'
 
 export interface NewDealDefaults {
@@ -42,6 +43,7 @@ export function NewDealDialog(props: Props) {
     currency: 'UAH' as Currency,
     stageId: '',
     company: props.company?.name ?? '',
+    companyEdited: false,
     contacts: props.contact ? [props.contact] : [],
   })
   // Lives here rather than in the form, so closing the dialog does not lose what was typed.
@@ -60,7 +62,7 @@ export function NewDealDialog(props: Props) {
       setDraft((d) => ({
         ...d,
         stageId: stageId ?? (here && !here.stages.some((s) => s.id === d.stageId) ? '' : d.stageId),
-        company: d.company || company?.name || '',
+        company: d.companyEdited ? d.company : d.company || company?.name || '',
         contacts: d.contacts.length || !contact ? d.contacts : [contact],
       }))
   }
@@ -89,16 +91,13 @@ export function NewDealDialog(props: Props) {
     setSubmitted(true)
     const title = draft.title.trim()
     if (!title || amount === null || amount > maxDealAmount || !stage) return
-    const typed = draft.company.trim()
-    const known = props.company && typed === props.company.name ? props.company.id : undefined
     create.mutate(
       {
         title,
         stageId: stage.id,
         amount,
         currency: draft.currency,
-        companyId: known,
-        companyName: known ? undefined : typed || undefined,
+        ...companyChoice(draft.company, draft.companyEdited, props.company),
         contactIds: draft.contacts.map((c) => c.id),
       },
       {
@@ -198,7 +197,7 @@ export function NewDealDialog(props: Props) {
         list={`${id}-companies`}
         maxLength={200}
         autoComplete="off"
-        onChange={(event) => setDraft((d) => ({ ...d, company: event.target.value }))}
+        onChange={(event) => setDraft((d) => ({ ...d, company: event.target.value, companyEdited: true }))}
       />
       <datalist id={`${id}-companies`}>
         {companies.data?.items.map((c) => (

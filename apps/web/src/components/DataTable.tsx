@@ -25,7 +25,7 @@ interface Props<Row> {
   /** Above the header row, and stays on screen with it. */
   toolbar?: ReactNode
   summary: ReactNode
-  text: { shortcuts: string; loading: string; moreFailed: string; retry: string }
+  text: { loading: string; moreFailed: string; retry: string }
 }
 
 /** A long list as a real table that only renders the rows near the screen, scrolling with the page. */
@@ -59,7 +59,7 @@ export function DataTable<Row>(props: Props<Row>) {
     if (hasMore && !loadingMore && !moreFailed && lastIndex >= rows.length - 10) onLoadMore()
   }, [hasMore, loadingMore, moreFailed, lastIndex, rows.length, onLoadMore])
 
-  const shortcuts = useListKeys((step) => {
+  useListKeys((step) => {
     const focused = document.activeElement?.closest('tr[data-index]')
     const current = focused && body.current?.contains(focused) ? Number(focused.getAttribute('data-index')) : -1
     const next = Math.max(0, Math.min(rows.length - 1, current + step))
@@ -155,16 +155,6 @@ export function DataTable<Row>(props: Props<Row>) {
       )}
       <div className="sticky bottom-0 flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-b-xl bg-surface px-4 text-xs text-muted">
         <p role="status">{props.summary}</p>
-        {/* Single-key shortcuts must be possible to turn off (WCAG 2.1.4). */}
-        <label className="hidden min-h-8 items-center gap-2 md:flex">
-          <input
-            type="checkbox"
-            className="size-4 accent-accent"
-            checked={shortcuts.enabled}
-            onChange={(event) => shortcuts.setEnabled(event.target.checked)}
-          />
-          {text.shortcuts}
-        </label>
       </div>
     </div>
   )

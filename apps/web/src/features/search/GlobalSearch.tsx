@@ -2,12 +2,11 @@ import { Search } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
+import { hasBlockingDialog, isMac } from '../../lib/shortcuts.ts'
 import { isSearchOpen, loadSearchDialog, setSearchOpen, useSearchOpen } from './store.ts'
 
 // Loaded only when search is first opened, to keep the first screen small.
 const SearchDialog = lazy(loadSearchDialog)
-
-const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 /** Safari has no `requestIdleCallback`. */
 function whenIdle(run: () => void) {
@@ -67,7 +66,7 @@ export function GlobalSearch() {
       if (!find && !pressed('KeyK', 'k')) return
       const open = isSearchOpen()
       // Search may go over the record panel, but not over a form or the import, which it would break.
-      const blocked = !open && document.querySelector('[role="dialog"]:not([data-record-panel])') !== null
+      const blocked = !open && hasBlockingDialog()
       // Ctrl+F is left to the browser when search cannot use it, so find-in-page stays reachable.
       if (find && (open || blocked)) return
       event.preventDefault()

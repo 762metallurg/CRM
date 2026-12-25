@@ -18,6 +18,7 @@ import { useListKeys } from '../../../components/list-keys.ts'
 import { Button } from '../../../components/ui/button.tsx'
 import { cn } from '../../../lib/cn.ts'
 import { addDays, dayOf, timeOf } from '../../../lib/due.ts'
+import { useSingleKeys } from '../../../lib/shortcuts.ts'
 import { trpc } from '../../../lib/trpc.ts'
 import { type Task, type TaskPreset, useTaskActions } from '../data.ts'
 import { formatDay } from '../format.ts'
@@ -122,9 +123,10 @@ export default function Calendar(props: Props) {
   const leave = (task: Task) =>
     setTimeout(() => container.current?.querySelector<HTMLElement>(`[data-day-button="${task.dueOn}"]`)?.focus(), 30)
 
+  const singleKeys = useSingleKeys()
   const calendar: CalendarActions = {
     today,
-    shortcuts: false,
+    shortcuts: singleKeys,
     edit: props.onEdit,
     add: props.onAdd,
     openDay: setOpenDay,
@@ -156,12 +158,11 @@ export default function Calendar(props: Props) {
     },
   }
 
-  const keys = useListKeys((step) => {
+  useListKeys((step) => {
     const items = [...(container.current?.querySelectorAll<HTMLElement>('[data-row-open]') ?? [])]
     const current = items.indexOf(document.activeElement as HTMLElement)
     items[Math.max(0, Math.min(items.length - 1, current + step))]?.focus()
   })
-  calendar.shortcuts = keys.enabled
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
@@ -289,21 +290,7 @@ export default function Calendar(props: Props) {
               )}
             </DragOverlay>
           </DndContext>
-          {!isPhone && (
-            <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-              <span>{t('tasks.calendar.hint')}</span>
-              {/* Single-key shortcuts must be possible to turn off (WCAG 2.1.4). */}
-              <label className="flex min-h-8 items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-accent"
-                  checked={keys.enabled}
-                  onChange={(event) => keys.setEnabled(event.target.checked)}
-                />
-                {t('tasks.shortcuts')}
-              </label>
-            </p>
-          )}
+          {!isPhone && <p className="mt-2 text-xs text-muted">{t('tasks.calendar.hint')}</p>}
         </div>
       )}
       {openDay && <DayDialog day={openDay} tasks={byDay.get(openDay) ?? []} onClose={() => setOpenDay(undefined)} />}

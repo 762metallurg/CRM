@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { invalidateRecords } from '../../lib/invalidate.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { dealChanges } from '../deals/actions.ts'
-import { toasterId, undoDuration } from './data.ts'
+import { undoDuration } from './data.ts'
 
 /** Deletes the open record and closes the panel; Undo brings both back. */
 export function useDeleteRecord(record: TimelineRecord, onClose: () => void) {

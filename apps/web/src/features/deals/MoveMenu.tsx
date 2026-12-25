@@ -1,6 +1,7 @@
 import { DropdownMenu } from 'radix-ui'
 import { type ComponentProps, type KeyboardEvent, type ReactNode, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { letterOf } from '../../lib/shortcuts.ts'
 import type { Stage } from './data.ts'
 
 export type MoveChoice = { stage: Stage } | { status: 'won' | 'lost' }
@@ -32,8 +33,7 @@ export function MoveMenu(props: Props) {
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    // On a Ukrainian layout these keys type Cyrillic letters, so fall back to the physical key.
-    const key = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : event.code.replace('Key', '').toLowerCase()
+    const key = letterOf(event)
     const stage = props.stages[Number(event.key) - 1]
     const choice: MoveChoice | null =
       stage && stage.id !== props.currentStageId

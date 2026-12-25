@@ -85,12 +85,6 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
       generic: 'Щось пішло не так. Перевірте зʼєднання й спробуйте ще раз.',
     },
   },
-  today: {
-    greeting: 'Вітаємо, {{name}}',
-    workspace: 'Робочий простір: {{name}}',
-    emptyTitle: 'Поки що нічого не потребує вашої уваги',
-    emptyBody: 'Контакти, угоди та завдання зʼявляться в наступних версіях. Тут будуть ваші наступні кроки.',
-  },
   soon: {
     title: 'Ще не готово',
     body: 'Цей розділ є в планах.',

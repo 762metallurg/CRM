@@ -12,9 +12,9 @@
 ## 2. Navigation
 
 Sidebar: **Today · Inbox · Deals · Contacts · Companies · Tasks · Reports**, with Automations and Settings
-at the bottom. Global search is on `Ctrl/Cmd+F` or `Ctrl/Cmd+K` from anywhere; the button shows `Ctrl F`. It takes the place
-of the browser's find, which stays reachable: pressing `Ctrl/Cmd+F` again while search is open is left to the
-browser, as is pressing it while a form or the import dialog is open. The command menu will share `Ctrl/Cmd+K`.
+at the bottom. Search and commands share one dialog on `Ctrl/Cmd+F` or `Ctrl/Cmd+K` from anywhere; the button shows `Ctrl F`.
+It takes the place of the browser's find, which stays reachable: pressing `Ctrl/Cmd+F` again while the dialog is
+open is left to the browser, as is pressing it while a form or the import dialog is open.
 
 ## 3. Key screens
 
@@ -89,9 +89,19 @@ A row of chips wraps onto a second line when it does not fit.
 In the calendar, `Shift` with an arrow moves the focused task by a day or a week, `Space` ticks it, `T`
 moves it to tomorrow and `M` asks for a date.
 
-Shortcuts: `J/K` move in lists, `Enter` open, `Esc` close. `C` create and `/` search come with the command
-menu in Phase 2, as does `?` help.
-Single-key shortcuts must not fire while typing, and must be possible to turn off (WCAG 2.1.4).
+Shortcuts, also listed in the app under `?`:
+
+| Key | Does |
+| --- | --- |
+| `Ctrl/Cmd+K`, `Ctrl/Cmd+F` | Search and commands: find a record, create one, go to a section |
+| `/` | The same, ready to search |
+| `C` | Create: a contact, company, deal or task, with the current section's first |
+| `?` | List the shortcuts |
+| `J` / `K`, `Enter`, `Esc` | Move in a list, open, close |
+
+The deal board adds `Shift` with an arrow (move to another stage) and `M` (move menu).
+Single-key shortcuts do not fire while typing or over a form or menu, and one switch in Settings and in the `?`
+dialog turns all of them off (WCAG 2.1.4).
 
 ## 5. Ukrainian and English
 

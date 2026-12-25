@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { useMounted } from '../../lib/mounted.ts'
+import { optimistic } from '../../lib/optimistic.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { lostDuration, optimistic, type TimelinePage } from './data.ts'
+import { lostDuration, type TimelinePage } from './data.ts'
 import { timelineKey } from './Timeline.tsx'
 
 // What was typed but not saved survives closing the panel.
