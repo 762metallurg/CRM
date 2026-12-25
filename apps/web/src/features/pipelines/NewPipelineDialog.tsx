@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormDialog } from '../../components/FormDialog.tsx'
 import { Field } from '../../components/ui/field.tsx'
@@ -20,6 +20,9 @@ export function NewPipelineDialog({ open, onOpenChange, onCreated }: Props) {
   // Lives here rather than in the form, so closing the dialog does not lose what was typed.
   const [name, setName] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  // Held until the dialog closes: the request is done before the list is, and Enter must not add a second one.
+  const saving = useRef(false)
+  const [busy, setBusy] = useState(false)
   const create = useMutation(trpc.pipelines.create.mutationOptions())
 
   function discard() {
@@ -28,20 +31,27 @@ export function NewPipelineDialog({ open, onOpenChange, onCreated }: Props) {
     create.reset()
   }
 
+  function hold(value: boolean) {
+    saving.current = value
+    setBusy(value)
+  }
+
   async function submit() {
     setSubmitted(true)
-    if (!name.trim()) return
-    let id: string
+    if (saving.current || !name.trim()) return
+    hold(true)
     try {
-      id = (await create.mutateAsync({ name: name.trim(), stages: defaults().stages })).id
+      const { id } = await create.mutateAsync({ name: name.trim(), stages: defaults().stages })
+      // Loaded first, so that the new pipeline is there to be shown.
+      await invalidateRecords()
+      discard()
+      onOpenChange(false)
+      onCreated(id)
     } catch {
-      return
+      // The dialog shows what went wrong.
+    } finally {
+      hold(false)
     }
-    // Loaded first, so that the new pipeline is there to be shown.
-    await invalidateRecords()
-    discard()
-    onOpenChange(false)
-    onCreated(id)
   }
 
   const nameError = submitted && !name.trim() ? t('pipeline.nameRequired') : undefined
@@ -59,7 +69,7 @@ export function NewPipelineDialog({ open, onOpenChange, onCreated }: Props) {
         onOpenChange(false)
       }}
       onSubmit={() => void submit()}
-      busy={create.isPending}
+      busy={busy}
       error={create.isError ? errorText(create.error) : undefined}
     >
       <Field

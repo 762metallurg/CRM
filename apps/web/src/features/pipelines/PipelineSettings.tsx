@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { LoadError } from '../../components/LoadError.tsx'
 import { undoToast } from '../../components/undo-toast.ts'
 import { invalidateRecords } from '../../lib/invalidate.ts'
+import { useMounted } from '../../lib/mounted.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { AddStage } from './AddStage.tsx'
 import { DeleteStageDialog } from './DeleteStageDialog.tsx'
-import { type Pipeline, useDefaultPipeline, usePipelineChanges } from './data.ts'
+import { isPending, type Pipeline, useDefaultPipeline, usePipelineChanges } from './data.ts'
 import { NewPipelineDialog } from './NewPipelineDialog.tsx'
 import { PipelineBar } from './PipelineBar.tsx'
 import { PipelineSkeleton } from './PipelineSkeleton.tsx'
@@ -27,6 +28,7 @@ export default function PipelineSettings({ selected, onSelect }: Props) {
   const ensure = useMutation(trpc.pipelines.ensure.mutationOptions({ onSuccess: invalidateRecords }))
   const restore = useMutation(trpc.pipelines.restore.mutationOptions())
   const changes = usePipelineChanges()
+  const mounted = useMounted()
   const [adding, setAdding] = useState(false)
   const [deleting, setDeleting] = useState<string>()
 
@@ -65,12 +67,15 @@ export default function PipelineSettings({ selected, onSelect }: Props) {
       run: async () => {
         await restore.mutateAsync({ id })
         await invalidateRecords()
-        onSelect(id)
+        // Selecting is a navigation: it must not pull back someone who has left this screen.
+        if (mounted.current) onSelect(id)
       },
     })
   }
 
-  const stage = current.stages.find((s) => s.id === deleting)
+  // A stage still being added can neither take deals nor count as the one that stays.
+  const stages = current.stages.filter((s) => !isPending(s))
+  const stage = stages.find((s) => s.id === deleting)
 
   return (
     <>
@@ -91,7 +96,7 @@ export default function PipelineSettings({ selected, onSelect }: Props) {
           onUpdate={(change) => changes.updateStage.mutateAsync(change)}
           onReorder={(stageIds) => changes.reorder.mutate({ pipelineId: current.id, stageIds })}
           onDelete={(target) => {
-            if (current.stages.length < 2) toast.error(t('pipeline.errors.LAST_STAGE'))
+            if (stages.length < 2) toast.error(t('pipeline.errors.LAST_STAGE'))
             else setDeleting(target.id)
           }}
         />
@@ -105,7 +110,7 @@ export default function PipelineSettings({ selected, onSelect }: Props) {
       {stage && (
         <DeleteStageDialog
           stage={stage}
-          others={current.stages.filter((s) => s.id !== stage.id)}
+          others={stages.filter((s) => s.id !== stage.id)}
           onClose={() => setDeleting(undefined)}
           onDelete={(input) => changes.deleteStage.mutate(input)}
         />
