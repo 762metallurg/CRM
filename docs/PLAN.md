@@ -67,6 +67,10 @@ its exit check.
 Phases 0–2 alone are already a presentable portfolio piece. If time runs short, finish Telegram and
 reports, and leave Google for last.
 
+**Phase 0 status:** built and passing locally. Remaining: deploy (needs Neon and Render accounts) and check
+the exit criterion on the deployed URL. Spike result: TypeScript 7, Drizzle 1.0 RC, better-auth and pg-boss
+work together.
+
 ## 5. Demo mode
 
 Plan it from Phase 1, not at the end.
