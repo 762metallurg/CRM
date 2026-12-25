@@ -3,7 +3,7 @@ import { Building2, CircleCheck, Kanban, Keyboard, type LucideIcon, Mail, User }
 import { useTranslation } from 'react-i18next'
 import { primarySections, secondarySections } from '../../components/nav.ts'
 import { singleKeysEnabled } from '../../lib/shortcuts.ts'
-import { useGoogleStatus } from '../integrations/data.ts'
+import { useMailbox } from '../integrations/data.ts'
 import { type CreateKind, openCreate, openHelp } from './store.ts'
 
 export interface Command {
@@ -32,8 +32,8 @@ export function useCommands(mode: 'all' | 'create'): Command[] {
   const { t } = useTranslation()
   const router = useRouter()
   const page = router.state.location.pathname
-  // Writing an email is offered once a Google account is connected.
-  const mail = !!useGoogleStatus().data?.account
+  // Writing an email is offered once there is something to send it through.
+  const mail = useMailbox().offered
 
   const create: Command[] = creations
     .filter(({ kind }) => kind !== 'email' || mail)

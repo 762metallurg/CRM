@@ -1,4 +1,4 @@
-import { type IntegrationProvider, maxMessageLength } from '@nytka/shared/constants'
+import { type IntegrationProvider, maxEmailLength, maxMessageLength } from '@nytka/shared/constants'
 import { Link } from '@tanstack/react-router'
 import { SendHorizontal } from 'lucide-react'
 import { type FormEvent, type Ref, useId, useState } from 'react'
@@ -11,12 +11,13 @@ interface Props {
   ref: Ref<HTMLTextAreaElement>
   conversationId: string
   provider: IntegrationProvider
+  /** A mail thread: longer, and Enter alone does not send. */
+  email: boolean
 }
 
-export function Composer({ ref, conversationId, provider }: Props) {
+export function Composer({ ref, conversationId, provider, email }: Props) {
   const { t } = useTranslation()
   const id = useId()
-  const email = provider === 'google'
   const [text, setText] = useState(() => drafts.get(conversationId) ?? '')
   // An on-screen keyboard has no Shift+Enter: there Enter makes a new line and the button sends.
   const touch = useMediaQuery('(pointer: coarse)')
@@ -34,7 +35,8 @@ export function Composer({ ref, conversationId, provider }: Props) {
     type('')
   }
 
-  const full = text.length >= maxMessageLength
+  const limit = email ? maxEmailLength : maxMessageLength
+  const full = text.length >= limit
 
   return (
     <form
@@ -49,7 +51,7 @@ export function Composer({ ref, conversationId, provider }: Props) {
         id={id}
         rows={email ? 3 : 1}
         aria-describedby={email ? `${id}-hint` : undefined}
-        maxLength={maxMessageLength}
+        maxLength={limit}
         value={text}
         placeholder={t(
           email
@@ -77,7 +79,7 @@ export function Composer({ ref, conversationId, provider }: Props) {
         </p>
       )}
       <p role="status" className="w-full px-1 text-xs text-warning empty:hidden">
-        {full ? t('inbox.composer.limit', { count: maxMessageLength }) : ''}
+        {full ? t('inbox.composer.limit', { count: limit }) : ''}
       </p>
     </form>
   )

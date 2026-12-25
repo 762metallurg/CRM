@@ -1,7 +1,4 @@
 import { expect, type Page, test } from '@playwright/test'
-import { createDb } from '../apps/server/src/platform/db.ts'
-import { testDatabaseUrl } from '../apps/server/src/test/database.ts'
-import { seedMailThread } from '../apps/server/src/test/seed-mail.ts'
 import { expectAccessible, post, signUp } from './helpers.ts'
 
 const settings = '/settings?section=integrations'
@@ -75,15 +72,12 @@ test('mail threads show their subject and address, and can be told from chats', 
     name: 'Ірина Шевчук',
     channels: [{ kind: 'email', value: 'iryna@irys.example' }],
   })
-  const db = createDb(testDatabaseUrl(`nytka_e2e${process.env.TEST_DB_SUFFIX ?? ''}`))
-  await seedMailThread(db, {
+  // Made up by the simulator, through the same code that saves copied mail.
+  await call(page, 'email.simulate', {
     contactId: contact.id,
-    name: 'Ірина Шевчук',
-    address: 'iryna@irys.example',
     subject: 'Commercial offer',
     text: 'First line.\n\n<b>not markup</b>',
   })
-  await db.$client.end()
 
   await page.goto('/inbox')
   const chats = page.getByRole('list', { name: 'Chats' })
@@ -98,7 +92,7 @@ test('mail threads show their subject and address, and can be told from chats', 
 
   await chats.getByRole('link').press('Enter')
   const thread = page.getByRole('region', { name: 'Ірина Шевчук' })
-  await expect(thread.getByText('Gmail · iryna@irys.example')).toBeVisible()
+  await expect(thread.getByText('Simulator · iryna@irys.example')).toBeVisible()
   await expect(thread.getByText('@iryna')).toHaveCount(0)
   await expect(thread.getByText('<b>not markup</b>')).toBeVisible()
   await expect(thread.getByText('From iryna@irys.example')).toBeVisible()
@@ -119,17 +113,11 @@ test('mail threads show their subject and address, and can be told from chats', 
   await expectAccessible(page)
 })
 
-test('a new email is written from a contact, or from the command menu', async ({ page }) => {
+test('a new email and a reply reach Gmail', async ({ page }) => {
   await connect(page, 'compose@gmail.example')
   const contact = await call(page, 'contacts.create', {
     name: 'Denys',
     channels: [{ kind: 'email', value: 'denys@client.example' }],
-  })
-  // The server's `email.send` is not part of this change: what the screen sends is checked against the schema.
-  const sent: Record<string, string>[] = []
-  await page.route('**/trpc/email.send', (route) => {
-    sent.push(route.request().postDataJSON())
-    return sent.length === 1 ? route.abort() : route.fulfill({ json: { result: { data: {} } } })
   })
 
   await page.goto(`/contacts?contact=${contact.id}`)
@@ -141,49 +129,97 @@ test('a new email is written from a contact, or from the command menu', async ({
   await dialog.getByLabel('Subject').fill('Offer')
   await dialog.getByLabel('Message').fill('Hello\n\nHere it is.')
   await expectAccessible(page)
+
+  // A request that never gets through keeps the text, and the next attempt carries the same key.
+  const keys: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/trpc/email.send')) keys.push(request.postData() ?? '')
+  })
+  await page.route('**/trpc/email.send*', (route) => route.abort(), { times: 1 })
   await dialog.getByLabel('Message').press('Control+Enter')
   await expect(dialog.getByRole('alert')).toContainText('Your text is kept')
-  await expect(dialog.getByLabel('Subject')).toHaveValue('Offer')
   await dialog.getByRole('button', { name: 'Send' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Email to Denys is on its way')).toBeVisible()
-  expect(sent[1]).toEqual(sent[0])
-  expect(sent[0]).toMatchObject({
-    contactId: contact.id,
-    to: 'denys@client.example',
-    subject: 'Offer',
-    text: 'Hello\n\nHere it is.',
-  })
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).toBe(keys[0])
 
+  await page.goto('/inbox?filter=email')
+  await page.getByRole('list', { name: 'Chats' }).getByRole('link', { name: /Denys/ }).click()
+  const thread = page.getByRole('region', { name: 'Denys' })
+  await expect(thread.getByText('Gmail · denys@client.example')).toBeVisible()
+  await expect(thread.getByText('Offer', { exact: true })).toBeVisible()
+  const sent = page.getByRole('group', { name: 'Messages' }).getByRole('listitem')
+  await expect(sent).toHaveCount(1)
+  await expect(sent.first()).toHaveAttribute('data-status', 'sent')
+
+  const composer = page.getByRole('textbox', { name: 'Message' })
+  await expect(composer).toHaveAttribute('maxlength', '20000')
+  await composer.fill('And one more thing.')
+  await composer.press('Control+Enter')
+  await expect(sent).toHaveCount(2)
+  await expect(sent.nth(1)).toHaveAttribute('data-status', 'sent')
+  await expect(sent.nth(1)).toContainText('To denys@client.example')
+
+  // Copying the mailbox afterwards finds both and adds neither again.
+  const checked = async () =>
+    (await (await page.request.get('/trpc/google.status')).json()).result.data.account.lastSyncedAt
+  const before = await checked()
+  await call(page, 'google.syncNow')
+  await expect.poll(checked).not.toBe(before)
+  await page.reload()
+  await expect(sent).toHaveCount(2)
+  await expect(page.getByRole('list', { name: 'Chats' }).getByRole('link')).toHaveCount(1)
+})
+
+test('the command menu writes an email, to a different contact after a failure', async ({ page }) => {
+  await signUp(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await page.keyboard.press('Control+k')
-  await page.getByRole('combobox').fill('New email')
-  await page.getByRole('option', { name: 'New email' }).click()
-  const picker = page.getByRole('dialog', { name: 'New email' })
-  await picker.getByLabel('Contact').fill('Den')
-  await expect(picker.getByRole('button', { name: /Denys/ })).toBeVisible()
-  await picker.getByLabel('Contact').press('Enter')
-  await expect(picker.getByLabel('Subject')).toBeFocused()
-  await expect(picker.getByText('Denys · denys@client.example')).toBeVisible()
-
-  // A failed send may still have reached the server: the same letter to someone else must not share its key.
+  // With no Google account, the simulator takes the letter.
+  await call(page, 'integrations.enableSimulator')
+  await call(page, 'contacts.create', { name: 'Denys', channels: [{ kind: 'email', value: 'denys@client.example' }] })
   const other = await call(page, 'contacts.create', {
     name: 'Olha',
     channels: [{ kind: 'email', value: 'olha@client.example' }],
   })
-  sent.length = 0
-  await picker.getByLabel('Subject').fill('Invoice')
-  await picker.getByLabel('Message').fill('Attached below.')
-  await picker.getByRole('button', { name: 'Send' }).click()
-  await expect(picker.getByRole('alert')).toContainText('Your text is kept')
-  await picker.getByRole('button', { name: 'Choose another contact' }).click()
-  await expect(picker.getByRole('alert')).toHaveCount(0)
-  await picker.getByLabel('Contact').fill('Olh')
-  await expect(picker.getByRole('button', { name: /Olha/ })).toBeVisible()
-  await picker.getByLabel('Contact').press('Enter')
-  await picker.getByRole('button', { name: 'Send' }).click()
-  await expect(picker).toBeHidden()
-  expect(sent[1]).toMatchObject({ contactId: other.id, to: 'olha@client.example', subject: 'Invoice' })
-  expect(sent[1]?.clientKey).not.toBe(sent[0]?.clientKey)
+
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox').fill('New email')
+  await page.getByRole('option', { name: 'New email' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New email' })
+  await expect(dialog.getByText('nothing is really sent')).toBeVisible()
+  await dialog.getByLabel('Contact').fill('Den')
+  await expect(dialog.getByRole('button', { name: /Denys/ })).toBeVisible()
+  await dialog.getByLabel('Contact').press('Enter')
+  await expect(dialog.getByLabel('Subject')).toBeFocused()
+  await dialog.getByLabel('Subject').fill('Invoice')
+  await dialog.getByLabel('Message').fill('Attached below.')
+
+  // The server gets the first letter, but its answer is lost on the way back.
+  await page.route(
+    '**/trpc/email.send*',
+    async (route) => {
+      await route.fetch()
+      await route.abort()
+    },
+    { times: 1 },
+  )
+  await dialog.getByRole('button', { name: 'Send' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('Your text is kept')
+  await dialog.getByRole('button', { name: 'Choose another contact' }).click()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await dialog.getByLabel('Contact').fill('Olh')
+  await expect(dialog.getByRole('button', { name: /Olha/ })).toBeVisible()
+  await dialog.getByLabel('Contact').press('Enter')
+  await dialog.getByRole('button', { name: 'Send' }).click()
+  await expect(dialog).toBeHidden()
+
+  const found = await page.request.get(
+    `/trpc/conversations.list?input=${encodeURIComponent(JSON.stringify({ filter: 'email' }))}`,
+  )
+  const threads = (await found.json()).result.data.items
+  expect(threads).toHaveLength(2)
+  expect(threads[0]).toMatchObject({ contactId: other.id, subject: 'Invoice' })
 })

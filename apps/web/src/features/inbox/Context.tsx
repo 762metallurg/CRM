@@ -239,16 +239,14 @@ function Unknown({
   const id = useId()
   const [searching, setSearching] = useState(false)
   const similar = useQuery(trpc.contacts.list.queryOptions({ q: chat.name.slice(0, 200), limit: 3 })).data?.items
-  const email = chat.provider === 'google'
-  const who = email ? (chat.username ?? chat.name) : chat.username ? `@${chat.username}` : chat.name
+  const who = chat.username ? `@${chat.username}` : chat.name
 
   return (
     <>
       <div className="flex flex-col gap-2">
         <h3 className="font-semibold">{t('inbox.context.unknownTitle')}</h3>
         <p className="text-sm break-words text-muted">{t('inbox.context.unknownBody', { name: who })}</p>
-        {/* A contact made here would lack the address that the mail is matched by. */}
-        {!email && <Button onClick={onCreate}>{t('inbox.context.create')}</Button>}
+        <Button onClick={onCreate}>{t('inbox.context.create')}</Button>
         <Button variant="outline" aria-expanded={searching} onClick={() => setSearching((value) => !value)}>
           {t('inbox.context.linkExisting')}
         </Button>

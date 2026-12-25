@@ -9,8 +9,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { Field } from '../../components/ui/field.tsx'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 import { ContactPicker } from '../deals/ContactPicker.tsx'
-import { type GoogleStatus, useGoogleStatus } from '../integrations/data.ts'
-import { sendEmail } from './send.ts'
+import { useMailbox } from '../integrations/data.ts'
 
 interface Draft {
   to: string
@@ -38,13 +37,15 @@ export function NewEmailDialog(props: Props) {
   return <EmailForm key={props.contactId ?? ''} {...props} />
 }
 
-function blockedBy(google: GoogleStatus | undefined) {
-  if (!google) return undefined
-  if (!google.available) return 'off'
-  if (!google.account) return 'disconnected'
-  if (google.account.needsReconnect) return 'reconnect'
-  if (!google.account.features.mailSend) return 'noSend'
-}
+/** Why the server would not take it. */
+const refusal = (code: string) =>
+  code === 'DISCONNECTED'
+    ? 'disconnected'
+    : code === 'INVALID_TOKEN'
+      ? 'reconnect'
+      : code === 'UNKNOWN_ADDRESS'
+        ? 'unknownAddress'
+        : 'failed'
 
 function EmailForm({ open, onOpenChange, contactId }: Props) {
   const { t } = useTranslation()
@@ -53,8 +54,9 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
   const [draft, setDraft] = useState(() => drafts.get(draftKey) ?? empty())
   const [picked, setPicked] = useState<string>()
   const [submitted, setSubmitted] = useState(false)
-  const blocked = blockedBy(useGoogleStatus().data)
-  const send = useMutation({ mutationFn: sendEmail, networkMode: 'always' })
+  const mailbox = useMailbox()
+  const blocked = mailbox.problem
+  const send = useMutation(trpc.email.send.mutationOptions({ networkMode: 'always' }))
 
   const recipient = contactId ?? picked
   const contact = useQuery(trpc.contacts.get.queryOptions({ id: recipient ?? '' }, { enabled: !!recipient })).data
@@ -99,7 +101,7 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
       : submitted && !recipient
         ? t('mail.noContact')
         : send.isError
-          ? t('mail.failed')
+          ? t(`mail.${refusal(send.error.message)}`)
           : undefined
 
   function submit() {
@@ -121,6 +123,11 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
           clear()
           toast.success(t('mail.sent', { name }))
           for (const router of [trpc.conversations, trpc.timeline])
+            void queryClient.invalidateQueries(router.pathFilter())
+        },
+        // A refusal means that what the form knows is out of date.
+        onError() {
+          for (const router of [trpc.google, trpc.integrations, trpc.contacts])
             void queryClient.invalidateQueries(router.pathFilter())
         },
       },
@@ -211,7 +218,7 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
           </p>
         )}
         <p id={`${id}-hint`} className="text-xs text-muted">
-          {t('mail.hint')}
+          {t(mailbox.simulated ? 'mail.simulated' : 'mail.hint')}
         </p>
       </div>
     </FormDialog>

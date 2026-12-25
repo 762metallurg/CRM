@@ -21,6 +21,8 @@ export const en = {
   reconnect: 'Google needs to be connected again, under Settings, Integrations.',
   noSend: 'Sending mail was not allowed when Google was connected.',
   off: 'Email is switched off on this server.',
+  unknownAddress: 'That address is no longer saved on the contact. Check the recipient and send again.',
+  simulated: 'The simulator is on and no Google account is connected: nothing is really sent.',
 }
 
 export const uk: typeof en = {
@@ -45,4 +47,6 @@ export const uk: typeof en = {
   reconnect: 'Google треба підключити знову в налаштуваннях, у розділі інтеграцій.',
   noSend: 'Під час підключення Google не дозволили надсилати листи.',
   off: 'Пошту на цьому сервері вимкнено.',
+  unknownAddress: 'Цю адресу вже прибрано з контакту. Перевірте отримувача й надішліть знову.',
+  simulated: 'Увімкнено симулятор, а Google не підключено: насправді нічого не надсилається.',
 }

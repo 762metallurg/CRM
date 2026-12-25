@@ -11,7 +11,7 @@ import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { openCreate } from '../command/store.ts'
 import { RecordDeals } from '../deals/RecordDeals.tsx'
-import { useGoogleStatus } from '../integrations/data.ts'
+import { useMailbox } from '../integrations/data.ts'
 import { RecordTasks } from '../tasks/RecordTasks.tsx'
 import { Channels } from './Channels.tsx'
 import { Composer } from './Composer.tsx'
@@ -31,7 +31,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
   usePrefetchInfiniteQuery(timelineOptions(record))
   const deleteRecord = useDeleteRecord(record, onClose)
   const mounted = useMounted()
-  const mail = !!useGoogleStatus().data?.account
+  const mail = useMailbox().offered
 
   const key = trpc.contacts.get.queryKey({ id })
   // Changes to one contact go to the server in the order they were made.

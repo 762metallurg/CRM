@@ -41,7 +41,7 @@ export function ConversationList({ ref, chats, selected, onOpen, hasMore, loadin
         {chats.map((chat) => {
           const failed = unsent.findLast((item) => item.conversationId === chat.id && item.error)
           const kind = chat.previewKind === 'text' ? '' : `[${t(`inbox.kind.${chat.previewKind}`)}] `
-          const email = chat.provider === 'google'
+          const email = chat.subject !== null
           // A mail thread is known by its subject, a chat by what was said last.
           const said = email ? chat.subject || t('inbox.email.noSubject') : `${kind}${chat.preview}`
           const preview = failed?.text ?? said

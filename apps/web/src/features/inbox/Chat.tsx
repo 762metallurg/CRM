@@ -58,8 +58,9 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
   })
   const chat = query.data ?? listed
   useMarkRead(query.data)
-  const email = chat?.provider === 'google'
-  const google = useGoogleStatus(email).data
+  // The simulator has mail threads too, so it is the subject that tells.
+  const email = !!chat && chat.subject !== null
+  const google = useGoogleStatus(chat?.provider === 'google').data
   // The same query as the messages below: an address may only be known from them.
   const thread = useInfiniteQuery({ ...messagesOptions(id), enabled: email })
 
@@ -206,6 +207,7 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
             }}
             conversationId={id}
             provider={chat.provider}
+            email={email}
           />
         ) : (
           <ReadOnly reason={blocked} />
