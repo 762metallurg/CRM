@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { sql } from 'drizzle-orm'
@@ -243,6 +243,60 @@ describe('replies', () => {
     expect((await api.conversations.list({})).items[0]).toMatchObject({ lastFailed: false })
     expect(queued).toEqual([id, id])
     await expect(api.conversations.retry({ id })).rejects.toThrow('NOT_FOUND')
+  })
+})
+
+describe('a send repeated with its key', () => {
+  it('is one message, one job and one timeline entry, also when both arrive at once', async () => {
+    const { api, queued, post } = await connected()
+    await post(update('Привіт', { username: 'key_one' }))
+    await post(update('Привіт', { chat: 701, username: 'key_two' }))
+    const [first, second] = (await api.conversations.list({})).items.map((chat) => chat.id) as [string, string]
+    const { id: contactId } = await api.conversations.createContact({ conversationId: first, name: 'Назар' })
+    const messageCount = async () => (await api.conversations.messages({ conversationId: first })).items.length
+    const activityCount = async () => (await api.timeline.list({ record: { contactId } })).items.length
+    const before = await activityCount()
+
+    const send = { conversationId: first, text: 'Вітаю', clientKey: randomUUID() }
+    const results = await Promise.all([api.conversations.send(send), api.conversations.send(send)])
+    const again = await api.conversations.send(send)
+    expect(new Set([...results, again].map((r) => r.id)).size).toBe(1)
+    expect(queued).toEqual([again.id])
+    expect(await messageCount()).toBe(2)
+    expect(await activityCount()).toBe(before + 1)
+
+    // The key belongs to its chat.
+    const other = await api.conversations.send({ ...send, conversationId: second })
+    expect(other.id).not.toBe(again.id)
+  })
+})
+
+describe('a reply that fails', () => {
+  it('leaves the chat unanswered until one reaches them', async () => {
+    const { api, messaging, accountId, post } = await connected()
+    await post(update('Привіт', { chat: 403 }))
+    const conversationId = (await api.conversations.list({})).items[0]?.id as string
+    const waiting = async () => ({
+      listed: (await api.conversations.list({ filter: 'unanswered' })).items.length,
+      counted: (await api.conversations.counts()).unanswered,
+    })
+
+    const failed = await api.conversations.send({ conversationId, text: 'Ау' })
+    expect(await waiting()).toEqual({ listed: 0, counted: 0 })
+    await deliver(db, messaging, failed.id)
+    expect(await waiting()).toEqual({ listed: 1, counted: 1 })
+
+    // The same chat, now able to receive.
+    await db.execute(sql`update conversation set external_chat_id = '404' where account_id = ${accountId}`)
+    await api.conversations.retry({ id: failed.id })
+    await deliver(db, messaging, failed.id)
+    expect(await waiting()).toEqual({ listed: 0, counted: 0 })
+
+    // A later reply that fails takes nothing back from the one that arrived.
+    await db.execute(sql`update conversation set external_chat_id = '403' where account_id = ${accountId}`)
+    const later = await api.conversations.send({ conversationId, text: 'Ще' })
+    await deliver(db, messaging, later.id)
+    expect(await waiting()).toEqual({ listed: 0, counted: 0 })
   })
 })
 

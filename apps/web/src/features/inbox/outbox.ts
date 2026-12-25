@@ -45,7 +45,7 @@ async function deliver({ key, conversationId, text }: Unsent) {
     const { id } = await queryClient
       .getMutationCache()
       .build(queryClient, { ...options, scope: { id: `send-${conversationId}` } })
-      .execute({ conversationId, text })
+      .execute({ conversationId, text, clientKey: key })
     change(key, { id })
   } catch (error) {
     const disconnected = error instanceof TRPCClientError && error.message === 'DISCONNECTED'

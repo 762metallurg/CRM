@@ -22,7 +22,12 @@ export const conversationListSchema = z.object({
   ...page,
 })
 export const messageListSchema = z.object({ conversationId: id, ...page })
-export const messageSendSchema = z.object({ conversationId: id, text })
+export const messageSendSchema = z.object({
+  conversationId: id,
+  text,
+  /** Chosen by the sender and repeated with every attempt, so that one message is not sent twice. */
+  clientKey: id.optional(),
+})
 export const conversationLinkSchema = z.object({ conversationId: id, contactId: id })
 /** A new contact from a chat, linked to it. */
 export const conversationContactSchema = z.object({

@@ -64,10 +64,10 @@ export function Messages({ conversationId, name, connected }: Props) {
 
   const box = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
-  const before = useRef({ first: '', height: 0, waiting: 0, incoming: '' })
+  const before = useRef({ loaded: false, first: '', newest: '', height: 0, waiting: 0 })
   const [newBelow, setNewBelow] = useState(false)
   const first = messages[0]?.id ?? ''
-  const incoming = messages.findLast((m) => m.direction === 'in')?.id ?? ''
+  const newest = messages.at(-1)?.id ?? ''
 
   const toBottom = () => {
     const element = box.current
@@ -84,8 +84,10 @@ export function Messages({ conversationId, name, connected }: Props) {
     if (waiting.length > last.waiting) atBottom.current = true
     if (atBottom.current) element.scrollTop = element.scrollHeight
     else if (last.first && first !== last.first) element.scrollTop += element.scrollHeight - last.height
-    if (!atBottom.current && last.incoming && incoming !== last.incoming) setNewBelow(true)
-    before.current = { first, height: element.scrollHeight, waiting: waiting.length, incoming }
+    // Whatever follows what was newest has just arrived; older pages only ever add above it.
+    const added = messages.slice(messages.findIndex((m) => m.id === last.newest) + 1)
+    if (!atBottom.current && last.loaded && added.some((m) => m.direction === 'in')) setNewBelow(true)
+    before.current = { loaded: !!query.data, first, newest, height: element.scrollHeight, waiting: waiting.length }
   })
 
   // A growing composer or an on-screen keyboard makes the box shorter.

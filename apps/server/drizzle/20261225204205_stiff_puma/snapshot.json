@@ -1,0 +1,85 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7456aa0d-f15d-4cb3-aebb-dcf7f95c80de",
+  "prevIds": [
+    "065b7342-e7c0-4edd-a9d9-cee0ac1cbcd6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "client_key"
+      ],
+      "writes": [
+        "s|col|public.message.client_key",
+        "n|col|public.message.client_key",
+        "e|col|public.message.client_key"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|uq|public.message.message_client_key",
+        "n|uq|public.message.message_client_key",
+        "e|uq|public.message.message_client_key",
+        "n|con|public.message.message_client_key",
+        "n|rel|public.message_client_key"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.workspace_id",
+        "n|col|public.message.conversation_id",
+        "n|col|public.message.client_key"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "client_key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "message_client_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "conversation_id",
+          "client_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

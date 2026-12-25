@@ -3,6 +3,7 @@ import type {
   conversationContactSchema,
   conversationListSchema,
   messageListSchema,
+  messageSendSchema,
   simulateSchema,
 } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
@@ -27,6 +28,17 @@ const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', messag
 /** A send that has not reported back in this long is taken to have failed. */
 const sendTimeout = sql`interval '2 minutes'`
 const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
+
+/**
+ * No reply has reached them since they last wrote: leaving aside replies that failed, the newest message is theirs.
+ * The first test spares most chats the second.
+ */
+const unanswered = sql<boolean>`(${conversation.lastDirection} = 'in' or coalesce((
+  select ${message.direction} = 'in' from ${message}
+  where ${message.workspaceId} = ${conversation.workspaceId} and ${message.conversationId} = ${conversation.id}
+    and not (${message.status} = 'failed' or (${stuck}))
+  order by ${message.id} desc limit 1
+), false))`
 
 const columns = {
   id: conversation.id,
@@ -66,7 +78,7 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
     .where(
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
-        input.filter === 'unanswered' ? eq(conversation.lastDirection, 'in') : undefined,
+        input.filter === 'unanswered' ? unanswered : undefined,
         input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
         after
           ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`
@@ -91,14 +103,14 @@ export async function getConversation(ctx: ServiceContext, id: string) {
 }
 
 export async function conversationCounts(ctx: ServiceContext) {
-  const [row] = await ctx.db
-    .select({
-      unread: sql<number>`count(*) filter (where ${conversation.unread} > 0)::int`,
-      unanswered: sql<number>`count(*) filter (where ${conversation.lastDirection} = 'in')::int`,
-    })
-    .from(conversation)
-    .where(eq(conversation.workspaceId, ctx.workspaceId))
-  return row ?? { unread: 0, unanswered: 0 }
+  const inWorkspace = eq(conversation.workspaceId, ctx.workspaceId)
+  // Counted by condition rather than with `filter`: in a one-table select list Drizzle leaves column names
+  // unqualified, and `unanswered` needs to tell the chat's columns from its messages'.
+  const [unread, waiting] = await Promise.all([
+    ctx.db.$count(conversation, and(inWorkspace, gt(conversation.unread, 0))),
+    ctx.db.$count(conversation, and(inWorkspace, unanswered)),
+  ])
+  return { unread, unanswered: waiting }
 }
 
 /** Newest first. */
@@ -160,9 +172,27 @@ async function activeContact(tx: Tx, contactId: string | null) {
   return row
 }
 
-export async function sendMessage(ctx: ServiceContext, messaging: Messaging, conversationId: string, text: string) {
+export async function sendMessage(
+  ctx: ServiceContext,
+  messaging: Messaging,
+  { conversationId, text, clientKey }: z.infer<typeof messageSendSchema>,
+) {
   const sent = await ctx.db.transaction(async (tx) => {
+    // The lock also makes attempts with the same key take turns, so the later one finds the earlier's message.
     const chat = await lockConversation(tx, ctx, conversationId)
+    if (clientKey) {
+      const [saved] = await tx
+        .select({ id: message.id })
+        .from(message)
+        .where(
+          and(
+            eq(message.workspaceId, ctx.workspaceId),
+            eq(message.conversationId, conversationId),
+            eq(message.clientKey, clientKey),
+          ),
+        )
+      if (saved) return saved
+    }
     await assertConnected(tx, chat.accountId)
     const [row] = await tx
       .insert(message)
@@ -172,6 +202,7 @@ export async function sendMessage(ctx: ServiceContext, messaging: Messaging, con
         direction: 'out',
         status: 'pending',
         body: text,
+        clientKey,
         authorId: ctx.userId,
       })
       .returning({ id: message.id })

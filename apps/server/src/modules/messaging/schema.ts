@@ -98,6 +98,8 @@ export const message = pgTable(
     body: text('body').notNull(),
     /** Null until the provider has accepted an outgoing message. */
     externalId: text('external_id'),
+    /** The sender's own key for an outgoing message: see `messageSendSchema`. */
+    clientKey: uuid('client_key'),
     status: messageStatus('status').notNull(),
     /** A `ProviderError` code. */
     error: text('error'),
@@ -109,6 +111,7 @@ export const message = pgTable(
   (t) => [
     unique('message_workspace_id_key').on(t.workspaceId, t.id),
     unique('message_external_key').on(t.conversationId, t.externalId),
+    unique('message_client_key').on(t.workspaceId, t.conversationId, t.clientKey),
     foreignKey({
       columns: [t.workspaceId, t.conversationId],
       foreignColumns: [conversation.workspaceId, conversation.id],
