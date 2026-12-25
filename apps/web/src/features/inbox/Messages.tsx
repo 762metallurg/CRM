@@ -17,6 +17,7 @@ interface Props {
   conversationId: string
   /** Who the other side is, for screen readers. */
   name: string
+  email: boolean
   connected: boolean
 }
 
@@ -24,7 +25,7 @@ const knownErrors = ['BLOCKED', 'INVALID_TOKEN', 'UNAVAILABLE', 'DISCONNECTED', 
 const errorCode = (value: string | null) => knownErrors.find((code) => code === value) ?? 'UNAVAILABLE'
 
 /** Oldest at the top. Stays at the bottom as messages arrive, unless the reader has scrolled up. */
-export function Messages({ conversationId, name, connected }: Props) {
+export function Messages({ conversationId, name, email, connected }: Props) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language as Locale
   const now = useNow()
@@ -60,7 +61,8 @@ export function Messages({ conversationId, name, connected }: Props) {
         )
       },
       onError(error) {
-        toast.error(t(`inbox.error.${error.message === 'DISCONNECTED' ? 'DISCONNECTED' : 'NETWORK'}`))
+        const code = error.message === 'DISCONNECTED' ? 'DISCONNECTED' : 'NETWORK'
+        toast.error(t(`${email ? 'inbox.emailError' : 'inbox.error'}.${code}`))
       },
       onSettled: () => queryClient.invalidateQueries(trpc.conversations.pathFilter()),
     }),
@@ -161,6 +163,20 @@ export function Messages({ conversationId, name, connected }: Props) {
                 key={message.id}
                 out={message.direction === 'out'}
                 name={name}
+                email={email}
+                addresses={
+                  email
+                    ? [
+                        message.direction === 'in'
+                          ? message.fromAddress && t('inbox.email.from', { address: message.fromAddress })
+                          : message.toAddresses?.length &&
+                            t('inbox.email.to', { address: message.toAddresses.join(', ') }),
+                        message.ccAddresses?.length && t('inbox.email.cc', { address: message.ccAddresses.join(', ') }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : ''
+                }
                 kind={message.kind}
                 body={message.body}
                 status={message.status}
@@ -174,6 +190,8 @@ export function Messages({ conversationId, name, connected }: Props) {
                 key={item.key}
                 out
                 name={name}
+                email={email}
+                addresses=""
                 kind="text"
                 body={item.text}
                 status={item.error ? 'failed' : 'pending'}
@@ -204,6 +222,9 @@ export function Messages({ conversationId, name, connected }: Props) {
 interface BubbleProps {
   out: boolean
   name: string
+  email: boolean
+  /** Who an email was from or to. */
+  addresses: string
   kind: Message['kind']
   body: string
   status: string
@@ -213,18 +234,21 @@ interface BubbleProps {
   onDiscard?: () => void
 }
 
-function Bubble({ out, name, kind, body, status, error, meta, onRetry, onDiscard }: BubbleProps) {
+function Bubble({ out, name, email, addresses, kind, body, status, error, meta, onRetry, onDiscard }: BubbleProps) {
   const { t } = useTranslation()
   const sending = status === 'pending' || status === 'sending'
   return (
     <li data-status={status} className={cn('flex flex-col gap-1', out ? 'items-end' : 'items-start')}>
       <div
         className={cn(
-          'max-w-[85%] rounded-xl px-3.5 py-2 md:max-w-[75%]',
+          'rounded-xl px-3.5 py-2',
+          // Letters are long: they get more of the width.
+          email ? 'max-w-full md:max-w-[90%]' : 'max-w-[85%] md:max-w-[75%]',
           out ? 'bg-accent-soft' : 'border border-line bg-surface',
         )}
       >
         <span className="sr-only">{out ? t('inbox.thread.you') : t('inbox.thread.from', { name })} </span>
+        {addresses && <p className="mb-1 text-xs text-muted [overflow-wrap:anywhere]">{addresses}</p>}
         <p className="text-sm break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
           {kind !== 'text' && <span className="font-medium">[{t(`inbox.kind.${kind}`)}] </span>}
           {body}
@@ -249,7 +273,7 @@ function Bubble({ out, name, kind, body, status, error, meta, onRetry, onDiscard
         <div role="alert" className="flex max-w-full flex-wrap items-center justify-end gap-2">
           <span className="flex items-start gap-1.5 text-xs text-danger">
             <TriangleAlert size={14} aria-hidden className="mt-px shrink-0" />
-            {t(`inbox.error.${error}`)}
+            {t(`${email ? 'inbox.emailError' : 'inbox.error'}.${error}`)}
           </span>
           {onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>

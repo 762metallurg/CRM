@@ -12,3 +12,17 @@ export const emailSendSchema = z.object({
   /** Repeated with every attempt, so that one email is not sent twice. */
   clientKey: id,
 })
+
+/**
+ * A made-up incoming email from a contact, for showing email without a mailbox. Nothing is sent. `contactId`
+ * starts a thread; `conversationId` continues one.
+ */
+export const emailSimulateSchema = z
+  .object({
+    contactId: id.optional(),
+    conversationId: id.optional(),
+    /** Of a new thread. */
+    subject: string().trim().min(1).max(maxEmailSubjectLength).optional(),
+    text: string().trim().min(1).max(maxEmailLength),
+  })
+  .refine((input) => input.conversationId || (input.contactId && input.subject), { path: ['contactId'] })

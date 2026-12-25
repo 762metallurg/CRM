@@ -6,6 +6,7 @@ import * as exportText from '../features/export/locales.ts'
 import * as csvText from '../features/import/locales.ts'
 import * as inboxText from '../features/inbox/locales.ts'
 import * as integrationsText from '../features/integrations/locales.ts'
+import * as mailText from '../features/mail/locales.ts'
 import * as meetingsText from '../features/meetings/locales.ts'
 import * as pipelinesText from '../features/pipelines/locales.ts'
 import * as recordText from '../features/record/locales.ts'
@@ -28,6 +29,7 @@ export const en = {
   command: commandText.en,
   inbox: inboxText.en,
   meetings: meetingsText.en,
+  mail: mailText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

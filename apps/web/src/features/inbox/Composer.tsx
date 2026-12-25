@@ -1,4 +1,4 @@
-import { type IntegrationProvider, maxMessageLength } from '@nytka/shared/constants'
+import { type IntegrationProvider, maxEmailLength, maxMessageLength } from '@nytka/shared/constants'
 import { Link } from '@tanstack/react-router'
 import { SendHorizontal } from 'lucide-react'
 import { type FormEvent, type Ref, useId, useState } from 'react'
@@ -11,9 +11,11 @@ interface Props {
   ref: Ref<HTMLTextAreaElement>
   conversationId: string
   provider: IntegrationProvider
+  /** A mail thread: longer, and Enter alone does not send. */
+  email: boolean
 }
 
-export function Composer({ ref, conversationId, provider }: Props) {
+export function Composer({ ref, conversationId, provider, email }: Props) {
   const { t } = useTranslation()
   const id = useId()
   const [text, setText] = useState(() => drafts.get(conversationId) ?? '')
@@ -33,10 +35,13 @@ export function Composer({ ref, conversationId, provider }: Props) {
     type('')
   }
 
+  const limit = email ? maxEmailLength : maxMessageLength
+  const full = text.length >= limit
+
   return (
     <form
       onSubmit={submit}
-      className="m-3 mt-0 flex items-end gap-2 rounded-xl border border-control bg-surface p-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-accent md:m-4 md:mt-0"
+      className="m-3 mt-0 flex flex-wrap items-end gap-2 rounded-xl border border-control bg-surface p-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-accent md:m-4 md:mt-0"
     >
       <label htmlFor={id} className="sr-only">
         {t('inbox.composer.label')}
@@ -44,16 +49,23 @@ export function Composer({ ref, conversationId, provider }: Props) {
       <textarea
         ref={ref}
         id={id}
-        rows={1}
-        maxLength={maxMessageLength}
+        rows={email ? 3 : 1}
+        aria-describedby={email ? `${id}-hint` : undefined}
+        maxLength={limit}
         value={text}
         placeholder={t(
-          provider === 'telegram' ? 'inbox.composer.placeholderTelegram' : 'inbox.composer.placeholderSimulator',
+          email
+            ? 'inbox.composer.placeholderEmail'
+            : provider === 'telegram'
+              ? 'inbox.composer.placeholderTelegram'
+              : 'inbox.composer.placeholderSimulator',
         )}
         className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm outline-none placeholder:text-muted"
         onChange={(event) => type(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || touch) return
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+          // A letter has paragraphs, and cannot be taken back: Enter alone never sends one.
+          if (email ? !(event.ctrlKey || event.metaKey) : event.shiftKey || touch) return
           submit(event)
         }}
       />
@@ -61,16 +73,26 @@ export function Composer({ ref, conversationId, provider }: Props) {
         <SendHorizontal size={16} aria-hidden />
         <span className="max-sm:sr-only">{t('inbox.composer.send')}</span>
       </Button>
+      {email && (
+        <p id={`${id}-hint`} className="w-full px-1 text-xs text-muted pointer-coarse:sr-only">
+          {t('inbox.composer.emailHint')}
+        </p>
+      )}
+      <p role="status" className="w-full px-1 text-xs text-warning empty:hidden">
+        {full ? t('inbox.composer.limit', { count: limit }) : ''}
+      </p>
     </form>
   )
 }
 
-/** In the composer's place once the account is gone. */
-export function ReadOnly() {
+export type ReadOnlyReason = 'disconnected' | 'googleDisconnected' | 'googleReconnect' | 'googleNoSend' | 'googleOff'
+
+/** In the composer's place when nothing can be sent. */
+export function ReadOnly({ reason }: { reason: ReadOnlyReason }) {
   const { t } = useTranslation()
   return (
     <div className="m-3 mt-0 rounded-xl border border-line bg-warning-soft p-3 text-sm text-warning md:m-4 md:mt-0">
-      <p>{t('inbox.composer.disconnected')}</p>
+      <p>{t(`inbox.composer.${reason}`)}</p>
       <Link
         to="/settings"
         search={{ section: 'integrations' }}

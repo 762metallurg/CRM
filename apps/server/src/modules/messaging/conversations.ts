@@ -6,17 +6,19 @@ import type {
   messageSendSchema,
   simulateSchema,
 } from '@nytka/shared'
+import { maxMessageLength } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
-import { insertContact, markContactActive, touchContact } from '../contacts/index.ts'
+import { type ChannelInput, insertContact, markContactActive, touchContact } from '../contacts/index.ts'
 // Read-only joins, for showing who a chat is with and who answered.
 import { company, contact } from '../contacts/schema.ts'
 import { user } from '../identity/index.ts'
 import { recordMessage, relinkMessages } from '../timeline/index.ts'
 import { stuck } from './delivery.ts'
+import { simulateEmail } from './email-compose.ts'
 import { receive } from './inbound.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
@@ -45,6 +47,8 @@ const columns = {
   connected: sql<boolean>`${integrationAccount.disconnectedAt} is null`,
   name: conversation.name,
   username: conversation.username,
+  /** An email thread's subject, which may be empty; null for a chat. */
+  subject: conversation.subject,
   /** Null for an unknown sender, and while the linked contact is deleted. */
   contactId: contact.id,
   contactName: contact.name,
@@ -77,6 +81,8 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
         input.filter === 'unanswered' ? unanswered : undefined,
+        input.filter === 'email' ? isNotNull(conversation.subject) : undefined,
+        input.filter === 'telegram' ? isNull(conversation.subject) : undefined,
         input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
         after
           ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`
@@ -128,6 +134,11 @@ export async function listMessages(ctx: ServiceContext, input: z.infer<typeof me
       clientKey: message.clientKey,
       authorName: user.name,
       sentAt: message.sentAt,
+      /** Email only, as is everything below. */
+      subject: message.subject,
+      fromAddress: message.fromAddress,
+      toAddresses: message.toAddresses,
+      ccAddresses: message.ccAddresses,
     })
     .from(message)
     .leftJoin(user, eq(user.id, message.authorId))
@@ -184,6 +195,8 @@ export async function sendMessage(
       if (saved) return saved
     }
     await assertConnected(tx, chat.accountId)
+    // Only email replies may be longer than a chat message.
+    if (chat.subject === null && text.length > maxMessageLength) throw refused('TOO_LONG')
     const [row] = await tx
       .insert(message)
       .values({
@@ -275,6 +288,24 @@ export async function setConversationContact(
   changed(messaging, ctx, conversationId)
 }
 
+/** Who an email thread is with, when it has to be told from its messages. */
+async function threadAddress(tx: Tx, ctx: ServiceContext, conversationId: string) {
+  const [row] = await tx
+    .select({ direction: message.direction, from: message.fromAddress, to: message.toAddresses })
+    .from(message)
+    .where(
+      and(
+        eq(message.workspaceId, ctx.workspaceId),
+        eq(message.conversationId, conversationId),
+        // A reply made up in the simulator has no addresses.
+        isNotNull(message.fromAddress),
+      ),
+    )
+    .orderBy(desc(message.id))
+    .limit(1)
+  return row?.direction === 'in' ? row.from : row?.to?.[0]
+}
+
 export async function createContactFromChat(
   ctx: ServiceContext,
   messaging: Messaging,
@@ -282,11 +313,12 @@ export async function createContactFromChat(
 ) {
   const created = await ctx.db.transaction(async (tx) => {
     const chat = await lockConversation(tx, ctx, input.conversationId)
-    const row = await insertContact(tx, ctx, {
-      name: input.name,
-      companyName: input.companyName,
-      channels: chat.username ? [{ kind: 'telegram', value: `@${chat.username}` }] : [],
-    })
+    const channels: ChannelInput[] = []
+    if (chat.subject !== null) {
+      const address = await threadAddress(tx, ctx, chat.id)
+      if (address) channels.push({ kind: 'email', value: address })
+    } else if (chat.username) channels.push({ kind: 'telegram', value: `@${chat.username}` })
+    const row = await insertContact(tx, ctx, { name: input.name, companyName: input.companyName, channels })
     await setContact(tx, ctx, input.conversationId, row.id)
     return row
   })
@@ -315,6 +347,11 @@ export async function simulate(ctx: ServiceContext, messaging: Messaging, input:
       .from(conversation)
       .where(and(own(ctx, input.conversationId), eq(conversation.accountId, account.id)))
     if (!chat) throw notFound()
+    // An email thread is continued with an email.
+    if (chat.subject !== null) {
+      await simulateEmail(ctx, messaging, { conversationId: chat.id, text: input.text })
+      return
+    }
     chatId = chat.externalChatId
     sender = { name: chat.name, username: chat.username ?? undefined }
   }

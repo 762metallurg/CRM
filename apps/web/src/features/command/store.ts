@@ -1,7 +1,7 @@
 // What the command menu and the shortcuts open: a creation form, or the list of shortcuts.
 import { useSyncExternalStore } from 'react'
 
-export type CreateKind = 'deal' | 'contact' | 'company' | 'task'
+export type CreateKind = 'deal' | 'contact' | 'company' | 'task' | 'email'
 
 interface State {
   /** The form last asked for. Forms stay mounted after their first use, and keep what was typed. */

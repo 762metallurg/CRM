@@ -16,7 +16,10 @@ export interface Messaging {
   telegram: TelegramApi
   adapters: Record<ChatProvider, ChannelAdapter>
   /** For sending email; null when Google is not set up. Filled by `createGoogle`. */
-  email: { adapter: EmailAdapter; accessToken(accountId: string): Promise<string> } | null
+  email: {
+    adapter: EmailAdapter
+    accessToken(accountId: string, options?: { fresh?: boolean }): Promise<string>
+  } | null
   /** Where Telegram delivers to; null where it cannot reach the server, which then asks instead. */
   webhookBase: string | null
   /** Told when accounts are connected or removed, to start and stop polling. */

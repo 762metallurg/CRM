@@ -11,7 +11,7 @@ import { calendarEvent, calendarEventContact } from './schema.ts'
 export async function matchMeetings(tx: Tx, account: { id: string; workspaceId: string; email: string }) {
   const { workspaceId } = account
   const events = await tx
-    .select({ id: calendarEvent.id, attendees: calendarEvent.attendees })
+    .select({ id: calendarEvent.id, startsAt: calendarEvent.startsAt, attendees: calendarEvent.attendees })
     .from(calendarEvent)
     .where(and(eq(calendarEvent.workspaceId, workspaceId), eq(calendarEvent.accountId, account.id)))
     // The timeline is ordered by when an entry was written: the earlier meeting goes first.
@@ -47,7 +47,8 @@ export async function matchMeetings(tx: Tx, account: { id: string; workspaceId: 
           .insert(calendarEventContact)
           .values({ workspaceId, eventId: event.id, contactId })
           .onConflictDoNothing()
-        await recordMeeting(tx, { workspaceId, calendarEventId: event.id, contactId, companyId })
+        const at = event.startsAt < new Date() ? event.startsAt : undefined
+        await recordMeeting(tx, { workspaceId, calendarEventId: event.id, contactId, companyId, at })
       }
     }
     for (const contactId of current) if (!found.has(contactId)) stale.push({ eventId: event.id, contactId })

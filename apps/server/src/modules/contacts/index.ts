@@ -1,4 +1,4 @@
-export { listEmailAddresses, listLiveContactIds } from './channels.ts'
+export { type ChannelInput, channelsOf, listEmailAddresses, listLiveContactIds } from './channels.ts'
 export { assertCompany, createCompany, findOrCreateCompany } from './companies.ts'
 export { companiesRouter, contactsRouter } from './router.ts'
 export { matchesSearch } from './search-text.ts'

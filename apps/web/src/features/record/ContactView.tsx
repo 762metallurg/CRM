@@ -1,5 +1,5 @@
 import { useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Mail } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -9,7 +9,9 @@ import { optimistic } from '../../lib/optimistic.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
+import { openCreate } from '../command/store.ts'
 import { RecordDeals } from '../deals/RecordDeals.tsx'
+import { useMailbox } from '../integrations/data.ts'
 import { UpcomingMeetings } from '../meetings/UpcomingMeetings.tsx'
 import { RecordTasks } from '../tasks/RecordTasks.tsx'
 import { Channels } from './Channels.tsx'
@@ -30,6 +32,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
   usePrefetchInfiniteQuery(timelineOptions(record))
   const deleteRecord = useDeleteRecord(record, onClose)
   const mounted = useMounted()
+  const mail = useMailbox().offered
 
   const key = trpc.contacts.get.queryKey({ id })
   // Changes to one contact go to the server in the order they were made.
@@ -68,6 +71,17 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
       subtitle={[contact.companyName, contact.ownerName && t('record.ownedBy', { name: contact.ownerName })]}
       deleteLabel={t('record.deleteContact')}
       onDelete={() => void deleteRecord()}
+      actions={
+        mail &&
+        contact.channels.some((channel) => channel.kind === 'email') && (
+          <div className="flex gap-2 px-4 pt-3 md:px-6">
+            <Button variant="outline" aria-haspopup="dialog" onClick={() => openCreate('email')}>
+              <Mail size={16} aria-hidden />
+              {t('mail.write')}
+            </Button>
+          </div>
+        )
+      }
       fields={
         <Section title={t('record.fields')}>
           <Fact label={t('record.contactName')}>

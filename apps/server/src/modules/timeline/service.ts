@@ -30,6 +30,12 @@ export async function recordActivities(tx: Tx, ctx: ServiceContext, entries: New
   await tx.insert(activity).values(entries.map((e) => ({ ...e, workspaceId: ctx.workspaceId, actorId: ctx.userId })))
 }
 
+/** The timeline orders by id, which for something that happened earlier has to be of that time. */
+const backdated = (at: Date) => ({
+  id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`,
+  occurredAt: at,
+})
+
 /** A chat message on the timeline. Nobody in the workspace did it when it came in, so the actor is given. */
 export async function recordMessage(
   tx: Tx,
@@ -39,19 +45,34 @@ export async function recordMessage(
     messageId: string
     contactId: string | null
     companyId: string | null
+    /** When it was sent, for mail copied later: the timeline orders by id, which then has to be of that time. */
+    at?: Date
   },
 ) {
-  await tx.insert(activity).values({ ...entry, type: 'message' })
+  const { at, ...values } = entry
+  await tx.insert(activity).values({
+    ...values,
+    type: 'message',
+    ...(at && backdated(at)),
+  })
 }
 
 /** A synced meeting with a contact. Safe to repeat: the contact gets one entry for it. */
 export async function recordMeeting(
   tx: Tx,
-  entry: { workspaceId: string; calendarEventId: string; contactId: string; companyId: string | null },
+  entry: {
+    workspaceId: string
+    calendarEventId: string
+    contactId: string
+    companyId: string | null
+    /** When it was, for a past meeting copied later: it goes there on the timeline, as old mail does. */
+    at?: Date
+  },
 ) {
+  const { at, ...values } = entry
   await tx
     .insert(activity)
-    .values({ ...entry, type: 'meeting', actorId: null })
+    .values({ ...values, type: 'meeting', actorId: null, ...(at && backdated(at)) })
     .onConflictDoNothing()
 }
 

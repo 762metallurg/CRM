@@ -216,6 +216,14 @@ describe('matching contacts', () => {
     expect((await t.list())[0]?.contacts.map((c) => c.id)).toEqual([added.id])
   })
 
+  it('puts a past meeting on the timeline at its own time, under what happened since', async () => {
+    const t = await setUp([meeting('last week', -7, withPeople('a@client.example'))])
+    const person = await t.contact('A', 'a@client.example')
+    await t.sync()
+    const { items } = await t.api.timeline.list({ record: { contactId: person.id } })
+    expect(items.map((item) => item.type)).toEqual(['created', 'meeting'])
+  })
+
   it('takes a cancelled meeting off the timeline', async () => {
     const t = await setUp([meeting('demo', 1, withPeople('a@client.example'))])
     const person = await t.contact('A', 'a@client.example')
