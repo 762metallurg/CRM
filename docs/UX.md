@@ -76,6 +76,16 @@ Meetings and tasks differ by icon as well as colour.
 | Import | Upload, map columns, preview, report of skipped rows |
 | Small screens | Today, Inbox and record panel must work on a phone; board becomes a stage-switched list |
 
+**Filter chips** are 40 px tall, like buttons, inputs and segmented switches, and have hover and focus states.
+
+| Chip | Used for | Behaviour |
+| --- | --- | --- |
+| Choice | A quick filter from a short set: inbox filters, the deal stage switch on a phone | Pick one; no ✕ |
+| Selected | The current choice | Accent border, soft accent background and medium weight, so colour is not the only signal |
+| Removable | An active filter on a list, such as the owner | ✕ removes it |
+
+A row of chips wraps onto a second line when it does not fit.
+
 Shortcuts: `J/K` move in lists, `Enter` open, `Esc` close. `C` create and `/` search come with the command
 menu in Phase 2, as does `?` help.
 Single-key shortcuts must not fire while typing, and must be possible to turn off (WCAG 2.1.4).
@@ -109,6 +119,9 @@ on the author's computer. PNG exports sit next to it in `nytka-mockup-png/`, num
 | 17–31 | Sign-in, records, deals table, CSV import, unknown sender, settings sections, shortcuts, loading |
 | 36–47 | Errors and empty results |
 | 09, 32–35, 48–65 | Phone layouts |
+
+The file's Components page holds the reusable parts and their states, including the filter chips from
+section 4. The app does not have the chip component yet.
 
 They are drawn in Ukrainian only, so English layouts still need checking. The warning, success and
 soft-danger colours they use are not yet tokens in the app.
