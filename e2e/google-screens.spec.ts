@@ -166,4 +166,24 @@ test('a new email is written from a contact, or from the command menu', async ({
   await picker.getByLabel('Contact').press('Enter')
   await expect(picker.getByLabel('Subject')).toBeFocused()
   await expect(picker.getByText('Denys · denys@client.example')).toBeVisible()
+
+  // A failed send may still have reached the server: the same letter to someone else must not share its key.
+  const other = await call(page, 'contacts.create', {
+    name: 'Olha',
+    channels: [{ kind: 'email', value: 'olha@client.example' }],
+  })
+  sent.length = 0
+  await picker.getByLabel('Subject').fill('Invoice')
+  await picker.getByLabel('Message').fill('Attached below.')
+  await picker.getByRole('button', { name: 'Send' }).click()
+  await expect(picker.getByRole('alert')).toContainText('Your text is kept')
+  await picker.getByRole('button', { name: 'Choose another contact' }).click()
+  await expect(picker.getByRole('alert')).toHaveCount(0)
+  await picker.getByLabel('Contact').fill('Olh')
+  await expect(picker.getByRole('button', { name: /Olha/ })).toBeVisible()
+  await picker.getByLabel('Contact').press('Enter')
+  await picker.getByRole('button', { name: 'Send' }).click()
+  await expect(picker).toBeHidden()
+  expect(sent[1]).toMatchObject({ contactId: other.id, to: 'olha@client.example', subject: 'Invoice' })
+  expect(sent[1]?.clientKey).not.toBe(sent[0]?.clientKey)
 })

@@ -18,6 +18,8 @@ interface Draft {
   text: string
   /** Kept while the letter is unchanged, so that trying again cannot send it twice. */
   clientKey: string
+  /** What was last sent under `clientKey`: recipient and content. */
+  tried?: string
 }
 
 const empty = (): Draft => ({ to: '', subject: '', text: '', clientKey: crypto.randomUUID() })
@@ -66,11 +68,17 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
   }, [picked])
 
   const change = (changes: Partial<Draft>) => {
-    // A changed letter is a new one: under the old key the server would answer with the old one.
-    const next = { ...draft, ...changes, clientKey: send.isError ? crypto.randomUUID() : draft.clientKey }
+    const next = { ...draft, ...changes }
     if (send.isError) send.reset()
     drafts.set(draftKey, next)
     setDraft(next)
+  }
+
+  const pick = (chosen: string | undefined) => {
+    // The failure was about the letter to whoever was chosen before.
+    send.reset()
+    setSubmitted(false)
+    setPicked(chosen)
   }
 
   const clear = () => {
@@ -100,14 +108,23 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
     const parsed = emailSendSchema.safeParse({ ...draft, to, contactId: contact.id })
     if (!parsed.success) return
     const { name } = contact
-    send.mutate(parsed.data, {
-      onSuccess() {
-        clear()
-        toast.success(t('mail.sent', { name }))
-        for (const router of [trpc.conversations, trpc.timeline])
-          void queryClient.invalidateQueries(router.pathFilter())
+    // A letter that differs in any way, above all in whom it is for, is a new one: under the old key the server
+    // would answer with the old one, and nothing would reach the new recipient.
+    const { clientKey: key, ...letter } = parsed.data
+    const tried = JSON.stringify(letter)
+    const clientKey = draft.tried && draft.tried !== tried ? crypto.randomUUID() : key
+    change({ clientKey, tried })
+    send.mutate(
+      { ...letter, clientKey },
+      {
+        onSuccess() {
+          clear()
+          toast.success(t('mail.sent', { name }))
+          for (const router of [trpc.conversations, trpc.timeline])
+            void queryClient.invalidateQueries(router.pathFilter())
+        },
       },
-    })
+    )
   }
 
   return (
@@ -124,7 +141,7 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
       onSubmit={submit}
     >
       {!recipient ? (
-        <ContactPicker label={t('mail.contact')} exclude={[]} onPick={(chosen) => setPicked(chosen.id)} />
+        <ContactPicker label={t('mail.contact')} exclude={[]} onPick={(chosen) => pick(chosen.id)} />
       ) : (
         <div className="text-sm">
           {addresses.length > 1 ? (
@@ -151,7 +168,7 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
             </p>
           )}
           {!contactId && (
-            <Button variant="link" size="sm" className="px-0" onClick={() => setPicked(undefined)}>
+            <Button variant="link" size="sm" className="px-0" onClick={() => pick(undefined)}>
               {t('mail.change')}
             </Button>
           )}
