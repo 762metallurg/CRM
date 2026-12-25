@@ -43,7 +43,8 @@ docker run --rm -p 3000:3000 \
 
 ## Deploy
 
-1. Create a PostgreSQL 18 database on [Neon](https://neon.com) and copy its connection string.
+1. Create a PostgreSQL 18 database on [Neon](https://neon.com) in AWS Frankfurt and copy its direct
+   (not pooled) connection string.
 2. On [Render](https://render.com), create a Blueprint from this repository (it reads `render.yaml`)
    and paste the string as `DATABASE_URL`.
 3. After the first deploy, measure how many proxies sit in front of the app and set `TRUST_PROXY_HOPS`
