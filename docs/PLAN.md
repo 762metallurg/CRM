@@ -177,6 +177,8 @@ Delete this section once Phase 1 meets its exit check.
 2. Mark Phase 1 done here and in [CLAUDE.md](../CLAUDE.md).
 3. Argon2id passwords, then XSS and SQL injection hardening (section 9), each in its own pull request.
 4. Ask the owner before starting Phase 2.
+5. Flaky browser test: in `e2e/journey.spec.ts`, focus sometimes does not return to the contact row after Esc
+   closes the panel. Seen only in CI, on desktop and phone, since Phase 1 integration. Cause not found.
 
 Local timings on 2026-12-25 after the review fixes (service calls, no network, median of 30): global search
 10-42 ms at 10k contacts and 14-81 ms at 20k; list search and count under 10 ms. A word that matches every
