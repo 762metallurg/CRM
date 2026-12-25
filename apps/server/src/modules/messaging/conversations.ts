@@ -44,6 +44,12 @@ const columns = {
   lastDirection: conversation.lastDirection,
   lastMessageAt: conversation.lastMessageAt,
   unread: conversation.unread,
+  /** The last thing said is a reply that did not reach them. */
+  lastFailed: sql<boolean>`${conversation.lastDirection} = 'out' and coalesce((
+    select ${message.status} = 'failed' or (${stuck}) from ${message}
+    where ${message.workspaceId} = ${conversation.workspaceId} and ${message.conversationId} = ${conversation.id}
+    order by ${message.id} desc limit 1
+  ), false)`,
 }
 
 const selectConversations = (ctx: ServiceContext) =>

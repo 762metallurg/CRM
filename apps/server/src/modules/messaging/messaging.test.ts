@@ -238,7 +238,9 @@ describe('replies', () => {
       status: 'failed',
       error: 'BLOCKED',
     })
+    expect((await api.conversations.list({})).items[0]).toMatchObject({ lastDirection: 'out', lastFailed: true })
     await api.conversations.retry({ id })
+    expect((await api.conversations.list({})).items[0]).toMatchObject({ lastFailed: false })
     expect(queued).toEqual([id, id])
     await expect(api.conversations.retry({ id })).rejects.toThrow('NOT_FOUND')
   })

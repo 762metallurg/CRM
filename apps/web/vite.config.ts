@@ -8,5 +8,5 @@ const api = process.env.API_URL ?? 'http://localhost:3000'
 export default defineConfig({
   plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react(), tailwindcss()],
   build: { manifest: true },
-  server: { port: 5173, strictPort: true, proxy: { '/api': api, '/trpc': api } },
+  server: { port: 5173, strictPort: true, proxy: { '/api': api, '/trpc': api, '/events': api } },
 })

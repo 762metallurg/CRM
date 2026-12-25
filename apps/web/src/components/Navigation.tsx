@@ -6,11 +6,13 @@ import { queryClient } from '../lib/trpc.ts'
 import { primarySections, secondarySections } from './nav.ts'
 import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
 import { Button } from './ui/button.tsx'
+import { useUnreadChats } from './unread.ts'
 
 export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation()
   const router = useRouter()
   const [signOutFailed, setSignOutFailed] = useState(false)
+  const unread = useUnreadChats()
 
   async function signOut() {
     setSignOutFailed(false)
@@ -39,6 +41,12 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         >
           <Icon size={18} aria-hidden />
           {t(`nav.${key}`)}
+          {key === 'inbox' && unread > 0 && (
+            <span className="ml-auto min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-semibold text-accent-ink">
+              <span aria-hidden>{unread}</span>
+              <span className="sr-only">{t('inbox.navUnread', { count: unread })}</span>
+            </span>
+          )}
         </Link>
       </li>
     ))

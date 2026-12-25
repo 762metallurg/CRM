@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 import { AppShell } from '../components/AppShell.tsx'
+import { useLiveUpdates } from '../lib/live.ts'
 import { type RecordSearch, useOpenRecord } from '../lib/record.ts'
 import { idParam } from '../lib/search-params.ts'
 import { isUnauthorized, queryClient, trpc } from '../lib/trpc.ts'
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/_app')({
 function Layout() {
   const { contact, company, deal } = Route.useSearch()
   const openRecord = useOpenRecord()
+  useLiveUpdates()
   const record = contact ? { contactId: contact } : company ? { companyId: company } : deal ? { dealId: deal } : null
   return (
     <AppShell>

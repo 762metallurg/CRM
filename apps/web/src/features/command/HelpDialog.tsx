@@ -23,6 +23,15 @@ const sections = [
     ],
   },
   {
+    name: 'inbox',
+    rows: [
+      ['openChat', ['Enter']],
+      ['send', ['Enter']],
+      ['newLine', ['Shift Enter']],
+      ['leaveChat', ['Esc']],
+    ],
+  },
+  {
     name: 'board',
     rows: [
       ['moveDeal', ['Shift ←', 'Shift →']],

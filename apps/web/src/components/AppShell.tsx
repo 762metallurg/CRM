@@ -1,11 +1,14 @@
+import { useRouterState } from '@tanstack/react-router'
 import { Menu } from 'lucide-react'
 import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toaster } from 'sonner'
 import { Commands } from '../features/command/Commands.tsx'
 import { GlobalSearch, SearchButton } from '../features/search/GlobalSearch.tsx'
+import { cn } from '../lib/cn.ts'
 import { Brand, Navigation } from './Navigation.tsx'
 import { Button } from './ui/button.tsx'
+import { useUnreadChats } from './unread.ts'
 
 // With its dialog, loaded only when a small screen asks for it: it is not part of the first screen.
 const loadMenu = () => import('./MobileMenu.tsx')
@@ -15,9 +18,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuUsed, setMenuUsed] = useState(false)
+  // The inbox fills the window and scrolls its columns itself.
+  const fill = useRouterState({ select: (s) => s.location.pathname === '/inbox' })
+  const unread = useUnreadChats()
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+    <div
+      className={cn('md:grid md:grid-cols-[15rem_1fr]', fill ? 'flex h-dvh flex-col md:grid-rows-[100%]' : 'min-h-dvh')}
+    >
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:m-2 focus:bg-surface focus:p-2"
@@ -39,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Button
           variant="ghost"
           size="icon"
+          className="relative"
           aria-label={t('nav.open')}
           aria-haspopup="dialog"
           aria-expanded={menuOpen}
@@ -50,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           }}
         >
           <Menu size={20} aria-hidden />
+          {unread > 0 && <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent" />}
         </Button>
         {menuUsed && (
           <Suspense>
@@ -58,7 +68,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </header>
 
-      <main id="content" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl p-4 md:p-8">
+      <main
+        id="content"
+        tabIndex={-1}
+        className={cn('w-full min-w-0 outline-none', fill ? 'min-h-0 flex-1' : 'mx-auto max-w-7xl p-4 md:p-8')}
+      >
         {children}
       </main>
       <Commands />
