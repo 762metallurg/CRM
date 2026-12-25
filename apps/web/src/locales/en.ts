@@ -4,6 +4,7 @@ import * as contactsText from '../features/contacts/locales.ts'
 import * as dealsText from '../features/deals/locales.ts'
 import * as exportText from '../features/export/locales.ts'
 import * as csvText from '../features/import/locales.ts'
+import * as integrationsText from '../features/integrations/locales.ts'
 import * as pipelinesText from '../features/pipelines/locales.ts'
 import * as recordText from '../features/record/locales.ts'
 import * as searchText from '../features/search/locales.ts'
@@ -20,6 +21,7 @@ export const en = {
   deals: dealsText.en,
   tasks: tasksText.en,
   pipeline: pipelinesText.en,
+  integrations: integrationsText.en,
   agenda: todayText.en,
   command: commandText.en,
   nav: {

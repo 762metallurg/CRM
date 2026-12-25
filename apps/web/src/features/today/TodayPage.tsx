@@ -18,12 +18,13 @@ import { setSearchOpen } from '../search/store.ts'
 import { type Task, useTaskActions } from '../tasks/data.ts'
 import { Segmented } from '../tasks/Segmented.tsx'
 import { leaveRow, TaskRow } from '../tasks/TaskRow.tsx'
+import { Unanswered } from './Unanswered.tsx'
 import { Unplanned } from './Unplanned.tsx'
 import { useTaskEditor } from './useTaskEditor.tsx'
 
 const route = getRouteApi('/_app/')
 
-/** What needs doing now: late and today's tasks, and open deals nobody has planned anything for. */
+/** What needs doing now: late and today's tasks, unanswered messages, and open deals nobody has planned. */
 export function TodayPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language as Locale
@@ -53,7 +54,10 @@ export function TodayPage() {
       { enabled },
     ),
   )
-  const queries = [late, due, unplanned]
+  // Chats belong to nobody, so both views show them all.
+  const accounts = useQuery(trpc.integrations.list.queryOptions())
+  const messages = useQuery(trpc.conversations.list.queryOptions({ filter: 'unanswered', limit: maxPageSize }))
+  const queries = [late, due, unplanned, accounts, messages]
 
   const container = useRef<HTMLDivElement>(null)
   const actions = useTaskActions()
@@ -74,9 +78,12 @@ export function TodayPage() {
   const overdue = open.filter((task) => isOverdue(task))
   const todays = open.filter((task) => !isOverdue(task))
   const deals = unplanned.data?.items ?? []
+  // A chat of a disconnected account cannot be answered, so it would wait here for good.
+  const unanswered = messages.data?.items.filter((chat) => chat.connected) ?? []
+  const inbox = !!accounts.data?.length
   const loading = queries.some((query) => query.isPending)
   const failed = queries.some((query) => query.isError && !query.data)
-  const nothing = !loading && !failed && overdue.length + todays.length + deals.length === 0
+  const nothing = !loading && !failed && overdue.length + todays.length + deals.length + unanswered.length === 0
 
   const date = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(
     new Date(),
@@ -134,28 +141,47 @@ export function TodayPage() {
           <Nothing />
         ) : (
           <>
-            <div className={cn('grid items-start gap-4', overdue.length > 0 && 'lg:grid-cols-2')}>
-              {overdue.length > 0 && (
+            {/* With an inbox the day's tasks are one column and the messages another, as on a phone they follow. */}
+            <div className={cn('grid items-start gap-4', (inbox || overdue.length > 0) && 'lg:grid-cols-2')}>
+              <div className={cn('min-w-0', inbox ? 'flex flex-col gap-4' : 'contents')}>
+                {overdue.length > 0 && (
+                  <Section
+                    title={t('agenda.overdue')}
+                    count={overdue.length}
+                    partial={!!late.data?.nextCursor}
+                    tone="bg-danger/10 text-danger"
+                  >
+                    {(labelledBy) => (
+                      <Tasks tasks={overdue} onEdit={editor.edit} labelledBy={labelledBy} onToggle={toggle} />
+                    )}
+                  </Section>
+                )}
+                <Section title={t('agenda.today')} count={todays.length} partial={!!due.data?.nextCursor}>
+                  {(labelledBy) =>
+                    todays.length > 0 ? (
+                      <Tasks tasks={todays} onEdit={editor.edit} labelledBy={labelledBy} onToggle={toggle} hideToday />
+                    ) : (
+                      <p className="py-3 text-sm text-muted">{t('agenda.noneToday')}</p>
+                    )
+                  }
+                </Section>
+              </div>
+              {inbox && (
                 <Section
-                  title={t('agenda.overdue')}
-                  count={overdue.length}
-                  partial={!!late.data?.nextCursor}
-                  tone="bg-danger/10 text-danger"
+                  title={t('agenda.unanswered')}
+                  count={unanswered.length}
+                  partial={!!messages.data?.nextCursor}
+                  tone={unanswered.length > 0 ? 'bg-warning-soft text-warning' : undefined}
                 >
-                  {(labelledBy) => (
-                    <Tasks tasks={overdue} onEdit={editor.edit} labelledBy={labelledBy} onToggle={toggle} />
-                  )}
+                  {(labelledBy) =>
+                    unanswered.length > 0 ? (
+                      <Unanswered chats={unanswered} labelledBy={labelledBy} />
+                    ) : (
+                      <p className="py-3 text-sm text-muted">{t('agenda.noUnanswered')}</p>
+                    )
+                  }
                 </Section>
               )}
-              <Section title={t('agenda.today')} count={todays.length} partial={!!due.data?.nextCursor}>
-                {(labelledBy) =>
-                  todays.length > 0 ? (
-                    <Tasks tasks={todays} onEdit={editor.edit} labelledBy={labelledBy} onToggle={toggle} hideToday />
-                  ) : (
-                    <p className="py-3 text-sm text-muted">{t('agenda.noneToday')}</p>
-                  )
-                }
-              </Section>
             </div>
             {deals.length > 0 && (
               <Section

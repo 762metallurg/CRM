@@ -4,6 +4,7 @@ import * as contactsText from '../features/contacts/locales.ts'
 import * as dealsText from '../features/deals/locales.ts'
 import * as exportText from '../features/export/locales.ts'
 import * as csvText from '../features/import/locales.ts'
+import * as integrationsText from '../features/integrations/locales.ts'
 import * as pipelinesText from '../features/pipelines/locales.ts'
 import * as recordText from '../features/record/locales.ts'
 import * as searchText from '../features/search/locales.ts'
@@ -38,6 +39,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   deals: dealsText.uk,
   tasks: tasksText.uk,
   pipeline: pipelinesText.uk,
+  integrations: integrationsText.uk,
   agenda: todayText.uk,
   command: commandText.uk,
   nav: {
