@@ -133,6 +133,8 @@ test('deleting a stage with deals asks where to move them', async ({ page }) => 
   // An empty stage only needs a yes, and Esc keeps it.
   await menu(page, 'Кваліфіковані').click()
   await page.getByRole('menuitem', { name: 'Видалити етап' }).click()
+  // Waited for, or Esc could be pressed before there is anything to close.
+  await expect(page.getByRole('dialog', { name: 'Видалити етап «Кваліфіковані»?' })).toBeVisible()
   await expect(page.getByRole('dialog').getByRole('combobox')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
