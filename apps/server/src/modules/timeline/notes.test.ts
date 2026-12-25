@@ -20,6 +20,7 @@ describe('notes', () => {
     await db.insert(membership).values({ workspaceId: author.workspaceId, userId: colleague.id, role: 'member' })
     const teammate = createCallerFactory(appRouter)({
       db,
+      messaging: author.messaging,
       user: { id: colleague.id, name: 'Софія', email },
       membership: { workspaceId: author.workspaceId, workspaceName: 'Shared', role: 'member' },
     })

@@ -171,9 +171,17 @@ loading state for the cold case.
     `@fastify/helmet` covers all but `Permissions-Policy`.
   - **Checks:** a test that a foreign origin is refused.
 
-## 10. Next steps
+## 10. Phase 3
 
-Ask the owner before starting Phase 3.
+Started on 2026-12-25. Decided with the owner:
+
+- Each workspace connects its own bot by pasting the token under Settings; the token is stored encrypted.
+- The inbox is text only. An incoming attachment is shown by its kind and caption.
+- A simulator can be switched on in any workspace, clearly marked, and makes up incoming messages.
+- Each pull request is merged once its review is resolved and CI has passed.
+
+Order of work: the server (tables, adapters, webhook, send job, live stream, API), then the screens in parallel
+(inbox; settings, simulator, Today and timelines), then a medium review and a test with a real bot on the live site.
 
 Left open after Phase 2:
 

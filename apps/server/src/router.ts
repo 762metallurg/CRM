@@ -1,6 +1,7 @@
 import { companiesRouter, contactsRouter } from './modules/contacts/index.ts'
 import { dealsRouter, pipelinesRouter } from './modules/deals/index.ts'
 import { identityRouter } from './modules/identity/index.ts'
+import { conversationsRouter, integrationsRouter } from './modules/messaging/index.ts'
 import { searchRouter } from './modules/search/index.ts'
 import { tasksRouter } from './modules/tasks/index.ts'
 import { timelineRouter } from './modules/timeline/index.ts'
@@ -15,6 +16,8 @@ export const appRouter = router({
   pipelines: pipelinesRouter,
   deals: dealsRouter,
   tasks: tasksRouter,
+  integrations: integrationsRouter,
+  conversations: conversationsRouter,
 })
 
 export type AppRouter = typeof appRouter

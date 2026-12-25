@@ -65,6 +65,16 @@ export const en = {
     dealLost: 'Deal lost',
     dealReopened: 'Deal reopened',
     taskDone: 'Task done: {{title}}',
+    messageIn: 'Message received',
+    messageOut: 'Message sent',
+    attachment: {
+      photo: 'Photo',
+      document: 'File',
+      voice: 'Voice message',
+      video: 'Video',
+      sticker: 'Sticker',
+      other: 'Attachment',
+    },
   },
 }
 
@@ -134,5 +144,15 @@ export const uk: typeof en = {
     dealLost: 'Угоду програно',
     dealReopened: 'Угоду відкрито знову',
     taskDone: 'Виконано: {{title}}',
+    messageIn: 'Отримано повідомлення',
+    messageOut: 'Надіслано повідомлення',
+    attachment: {
+      photo: 'Фото',
+      document: 'Файл',
+      voice: 'Голосове повідомлення',
+      video: 'Відео',
+      sticker: 'Стікер',
+      other: 'Вкладення',
+    },
   },
 }

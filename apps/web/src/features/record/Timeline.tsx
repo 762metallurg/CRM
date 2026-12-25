@@ -1,7 +1,19 @@
 import type { TimelineRecord } from '@nytka/shared'
 import type { Locale } from '@nytka/shared/constants'
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowRight, Check, Pencil, Plus, RotateCcw, StickyNote, Trash2, Trophy, Upload, X } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  MessageCircle,
+  Pencil,
+  Plus,
+  RotateCcw,
+  StickyNote,
+  Trash2,
+  Trophy,
+  Upload,
+  X,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -33,6 +45,7 @@ const icons = {
   deal_lost: X,
   deal_reopened: RotateCcw,
   task_done: Check,
+  message: MessageCircle,
 }
 
 /** Newest first, drawn as one continuous thread. */
@@ -192,6 +205,7 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
     deal_lost: () => t('record.timeline.dealLost'),
     deal_reopened: () => t('record.timeline.dealReopened'),
     task_done: () => t('record.timeline.taskDone', { title: data.title }),
+    message: () => t(item.messageDirection === 'out' ? 'record.timeline.messageOut' : 'record.timeline.messageIn'),
   }
   const title = titles[item.type]()
 
@@ -268,6 +282,14 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
           </time>
         </div>
         {item.type !== 'note' && item.actorName && <p className="text-sm text-muted">{item.actorName}</p>}
+        {item.messageKind && (
+          <p className="text-sm break-words whitespace-pre-wrap text-muted">
+            {item.messageKind !== 'text' && (
+              <span className="font-medium">[{t(`record.timeline.attachment.${item.messageKind}`)}] </span>
+            )}
+            {item.messageBody}
+          </p>
+        )}
         {data.reason && <p className="text-sm break-words text-muted">{data.reason}</p>}
         {item.noteBody !== null &&
           (draft === null ? (

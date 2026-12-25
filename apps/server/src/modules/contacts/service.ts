@@ -7,7 +7,7 @@ import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 import { assertMember, user } from '../identity/index.ts'
 import { insertNote, recordActivities } from '../timeline/index.ts'
-import { channelRows, channelsOf, contactSearchText } from './channels.ts'
+import { channelRows, channelsOf, contactSearchText, normalizeChannel } from './channels.ts'
 import { assertCompany, findOrCreateCompany } from './companies.ts'
 import { company, contact, contactChannel } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
@@ -108,29 +108,30 @@ export async function getContact(ctx: ServiceContext, id: string) {
   return { ...row, channels: await channelsOf(ctx.db, ctx, id) }
 }
 
-export async function createContact(ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) {
-  return ctx.db.transaction(async (tx) => {
-    if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
-    if (input.companyId) await assertCompany(tx, ctx, input.companyId)
-    const companyId =
-      input.companyId ?? (input.companyName ? await findOrCreateCompany(tx, ctx, input.companyName) : null)
+export const createContact = (ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) =>
+  ctx.db.transaction((tx) => insertContact(tx, ctx, input))
 
-    const [row] = await tx
-      .insert(contact)
-      .values({
-        workspaceId: ctx.workspaceId,
-        name: input.name,
-        companyId,
-        ownerId: input.ownerId ?? ctx.userId,
-        searchText: contactSearchText(input.name, input.channels),
-      })
-      .returning({ id: contact.id })
-    if (!row) throw new Error('contact insert returned no row')
-    if (input.channels.length)
-      await tx.insert(contactChannel).values(channelRows(ctx.workspaceId, row.id, input.channels))
-    await recordActivities(tx, ctx, [{ type: 'created', contactId: row.id, companyId }])
-    return row
-  })
+export async function insertContact(tx: Tx, ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) {
+  if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
+  if (input.companyId) await assertCompany(tx, ctx, input.companyId)
+  const companyId =
+    input.companyId ?? (input.companyName ? await findOrCreateCompany(tx, ctx, input.companyName) : null)
+
+  const [row] = await tx
+    .insert(contact)
+    .values({
+      workspaceId: ctx.workspaceId,
+      name: input.name,
+      companyId,
+      ownerId: input.ownerId ?? ctx.userId,
+      searchText: contactSearchText(input.name, input.channels),
+    })
+    .returning({ id: contact.id })
+  if (!row) throw new Error('contact insert returned no row')
+  if (input.channels.length)
+    await tx.insert(contactChannel).values(channelRows(ctx.workspaceId, row.id, input.channels))
+  await recordActivities(tx, ctx, [{ type: 'created', contactId: row.id, companyId }])
+  return row
 }
 
 export async function updateContact(ctx: ServiceContext, input: z.infer<typeof contactUpdateSchema>) {
@@ -208,6 +209,24 @@ export async function touchContact(tx: Tx, ctx: ServiceContext, id: string) {
     .returning({ id: contact.id, companyId: contact.companyId })
   if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
   return row
+}
+
+/** The one live contact with this Telegram handle, if exactly one has it. */
+export async function findByTelegram(tx: Tx, workspaceId: string, username: string) {
+  const rows = await tx
+    .selectDistinct({ id: contact.id, companyId: contact.companyId })
+    .from(contactChannel)
+    .innerJoin(contact, eq(contact.id, contactChannel.contactId))
+    .where(
+      and(
+        eq(contactChannel.workspaceId, workspaceId),
+        eq(contactChannel.kind, 'telegram'),
+        eq(contactChannel.normalized, normalizeChannel({ kind: 'telegram', value: username })),
+        isNull(contact.deletedAt),
+      ),
+    )
+    .limit(2)
+  return rows.length === 1 ? rows[0] : undefined
 }
 
 /** Adds a note to a contact or company and puts it on the timeline. */

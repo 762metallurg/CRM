@@ -1,10 +1,12 @@
 import { initTRPC, TRPCError } from '@trpc/server'
 import type { Membership } from '../modules/identity/index.ts'
+import type { Messaging } from '../modules/messaging/index.ts'
 import type { ServiceContext } from './context.ts'
 import type { Db } from './db.ts'
 
 export interface Context {
   db: Db
+  messaging: Messaging
   user: { id: string; name: string; email: string } | null
   membership: Membership | null
 }

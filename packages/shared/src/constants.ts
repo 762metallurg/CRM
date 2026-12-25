@@ -44,3 +44,16 @@ export const maxStages = 20
 export const maxDealContacts = 20
 /** Cards one board column shows; its count and totals cover every deal in the stage. */
 export const boardColumnSize = 100
+
+export const integrationProviders = ['telegram', 'simulator'] as const
+export type IntegrationProvider = (typeof integrationProviders)[number]
+
+export const messageKinds = ['text', 'photo', 'document', 'voice', 'video', 'sticker', 'other'] as const
+export type MessageKind = (typeof messageKinds)[number]
+
+/** `sending` is a message the job has picked up and not yet reported on. */
+export const messageStatuses = ['received', 'pending', 'sending', 'sent', 'failed'] as const
+export type MessageStatus = (typeof messageStatuses)[number]
+
+/** Telegram's own limit for one text message. */
+export const maxMessageLength = 4096

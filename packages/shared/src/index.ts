@@ -13,6 +13,7 @@ export const signUpSchema = signInSchema.extend({
 })
 
 export * from './deals.ts'
+export * from './messaging.ts'
 export * from './records.ts'
 export * from './tasks.ts'
 export * from './text.ts'

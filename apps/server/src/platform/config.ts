@@ -13,6 +13,10 @@ const schema = z
     // Proxies in front of the app. Too high lets clients fake their address and dodge rate limits.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     BETTER_AUTH_SECRET: z.string().min(32).optional(),
+    // Seals the tokens of connected accounts. Without it they are sealed with a key derived from the auth secret.
+    ENCRYPTION_KEY: z.string().min(32).optional(),
+    // Tests point this at a stand-in.
+    TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
     // A header the platform sets to the visitor's address. Only safe when clients cannot reach the app around it.
     CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   })
@@ -35,6 +39,8 @@ const schema = z
       // Render serves everything through Cloudflare, whose proxies make hop counting unreliable.
       clientIpHeader: env.CLIENT_IP_HEADER ?? (env.RENDER_EXTERNAL_URL ? 'cf-connecting-ip' : undefined),
       authSecret: env.BETTER_AUTH_SECRET ?? devSecret,
+      encryptionKey: env.ENCRYPTION_KEY ?? env.BETTER_AUTH_SECRET ?? devSecret,
+      telegramApiUrl: env.TELEGRAM_API_URL,
     }
   })
 

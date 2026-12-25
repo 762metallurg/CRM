@@ -43,6 +43,10 @@ export function Composer({ record }: { record: TimelineRecord }) {
       dealTitle: null,
       noteId: null,
       noteBody: input.body,
+      messageBody: null,
+      messageKind: null,
+      messageDirection: null,
+      conversationId: null,
     }
     return { ...data, pages: [{ ...first, items: [pending, ...first.items] }, ...rest] }
   })
