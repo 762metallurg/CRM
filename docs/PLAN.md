@@ -173,7 +173,7 @@ loading state for the cold case.
 
 ## 10. Phase 3
 
-Started on 2026-12-25. Decided with the owner:
+Done: started on 2026-12-25, exit check passed with a real bot on the live site on 2026-12-26. Decided with the owner:
 
 - Each workspace connects its own bot by pasting the token under Settings; the token is stored encrypted.
 - The inbox is text only. An incoming attachment is shown by its kind and caption.
@@ -183,10 +183,17 @@ Started on 2026-12-25. Decided with the owner:
 Order of work: the server (tables, adapters, webhook, send job, live stream, API), then the screens in parallel
 (inbox; settings, simulator, Today and timelines), then a medium review and a test with a real bot on the live site.
 
+Left open after Phase 3:
+
+- A change still waiting out its Undo window is lost if the tab is reloaded or closed, though the screen shows it
+  as done. A leave-page warning is one option.
+- A failed reply that the server holds can be retried but not deleted.
+- On touch screens Enter makes a new line and the button sends.
+- What a member who is not the owner sees has not been checked on screen: members cannot be added yet.
+- A browser test can still time out when the machine is overloaded.
+
 Left open after Phase 2:
 
-- Some browser tests fail now and then under heavy repeated runs, cause unknown: the mouse drag in
-  `deals.spec.ts`, one case in `tasks.spec.ts` and one on the "Кваліфіковані" column.
 - Not built from the mockups: a day view in the calendar, the phone day sheet, deal import and export, bulk actions
   in the deals table.
 - Filter chips are on the new screens; the contact and company lists do not use them yet.
