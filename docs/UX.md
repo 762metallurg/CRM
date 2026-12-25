@@ -49,6 +49,16 @@ Name, owner, stage                 [Message] [Email] [Task] [⋯]
 **Inbox:** conversation list │ thread and composer │ contact context. An unknown sender shows
 "Create contact" and "Link to existing".
 
+**Calendar** (a view of Tasks, switched with List | Calendar)
+
+| View | When a day or time is too full |
+| --- | --- |
+| Month | Three items per day, then "+N more", which lists the whole day; each item has a "Move to…" menu |
+| Week | Untimed tasks sit in a row on top; two overlapping items sit side by side, the rest become "+N" |
+| Phone | Dots on the month grid; the selected day is a list or a bottom sheet |
+
+Meetings and tasks differ by icon as well as colour.
+
 ## 4. Interaction rules
 
 | Situation | Rule |
@@ -83,12 +93,19 @@ themes from shared tokens. Never use colour as the only signal.
 - Signature element: the timeline is drawn as one continuous thread connecting events, and the next step
   sits at its top.
 
-## 7. Mockups to make in Figma
+## 7. Mockups
 
-1. App shell and navigation
-2. Today
-3. Deals board
-4. Record panel with timeline
-5. Inbox
-6. Contacts table with filters
-7. Dashboard
+Made in ArtCraft FigCraft, kept outside the repository in `Documents/FigCraft/nytka-mockup.figcraft`
+on the author's computer. PNG exports sit next to it in `nytka-mockup-png/`, numbered as below.
+
+| Numbers | Screens |
+| --- | --- |
+| 01–08 | Today, deals board, record panel, inbox, contacts, reports, app shell, dark theme |
+| 10–13 | Automations, companies, tasks, settings |
+| 14–16 | Calendar |
+| 17–31 | Sign-in, records, deals table, CSV import, unknown sender, settings sections, shortcuts, loading |
+| 36–47 | Errors and empty results |
+| 09, 32–35, 48–65 | Phone layouts |
+
+They are drawn in Ukrainian only, so English layouts still need checking. The warning, success and
+soft-danger colours they use are not yet tokens in the app.
