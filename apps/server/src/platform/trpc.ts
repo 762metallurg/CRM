@@ -9,7 +9,14 @@ export interface Context {
   membership: Membership | null
 }
 
-const t = initTRPC.context<Context>().create()
+const t = initTRPC.context<Context>().create({
+  // An unexpected failure carries query text and values in its message. The log has it; the client does not.
+  errorFormatter({ shape, error }) {
+    if (error.code !== 'INTERNAL_SERVER_ERROR') return shape
+    const { stack: _, ...data } = shape.data
+    return { ...shape, message: 'INTERNAL_SERVER_ERROR', data }
+  },
+})
 
 export const router = t.router
 export const createCallerFactory = t.createCallerFactory

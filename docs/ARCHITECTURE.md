@@ -42,7 +42,10 @@ Small modules may have fewer files. No repository interfaces, DI container or CQ
 Exceptions to module isolation: `reports` and `search` may read other modules' tables, read-only, and a
 `schema.ts` may reference another module's tables for foreign keys. Records keys include `workspace_id`, so
 the database itself rejects a link across workspaces. Notes are added through `contacts`, which owns the
-record and calls `timeline` in the same transaction.
+record and calls `timeline` in the same transaction. Two read-only joins are also allowed, for showing names:
+`contacts` and `timeline` join identity's `user` table, and `timeline` joins `contact` to name the contact of
+a company's note and to hide the notes of deleted ones. Writes and checks, such as whether someone is a member
+of the workspace, go through the other module's `index.ts`.
 
 On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
 the `?contact=` or `?company=` URL parameter.
@@ -128,9 +131,12 @@ Expose the reply window in the UI before the user types, not as a send error.
 ## 7. Search, sorting and Ukrainian text
 
 - PostgreSQL has no built-in Ukrainian text-search configuration. For names, companies, phones and emails
-  use `pg_trgm` (substring and typo tolerance); for message and note bodies use full-text search with the
-  `simple` configuration. A Ukrainian hunspell dictionary is a later option and may not be installable on
-  managed hosting.
+  use `pg_trgm` (substring and typo tolerance). Note bodies are matched with `ILIKE` and have no text index.
+  Full-text search with the `simple` configuration is an option for message bodies later; a Ukrainian hunspell
+  dictionary may not be installable on managed hosting.
+- Global search compares `workspace_id::text` when the words have trigrams, so the planner cannot choose the
+  `workspace_id` b-tree and score every row of a large workspace. With stale statistics it did, which was
+  several times slower. `search/plan.test.ts` checks the plan.
 - The database must be UTF-8 with a non-`C` locale. Sort names with an ICU collation so і, ї, є, ґ land
   correctly.
 - Normalise phones to E.164 and unify apostrophe variants (’ ʼ ') before storing search keys.

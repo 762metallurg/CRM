@@ -19,3 +19,28 @@ export function normalizePhone(value: string) {
 }
 
 export const normalizeEmail = (value: string) => value.trim().toLowerCase()
+
+/** Apart from the shapes people type them in: brackets, dashes and spaces around digits. */
+const phoneLike = /^\+?[\d\s()-]+$/
+
+/**
+ * The forms a search word may take in a stored search key: as typed, and, when it looks like a phone number, as
+ * bare digits. Both are needed: "24-7" is also part of a name. A leading "@" is not stored with Telegram names.
+ */
+export function searchForms(word: string) {
+  const typed = word.replace(/^@/, '')
+  if (!typed) return []
+  const digits = phoneLike.test(typed) ? typed.replace(/[^\d+]/g, '') : ''
+  return digits && digits !== typed ? [typed, digits] : [typed]
+}
+
+export const emailPattern = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
+export const isEmail = (value: string) => emailPattern.test(value)
+
+/**
+ * At least five digits; letters are allowed for extensions ("доб. 12"). A spreadsheet's "3,80671E+11" has lost
+ * the number's last digits and is not one.
+ */
+export const isPhone = (value: string) => !/\d[.,]?\d*e\+\d/i.test(value) && value.replace(/\D/g, '').length >= 5
+
+export const isTelegram = (value: string) => /^\S{2,100}$/.test(value)

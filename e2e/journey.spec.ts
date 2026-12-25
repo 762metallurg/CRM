@@ -101,7 +101,7 @@ test('says so when a save fails after the panel was closed', async ({ page }) =>
   const held = new Promise<void>((resolve) => {
     release = resolve
   })
-  await page.route('**/trpc/contacts.update**', async (route) => {
+  await page.route('**/trpc/contacts.addChannel**', async (route) => {
     await held
     await route.abort('internetdisconnected')
   })

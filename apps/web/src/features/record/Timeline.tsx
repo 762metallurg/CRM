@@ -24,7 +24,7 @@ const editItems = (data: InfiniteData<TimelinePage>, edit: (items: Activity[]) =
 const icons = { note: StickyNote, created: Plus, imported: Upload }
 
 /** Newest first, drawn as one continuous thread. */
-export function Timeline({ record, contactNames }: { record: RecordRef; contactNames?: Map<string, string> }) {
+export function Timeline({ record }: { record: RecordRef }) {
   const { t } = useTranslation()
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -106,7 +106,8 @@ export function Timeline({ record, contactNames }: { record: RecordRef; contactN
           <Entry
             key={item.id}
             item={item}
-            about={item.contactId ? contactNames?.get(item.contactId) : undefined}
+            // On a contact's own timeline every entry is about them.
+            about={'companyId' in record ? (item.contactName ?? undefined) : undefined}
             onCompany={'companyId' in record}
             own={item.authorId !== null && item.authorId === me?.user.id}
             owner={me?.role === 'owner'}

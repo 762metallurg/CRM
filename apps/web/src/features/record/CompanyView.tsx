@@ -1,4 +1,4 @@
-import { useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
@@ -16,11 +16,14 @@ import { useDeleteRecord } from './useDelete.ts'
 type Changes = { name?: string; domain?: string | null; phone?: string | null; ownerId?: string | null }
 
 export function CompanyView({ id, onClose }: { id: string; onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const record = { companyId: id }
   const query = useQuery({ ...trpc.companies.get.queryOptions({ id }), retry: retryUnlessNotFound })
   const members = useQuery(trpc.identity.members.queryOptions()).data ?? []
-  const contacts = useQuery(trpc.contacts.list.queryOptions({ companyId: id, limit: 200 })).data?.items
+  const contactPages = useInfiniteQuery(
+    trpc.contacts.list.infiniteQueryOptions({ companyId: id }, { getNextPageParam: (page) => page.nextCursor }),
+  )
+  const contacts = contactPages.data?.pages.flatMap((page) => page.items)
   usePrefetchInfiniteQuery(timelineOptions(record))
   const openRecord = useOpenRecord()
   const deleteRecord = useDeleteRecord(record, onClose)
@@ -96,7 +99,7 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
           </Section>
           <div className="border-t border-line" />
           <Section title={t('record.related')}>
-            <Fact label={contacts ? `${t('record.contacts')} (${contacts.length})` : t('record.contacts')}>
+            <Fact label={`${t('record.contacts')} (${company.contactCount.toLocaleString(i18n.language)})`}>
               {contacts?.length === 0 && <p className="text-sm text-muted">{t('record.noContacts')}</p>}
               <ul className="flex flex-wrap gap-x-3">
                 {contacts?.map((contact) => (
@@ -112,6 +115,16 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
                   </li>
                 ))}
               </ul>
+              {contactPages.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={contactPages.isFetchingNextPage}
+                  onClick={() => void contactPages.fetchNextPage()}
+                >
+                  {contactPages.isFetchingNextPage ? t('app.loading') : t('record.moreContacts')}
+                </Button>
+              )}
             </Fact>
           </Section>
         </>
@@ -119,7 +132,7 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
       activity={
         <>
           <Composer record={record} />
-          <Timeline record={record} contactNames={new Map(contacts?.map((c) => [c.id, c.name]))} />
+          <Timeline record={record} />
         </>
       }
     />

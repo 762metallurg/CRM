@@ -1,4 +1,3 @@
-import { normalizeText } from '@nytka/shared/text'
 import { useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ArrowUpRight } from 'lucide-react'
 import { useId, useState } from 'react'
@@ -7,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
-import { queryClient, trpc } from '../../lib/trpc.ts'
+import { trpc } from '../../lib/trpc.ts'
 import { Channels } from './Channels.tsx'
 import { Composer } from './Composer.tsx'
 import { type Contact, isNotFound, type Member, optimistic, retryUnlessNotFound, toasterId } from './data.ts'
@@ -32,14 +31,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
   const scope = { id: `contact-${id}` }
   const update = useMutation({
     ...trpc.contacts.update.mutationOptions(
-      optimistic<Contact, { name?: string; channels?: Contact['channels']; companyId?: string | null }>(
-        key,
-        (contact, { name, channels }) => ({
-          ...contact,
-          name: name ?? contact.name,
-          channels: channels ?? contact.channels,
-        }),
-      ),
+      optimistic<Contact, { name?: string }>(key, (contact, { name }) => ({ ...contact, name: name ?? contact.name })),
     ),
     scope,
   })
@@ -81,7 +73,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
               onSave={(name) => update.mutateAsync({ id, name })}
             />
           </Fact>
-          <Channels contact={contact} save={(channels) => update.mutateAsync({ id, channels })} />
+          <Channels contact={contact} />
           <CompanyField contact={contact} />
           <OwnerField
             ownerId={contact.ownerId}
@@ -111,28 +103,19 @@ function CompanyField({ contact }: { contact: Contact }) {
     ...trpc.companies.list.queryOptions({ q: typed.trim(), limit: 20 }),
     enabled: typed.trim().length > 0,
   }).data?.items
-  const create = useMutation(trpc.companies.create.mutationOptions())
-  const update = useMutation(trpc.contacts.update.mutationOptions())
-
+  // The server finds the company of that name or creates it, so no list limit can lead to a duplicate.
   const save = useMutation({
-    mutationFn: async (name: string) => {
-      let companyId: string | null = null
-      if (name) {
-        const { items } = await queryClient.fetchQuery({
-          ...trpc.companies.list.queryOptions({ q: name, limit: 200 }),
-          staleTime: 0,
-        })
-        const existing = items.find((company) => normalizeText(company.name) === normalizeText(name))
-        companyId = existing?.id ?? (await create.mutateAsync({ name })).id
-      }
-      await update.mutateAsync({ id: contact.id, companyId })
-    },
-    ...optimistic<Contact, string>(trpc.contacts.get.queryKey({ id: contact.id }), (data, name) => ({
-      ...data,
-      // The link appears once the server says which company this is.
-      companyId: null,
-      companyName: name || null,
-    })),
+    ...trpc.contacts.update.mutationOptions(
+      optimistic<Contact, { companyName?: string | null }>(
+        trpc.contacts.get.queryKey({ id: contact.id }),
+        (data, { companyName }) => ({
+          ...data,
+          // The link appears once the server says which company this is.
+          companyId: null,
+          companyName: companyName ?? null,
+        }),
+      ),
+    ),
     scope: { id: `contact-${contact.id}` },
   })
 
@@ -145,7 +128,7 @@ function CompanyField({ contact }: { contact: Contact }) {
             value={contact.companyName ?? ''}
             list={listId}
             onDraft={setTyped}
-            onSave={(name) => save.mutateAsync(name)}
+            onSave={(name) => save.mutateAsync({ id: contact.id, companyName: name || null })}
           />
         </div>
         {contact.companyId && (

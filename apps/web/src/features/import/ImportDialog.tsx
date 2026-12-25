@@ -10,7 +10,7 @@ import { invalidateRecords } from '../../lib/invalidate.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { delimiterFor, downloadCsv, toCsv } from './csv.ts'
 import { assign, detectMapping, hasName, type Target, targets, toBatches, toImportRow } from './mapping.ts'
-import { parseSheet, type Sheet } from './parse.ts'
+import { BadQuotes, parseSheet, type Sheet } from './parse.ts'
 
 const maxFileBytes = 10 * 1024 * 1024
 const maxFileRows = 50_000
@@ -23,12 +23,11 @@ interface Skipped {
   reason: ImportSkipReason
 }
 
-/** A value left out of an imported row. */
+/** An imported row with values left out of it. */
 interface Dropped {
   line: number
   cells: string[]
-  reason: ImportDropReason
-  values: string[]
+  problems: { reason: ImportDropReason; values: string[] }[]
 }
 
 interface Run {
@@ -48,7 +47,11 @@ interface Props {
 export default function ImportDialog({ onClose, returnFocus }: Props) {
   const { t, i18n } = useTranslation()
   const [file, setFile] = useState<{ name: string; sheet: Sheet } | null>(null)
-  const [fileError, setFileError] = useState<{ key: 'tooBig' | 'tooMany' | 'empty' | 'unreadable'; name: string }>()
+  const [fileError, setFileError] = useState<{
+    key: 'tooBig' | 'tooMany' | 'empty' | 'unreadable' | 'badQuotes'
+    name: string
+    line?: number
+  }>()
   const [checking, setChecking] = useState(false)
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
@@ -82,8 +85,9 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
       if (sheet.rows.length > maxFileRows) return fail('tooMany')
       setMapping(detectMapping(sheet.headers))
       setFile({ name: chosen.name, sheet })
-    } catch {
-      fail('unreadable')
+    } catch (error) {
+      if (error instanceof BadQuotes) setFileError({ key: 'badQuotes', name: chosen.name, line: error.line })
+      else fail('unreadable')
     }
   }
 
@@ -134,6 +138,8 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
     downloadCsv(name, toCsv([[...sheet.headers, t('csv.reasonColumn')], ...lines], delimiterFor(i18n.language)))
   }
 
+  const whyDropped = ({ problems }: Dropped) => problems.map((p) => t(`csv.dropped.${p.reason}`)).join('; ')
+
   /** The value that got the row skipped, to find and fix it by. */
   function culprit({ cells, reason }: Skipped) {
     const row = toImportRow(cells, mapping)
@@ -149,7 +155,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
         {fileError && (
           <p role="alert" className="flex gap-2 rounded-lg border border-danger p-3 text-sm text-danger">
             <TriangleAlert size={18} aria-hidden className="shrink-0" />
-            {t(`csv.fileError.${fileError.key}`, { name: fileError.name })}
+            {t(`csv.fileError.${fileError.key}`, { name: fileError.name, line: fileError.line })}
           </p>
         )}
         {/* Dropping is a shortcut; the button does the same for pointer and keyboard. */}
@@ -349,8 +355,8 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
             title={t('csv.droppedReport')}
             rows={run.dropped.map((d) => ({
               line: d.line,
-              why: t(`csv.dropped.${d.reason}`),
-              value: d.values.join(', '),
+              why: whyDropped(d),
+              value: d.problems.flatMap((p) => p.values).join(', '),
             }))}
           />
         )}
@@ -377,7 +383,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
                 download(
                   'nytka-left-out.csv',
                   file.sheet,
-                  run.dropped.map((d) => ({ cells: d.cells, why: t(`csv.dropped.${d.reason}`) })),
+                  run.dropped.map((d) => ({ cells: d.cells, why: whyDropped(d) })),
                 )
               }
             >

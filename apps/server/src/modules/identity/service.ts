@@ -1,5 +1,7 @@
 import type { WorkspaceRole } from '@nytka/shared'
-import { eq } from 'drizzle-orm'
+import { TRPCError } from '@trpc/server'
+import { and, eq } from 'drizzle-orm'
+import type { Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import { membership, user, workspace } from './schema.ts'
 
@@ -53,3 +55,12 @@ export const listMembers = (db: Db, workspaceId: string) =>
     .innerJoin(user, eq(user.id, membership.userId))
     .where(eq(membership.workspaceId, workspaceId))
     .orderBy(user.name)
+
+/** Ids of people arrive from the client, so check they belong to this workspace before storing them. */
+export async function assertMember(tx: Tx, workspaceId: string, userId: string) {
+  const [row] = await tx
+    .select({ id: membership.id })
+    .from(membership)
+    .where(and(eq(membership.workspaceId, workspaceId), eq(membership.userId, userId)))
+  if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_OWNER' })
+}

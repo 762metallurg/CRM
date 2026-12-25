@@ -225,3 +225,31 @@ describe('built web app', () => {
     expect((await site.inject({ url: '/assets/index-old.js' })).statusCode).toBe(404)
   })
 })
+
+describe('errors', () => {
+  it('keeps query text and values of an unexpected failure to the server log', async () => {
+    const cookie = await signUp('errors@example.com')
+    let log = ''
+    const logged = await buildApp(db, config, {
+      logStream: {
+        write(line) {
+          log += line
+        },
+      },
+    })
+    const list = () => logged.inject({ method: 'GET', url: '/trpc/companies.list?input=%7B%7D', headers: { cookie } })
+    expect((await list()).statusCode).toBe(200)
+
+    await db.$client.query('alter table company rename to company_hidden')
+    try {
+      const response = await list()
+      expect(response.statusCode).toBe(500)
+      expect(response.json().error.message).toBe('INTERNAL_SERVER_ERROR')
+      expect(response.body).not.toMatch(/select|relation|stack/)
+      expect(log).toContain('Failed query')
+    } finally {
+      await db.$client.query('alter table company_hidden rename to company')
+      await logged.close()
+    }
+  })
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { delimiterFor, toCsv } from './csv.ts'
 import { assign, detectMapping, toBatches, toImportRow } from './mapping.ts'
-import { parseSheet } from './parse.ts'
+import { BadQuotes, parseSheet } from './parse.ts'
 
 const utf8 = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer
 
@@ -36,6 +36,20 @@ describe('parseSheet', () => {
   it('refuses a workbook or other binary file', () => {
     expect(() => parseSheet(utf8('PK\u0003\u0004[Content_Types].xml'))).toThrow()
     expect(() => parseSheet(utf8('a\u0000b'))).toThrow()
+  })
+
+  it('refuses a file with a stray quote instead of losing the rows after it, naming the row', () => {
+    const line = (text: string) => {
+      try {
+        parseSheet(utf8(text))
+      } catch (error) {
+        return error instanceof BadQuotes ? error.line : error
+      }
+    }
+    expect(line('a,b\n1,"2\n3,4\n5,6')).toBe(2)
+    expect(line('a,b\n1,2\n"x"y,2\n3,4')).toBe(3)
+    expect(line('sep=,\na,b\n\n1,"2\n3,4')).toBe(4)
+    expect(line('a,b\n5" труба,"з ""лапками"""')).toBeUndefined()
   })
 
   it('follows an Excel sep= line and tabs', () => {
@@ -87,6 +101,14 @@ it('builds a row from mapped cells', () => {
     telegram: '',
     note: '',
   })
+})
+
+it('keeps a number in scientific notation whole, to be reported', () => {
+  expect(toImportRow(['A', '3,80671E+11; 067 123, 050 444'], ['name', 'phone']).phones).toEqual([
+    '3,80671E+11',
+    '067 123',
+    '050 444',
+  ])
 })
 
 it('takes comment columns as one note, however long', () => {

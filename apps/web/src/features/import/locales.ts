@@ -20,6 +20,8 @@ export const en = {
     tooBig: 'The file is over 10 MB. Split it into smaller files.',
     tooMany: 'The file has more than 50,000 rows. Split it into smaller files.',
     empty: 'No rows found below the column names.',
+    badQuotes:
+      'Row {{line}} has a quote mark that is not closed properly. Fix it in “{{name}}” and choose the file again.',
     unreadable: 'Could not read “{{name}}”. It must be a CSV file with column names in the first row.',
   },
   rowsFound_one: '{{count}} row found',
@@ -60,7 +62,11 @@ export const en = {
   moreInFile_other: '{{count}} more rows are in the downloadable file.',
   downloadSkipped: 'Download skipped rows',
   droppedReport: 'Imported without some values',
-  dropped: { invalidEmail: 'Invalid email address left out', invalidPhone: 'Phone with too few digits left out' },
+  dropped: {
+    invalidEmail: 'Invalid email address left out',
+    invalidPhone: 'Phone number left out: too few digits, or shortened by a spreadsheet (like 3,8E+11)',
+    invalidTelegram: 'Telegram name with spaces or too long left out',
+  },
   downloadDropped: 'Download rows with left-out values',
   done: 'To contacts',
   field: {
@@ -102,6 +108,7 @@ export const uk = {
     tooBig: 'Файл більший за 10 МБ. Розділіть його на менші.',
     tooMany: 'У файлі понад 50 000 рядків. Розділіть його на менші.',
     empty: 'Під назвами стовпців немає жодного рядка.',
+    badQuotes: 'У рядку {{line}} лапки не закриті як слід. Виправте це у файлі «{{name}}» й оберіть його знову.',
     unreadable: 'Файл «{{name}}» не вдалося прочитати. Потрібен CSV із назвами колонок у першому рядку.',
   },
   rowsFound_one: 'Знайдено {{count}} рядок',
@@ -156,7 +163,8 @@ export const uk = {
   droppedReport: 'Імпортовано без деяких значень',
   dropped: {
     invalidEmail: 'Неправильну пошту не збережено',
-    invalidPhone: 'Телефон із замалою кількістю цифр не збережено',
+    invalidPhone: 'Телефон не збережено: замало цифр або таблиця його скоротила (на кшталт 3,8E+11)',
+    invalidTelegram: 'Telegram із пробілами або задовгий не збережено',
   },
   downloadDropped: 'Завантажити рядки з відкинутими значеннями',
   done: 'До контактів',

@@ -3,6 +3,8 @@ import { TRPCError } from '@trpc/server'
 import { and, desc, eq, isNull, lt, or } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
+// Read-only joins: which contact an entry is about. Contacts calls into this module, so it cannot call back.
+import { contact } from '../contacts/schema.ts'
 import { user } from '../identity/index.ts'
 import { activity, note } from './schema.ts'
 
@@ -52,18 +54,22 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
       actorName: user.name,
       authorId: note.authorId,
       contactId: activity.contactId,
+      contactName: contact.name,
       noteId: note.id,
       noteBody: note.body,
     })
     .from(activity)
     .leftJoin(user, eq(user.id, activity.actorId))
     .leftJoin(note, eq(note.id, activity.noteId))
+    .leftJoin(contact, eq(contact.id, activity.contactId))
     .where(
       and(
         eq(activity.workspaceId, ctx.workspaceId),
         target,
         // A deleted note leaves the timeline with it.
         or(isNull(activity.noteId), isNull(note.deletedAt)),
+        // So do the notes about a deleted contact, from the company's timeline too.
+        or(isNull(activity.noteId), isNull(contact.deletedAt)),
         cursor ? lt(activity.id, decodeCursor(cursor)[1]) : undefined,
       ),
     )

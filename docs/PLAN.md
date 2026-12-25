@@ -78,7 +78,27 @@ reports, and leave Google for last.
 **Phase 0 status:** done. Live at https://nytka.onrender.com (Render, database on Neon, Frankfurt), where
 sign-in and the uk/en switch were checked.
 
-**Phase 1 status:** in progress. The data model and server core are merged.
+**Phase 1 status:** built and reviewed. Still to do: the live exit test (import 10,000 contacts on the deployed
+app and find one instantly).
+
+### HTTP security: CORS, origins and headers
+
+Planned, not built. Proposed timing: a small pull request of its own after the Phase 1 exit test and before
+Phase 2. It must be in place before the demo is public.
+
+- **CORS:** the SPA and the API share one origin, so no cross-origin access is needed. Send no
+  `Access-Control-Allow-Origin` header. If a second origin ever appears, allow it from an explicit list in the
+  configuration; never `*` and never the request's `Origin` echoed back, because requests carry cookies.
+- **Origin check:** reject state-changing tRPC requests whose `Origin` is not the app URL. better-auth already
+  does this for its routes (`trustedOrigins`). Webhooks are exempt and verify a signature or secret.
+- **Headers:** add with `@fastify/helmet`:
+  - `Content-Security-Policy`: own origin only, `data:` images for the favicon, `frame-ancestors 'none'`
+  - `Strict-Transport-Security` (production only)
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy`
+  - `Permissions-Policy` (set separately, helmet does not send it)
+- **Done when:** tests check the headers and a refused foreign origin, and the end-to-end flows run with no
+  CSP violations.
 
 ## 5. Demo mode
 
