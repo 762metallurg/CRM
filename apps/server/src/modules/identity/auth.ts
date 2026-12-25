@@ -2,8 +2,10 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
 import { passwordMaxLength, passwordMinLength, signUpSchema } from '@nytka/shared'
 import { betterAuth } from 'better-auth'
 import { APIError } from 'better-auth/api'
+import { and, eq } from 'drizzle-orm'
 import type { Config } from '../../platform/config.ts'
 import type { Db } from '../../platform/db.ts'
+import { hashPassword, isLegacyHash, verifyPassword } from './password.ts'
 import * as schema from './schema.ts'
 
 /** Set by the HTTP layer, used to rate limit per client. */
@@ -18,6 +20,19 @@ function validName(name: unknown) {
   return parsed.data
 }
 
+/** Verifies a password and, when it matched an old scrypt hash, replaces that hash with Argon2id. */
+async function verifyAndUpgrade(db: Db, { hash, password }: { hash: string; password: string }) {
+  const valid = await verifyPassword(hash, password)
+  if (valid && isLegacyHash(hash)) {
+    // The salt makes the hash unique, so it identifies the one account that holds it.
+    await db
+      .update(schema.account)
+      .set({ password: await hashPassword(password) })
+      .where(and(eq(schema.account.providerId, 'credential'), eq(schema.account.password, hash)))
+  }
+  return valid
+}
+
 export function createAuth(db: Db, config: Config) {
   return betterAuth({
     baseURL: config.appUrl,
@@ -28,6 +43,7 @@ export function createAuth(db: Db, config: Config) {
       enabled: true,
       minPasswordLength: passwordMinLength,
       maxPasswordLength: passwordMaxLength,
+      password: { hash: hashPassword, verify: (input) => verifyAndUpgrade(db, input) },
     },
     advanced: { database: { generateId: false }, ipAddress: { ipAddressHeaders: [clientIpHeader] } },
     telemetry: { enabled: false },
