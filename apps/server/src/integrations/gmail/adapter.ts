@@ -52,7 +52,11 @@ const searchable = /^[\p{L}\p{N}._%+'=&-]+@[\p{L}\p{N}.-]+$/u
 const headerOf = (of: Part, name: string) =>
   of.headers?.find((header) => header.name.toLowerCase() === name)?.value ?? ''
 
-const ids = (value: string) => value.match(/<[^<>\s]+>/g) ?? []
+/** Message ids, without the control characters that PostgreSQL would refuse. */
+const ids = (value: string) =>
+  oneLine(value)
+    .toWellFormed()
+    .match(/<[^<>\s]+>/g) ?? []
 
 export function gmailAdapter(config: GoogleConfig): EmailAdapter {
   const base = config.urls.gmail

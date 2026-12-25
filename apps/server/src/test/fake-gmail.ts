@@ -14,6 +14,8 @@ export interface FakeMail {
   labels?: string[]
   /** `<id@mail.example>` when not given. */
   messageId?: string
+  inReplyTo?: string
+  references?: string
   /** A whole MIME tree instead of the plain `text`. */
   payload?: object
   /** Bodies too large to come with the message, by attachment id. */
@@ -115,6 +117,8 @@ export function fakeGmail(box: FakeMailbox, method: string, path: string, url: U
     Subject: mail.subject,
     Date: mail.sentAt.toUTCString(),
     'Message-ID': mail.messageId ?? `<${mail.id}@mail.example>`,
+    'In-Reply-To': mail.inReplyTo,
+    References: mail.references,
   }).flatMap(([name, value]) => (value ? [{ name, value }] : []))
   return {
     id: mail.id,

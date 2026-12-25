@@ -174,6 +174,34 @@ describe('copying mail', () => {
     expect(new Set(box.fetched).size).toBe(box.fetched.length)
   })
 
+  it('looks again at what it passed over once another address is saved', async () => {
+    const { own, sync, addContact, mail, chats } = await setUp()
+    const first = address('first')
+    const later = `x${first}`
+    await addContact('Перший', first)
+    // The loose search finds it for the first address, which it is not from.
+    mail({ from: later, to: own })
+    await sync()
+    expect(await chats()).toEqual([])
+    await addContact('Пізніший', later)
+    await sync()
+    expect(await chats()).toHaveLength(1)
+  })
+
+  it('drops control characters from the threading headers', async () => {
+    const { own, sync, addContact, mail, accountId } = await setUp()
+    const from = address('crafted')
+    await addContact('Дивний', from)
+    mail({ from, to: own, messageId: '<a\0b@x>', inReplyTo: '<c\u0001@x>', references: '<d\0@x> <e@x>' })
+    await sync()
+    const [row] = await db
+      .select({ id: message.rfcMessageId, inReplyTo: message.inReplyTo, references: message.rfcReferences })
+      .from(message)
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .where(eq(conversation.accountId, accountId))
+    expect(row).toEqual({ id: '<ab@x>', inReplyTo: '<c@x>', references: ['<d@x>', '<e@x>'] })
+  })
+
   it('goes on over several runs when there is more than one run may fetch', async () => {
     const { own, sync, addContact, mail, accountId } = await setUp()
     const busy = address('busy')

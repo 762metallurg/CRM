@@ -1,5 +1,6 @@
 // Copies the mail that is to or from a contact, and no other: Gmail is only ever asked for those addresses.
 // `history.list` is not used, as it would list everybody's mail.
+import { createHash } from 'node:crypto'
 import { mailHistoryDays } from '@nytka/shared'
 import { and, eq, inArray, notInArray } from 'drizzle-orm'
 import type { EmailAdapter } from '../../integrations/email.ts'
@@ -35,12 +36,15 @@ interface Cursor {
   /** Mail of the addresses already copied is complete up to here, in milliseconds. */
   since: number
   skipped: string[]
+  /** A digest of the addresses `skipped` was judged against. */
+  book: string
 }
 
 function readCursor(value: string | null): Cursor | null {
   try {
-    const { since, skipped } = JSON.parse(value ?? 'null') as Partial<Cursor>
-    return typeof since === 'number' ? { since, skipped: Array.isArray(skipped) ? skipped : [] } : null
+    const { since, skipped, book } = JSON.parse(value ?? 'null') as Partial<Cursor>
+    if (typeof since !== 'number') return null
+    return { since, skipped: Array.isArray(skipped) ? skipped : [], book: typeof book === 'string' ? book : '' }
   } catch {
     return null
   }
@@ -89,7 +93,9 @@ export async function syncMail(
     .where(and(eq(mailSyncedAddress.workspaceId, account.workspaceId), eq(mailSyncedAddress.accountId, account.id)))
   const synced = new Set(rows.map((row) => row.address))
 
-  const skipped = new Set(last?.skipped)
+  // What was not worth keeping for one set of addresses may be for another, such as a newly saved one.
+  const digest = createHash('sha256').update(addresses.toSorted().join('\n')).digest('base64url')
+  const skipped = new Set(last?.book === digest ? last.skipped : [])
   const changed = new Set<string>()
   let fetches = fetchesPerRun
 
@@ -150,7 +156,7 @@ export async function syncMail(
           .onConflictDoNothing()
       })
     }
-    return JSON.stringify({ since, skipped: [...skipped].slice(-maxSkipped) } satisfies Cursor)
+    return JSON.stringify({ since, skipped: [...skipped].slice(-maxSkipped), book: digest } satisfies Cursor)
   } catch (error) {
     if (error instanceof AccountGone) return cursor
     throw error
