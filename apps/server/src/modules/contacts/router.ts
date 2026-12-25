@@ -4,7 +4,9 @@ import {
   companyListSchema,
   companyUpdateSchema,
   contactCreateSchema,
+  contactExportSchema,
   contactFilterSchema,
+  contactImportSchema,
   contactListSchema,
   contactUpdateSchema,
   duplicateSchema,
@@ -14,6 +16,8 @@ import {
 } from '@nytka/shared'
 import { router, workspaceProcedure } from '../../platform/trpc.ts'
 import { createCompany, getCompany, listCompanies, setCompaniesDeleted, updateCompany } from './companies.ts'
+import { exportContacts } from './export.ts'
+import { importContacts } from './import.ts'
 import {
   addNote,
   assignContacts,
@@ -41,6 +45,10 @@ export const contactsRouter = router({
   assign: workspaceProcedure
     .input(assignSchema)
     .mutation(({ ctx, input }) => assignContacts(ctx.service, input.ids, input.ownerId)),
+  import: workspaceProcedure
+    .input(contactImportSchema)
+    .mutation(({ ctx, input }) => importContacts(ctx.service, input.rows)),
+  export: workspaceProcedure.input(contactExportSchema).query(({ ctx, input }) => exportContacts(ctx.service, input)),
   duplicates: workspaceProcedure.input(duplicateSchema).query(({ ctx, input }) => findDuplicates(ctx.service, input)),
   addNote: workspaceProcedure
     .input(noteCreateSchema)

@@ -10,7 +10,7 @@ import { recordActivities } from '../timeline/index.ts'
 import { company, contact } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
 
-const companySearchText = (c: { name: string; domain?: string | null; phone?: string | null }) =>
+export const companySearchText = (c: { name: string; domain?: string | null; phone?: string | null }) =>
   normalizeText([c.name, c.domain, c.phone?.replace(/[^\d+]/g, '')].filter(Boolean).join(' '))
 
 const live = (ctx: ServiceContext) => and(eq(company.workspaceId, ctx.workspaceId), isNull(company.deletedAt))
