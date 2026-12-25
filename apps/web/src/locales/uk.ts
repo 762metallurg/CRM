@@ -1,5 +1,6 @@
 import * as companiesText from '../features/companies/locales.ts'
 import * as contactsText from '../features/contacts/locales.ts'
+import * as exportText from '../features/export/locales.ts'
 import * as csvText from '../features/import/locales.ts'
 import * as recordText from '../features/record/locales.ts'
 import * as searchText from '../features/search/locales.ts'
@@ -27,6 +28,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   companies: companiesText.uk,
   record: recordText.uk,
   csv: csvText.uk,
+  export: exportText.uk,
   search: searchText.uk,
   nav: {
     today: 'Сьогодні',

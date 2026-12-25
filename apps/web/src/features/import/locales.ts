@@ -1,12 +1,6 @@
 // Owned by the import feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
 export const en = {
   import: 'Import CSV',
-  export: 'Export CSV',
-  exporting: 'Exporting…',
-  exported_one: 'Exported {{count}} contact',
-  exported_other: 'Exported {{count}} contacts',
-  nothingToExport: 'No contacts match, so there is nothing to export.',
-  exportFailed: 'Could not export. Check your connection and try again.',
   title: 'Import contacts',
   close: 'Close',
   steps: 'Import steps',
@@ -82,14 +76,6 @@ export const en = {
 
 export const uk = {
   import: 'Імпорт CSV',
-  export: 'Експорт CSV',
-  exporting: 'Експортуємо…',
-  exported_one: 'Експортовано {{count}} контакт',
-  exported_few: 'Експортовано {{count}} контакти',
-  exported_many: 'Експортовано {{count}} контактів',
-  exported_other: 'Експортовано {{count}} контакту',
-  nothingToExport: 'Немає контактів за цими умовами, тож експортувати нічого.',
-  exportFailed: 'Не вдалося експортувати. Перевірте зʼєднання та спробуйте ще раз.',
   title: 'Імпорт контактів',
   close: 'Закрити',
   steps: 'Кроки імпорту',

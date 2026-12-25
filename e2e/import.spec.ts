@@ -26,6 +26,17 @@ async function downloaded(page: Page, button: string) {
   return readFileSync(await (await waiting).path(), 'utf8')
 }
 
+async function exported(page: Page, format: RegExp) {
+  await page.getByRole('button', { name: 'Експорт', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Експорт контактів' })
+  await dialog.getByRole('radio', { name: format }).check()
+  const waiting = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Експортувати' }).click()
+  const file = await waiting
+  await expect(dialog).toBeHidden()
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) }
+}
+
 const openImport = (page: Page) => page.getByRole('button', { name: 'Імпорт CSV' })
 const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Імпорт контактів' })
 
@@ -72,13 +83,29 @@ test('imports a Windows-1251 file, reports what was left out, and exports', asyn
   await expect(page.getByRole('dialog').getByText('з виставки')).toBeVisible()
   await page.keyboard.press('Escape')
 
-  const csv = await downloaded(page, 'Експорт CSV')
+  const exportButton = page.getByRole('button', { name: 'Експорт', exact: true })
+  await exportButton.click()
+  await expect(page.getByRole('dialog').getByRole('radio', { name: 'Excel (.xlsx)' })).toBeChecked()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(exportButton).toBeFocused()
+
+  // Each of the large writers loads only when asked for, so this is where a broken build would show.
+  const xlsx = await exported(page, /^Excel/)
+  expect(xlsx.name).toMatch(/^nytka-contacts-.*\.xlsx$/)
+  expect(xlsx.bytes.subarray(0, 2).toString()).toBe('PK')
+  expect((await exported(page, /^PDF/)).bytes.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(JSON.parse((await exported(page, /^JSON/)).bytes.toString())).toContainEqual(
+    expect.objectContaining({ name: 'Олена Коваль', phones: ['067 123 45 67'] }),
+  )
+
+  const csv = (await exported(page, /^CSV/)).bytes.toString()
   expect(csv.charCodeAt(0)).toBe(0xfeff)
-  expect(csv).toContain('"Олена Коваль";"ТОВ Явір";"olena@yavir.ua";"067 123 45 67"')
+  expect(csv).toContain('"Олена Коваль";"ТОВ Явір";"olena@yavir.ua";"\t067 123 45 67"')
   expect(csv).toContain('"\t=1+1"')
 
   await page.goto('/contacts?q=%D0%BE%D0%BB%D0%B5%D0%BD%D0%B0')
-  expect((await downloaded(page, 'Експорт CSV')).trim().split('\r\n')).toHaveLength(2)
+  expect((await exported(page, /^CSV/)).bytes.toString().trim().split('\r\n')).toHaveLength(2)
 
   await page.setViewportSize({ width: 375, height: 700 })
   await openImport(page).click()

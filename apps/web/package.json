@@ -23,19 +23,22 @@
     "i18next": "27.2.16",
     "lucide-react": "1.96.0",
     "papaparse": "5.7.2",
+    "pdfmake": "0.3.16",
     "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
     "react-i18next": "18.0.4",
     "sonner": "2.0.8",
-    "tailwind-merge": "3.7.3"
+    "tailwind-merge": "3.7.3",
+    "write-excel-file": "4.1.23"
   },
   "devDependencies": {
     "@nytka/server": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-plugin": "1.170.3",
     "@types/papaparse": "5.5.3",
+    "@types/pdfmake": "0.3.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
