@@ -1,12 +1,13 @@
 import type { TimelineRecord } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, desc, eq, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
 import { contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
+import { message } from '../messaging/schema.ts'
 import { activity, note } from './schema.ts'
 
 export interface NewActivity {
@@ -15,6 +16,7 @@ export interface NewActivity {
   companyId?: string | null
   dealId?: string | null
   taskId?: string
+  messageId?: string
   noteId?: string
   /** Now when not set. Only seed data is backdated: the timeline orders by id, so insert oldest first. */
   occurredAt?: Date
@@ -25,6 +27,34 @@ export interface NewActivity {
 export async function recordActivities(tx: Tx, ctx: ServiceContext, entries: NewActivity[]) {
   if (entries.length === 0) return
   await tx.insert(activity).values(entries.map((e) => ({ ...e, workspaceId: ctx.workspaceId, actorId: ctx.userId })))
+}
+
+/** A chat message on the timeline. Nobody in the workspace did it when it came in, so the actor is given. */
+export async function recordMessage(
+  tx: Tx,
+  entry: {
+    workspaceId: string
+    actorId: string | null
+    messageId: string
+    contactId: string | null
+    companyId: string | null
+  },
+) {
+  await tx.insert(activity).values({ ...entry, type: 'message' })
+}
+
+/** Moves a chat's messages to another contact's timeline, or to nobody's. */
+export async function relinkMessages(
+  tx: Tx,
+  ctx: ServiceContext,
+  messageIds: SQL,
+  contactId: string | null,
+  companyId: string | null,
+) {
+  await tx
+    .update(activity)
+    .set({ contactId, companyId })
+    .where(and(eq(activity.workspaceId, ctx.workspaceId), inArray(activity.messageId, messageIds)))
 }
 
 export async function insertNote(tx: Tx, ctx: ServiceContext, body: string) {
@@ -70,6 +100,10 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       dealId: activity.dealId,
       dealTitle: deal.title,
       noteId: note.id,
+      messageBody: message.body,
+      messageKind: message.kind,
+      messageDirection: message.direction,
+      conversationId: message.conversationId,
       noteBody: note.body,
     })
     .from(activity)
@@ -77,6 +111,7 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
     .leftJoin(note, eq(note.id, activity.noteId))
     .leftJoin(contact, eq(contact.id, activity.contactId))
     .leftJoin(deal, eq(deal.id, activity.dealId))
+    .leftJoin(message, eq(message.id, activity.messageId))
     .where(
       and(
         eq(activity.workspaceId, ctx.workspaceId),
@@ -84,7 +119,7 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
         // A deleted note leaves the timeline with it.
         or(isNull(activity.noteId), isNull(note.deletedAt)),
         // So do the notes about a deleted contact, from the company's timeline too.
-        or(isNull(activity.noteId), isNull(contact.deletedAt)),
+        or(and(isNull(activity.noteId), isNull(activity.messageId)), isNull(contact.deletedAt)),
         // A deleted deal takes its entries off the company and contact timelines.
         or(isNull(activity.dealId), isNull(deal.deletedAt)),
         cursor ? lt(activity.id, decodeCursor(cursor)[1]) : undefined,

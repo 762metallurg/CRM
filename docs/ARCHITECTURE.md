@@ -46,7 +46,8 @@ record and calls `timeline` in the same transaction. Two read-only joins are als
 `contacts` and `timeline` join identity's `user` table, and `timeline` joins `contact` to name the contact of
 a company's note and to hide the notes of deleted ones. The same goes for deals and tasks: `deals` joins `contact`
 and `company` for names and `task` for each deal's next step, `tasks` joins `contact`, `company` and `deal` for
-what a task is about, and `timeline` joins `deal`. Writes and checks, such as whether someone is a member
+what a task is about, `messaging` joins `contact`, `company` and `user` to say who a chat is with, and `timeline`
+joins `deal` and `message`. Writes and checks, such as whether someone is a member
 of the workspace, go through the other module's `index.ts`.
 
 On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
@@ -81,7 +82,7 @@ apps/web/src
 | `task` | due day, optional exact time, assignee, linked contact, company or deal |
 | `activity` | the timeline: type, actor, record links, source id, occurred at |
 | `note` | |
-| `conversation`, `message` | provider, external id (unique), direction, delivery state |
+| `conversation`, `message` | a chat on an account, linked to a contact when known; direction and delivery state |
 | `calendar_event` | |
 | `integration_account` | encrypted tokens, status, sync cursor |
 | `automation_rule`, `automation_run` | run has a unique idempotency key |
@@ -97,20 +98,23 @@ apps/web/src
 
 ## 5. Integrations
 
-```ts
-interface ChannelAdapter {
-  kind: 'telegram' | 'whatsapp' | 'simulator'
-  capabilities: { replyWindowHours?: number; canInitiate: boolean }
-  parseInbound(payload: unknown): InboundMessage[]
-  send(account: IntegrationAccount, message: OutboundMessage): Promise<SendResult>
-}
-```
+A chat provider lives in `integrations/<provider>` and gives the inbox two things: a parser from its payloads to
+`InboundMessage`, and a `ChannelAdapter` that sends (`integrations/channel.ts`). Setting an account up is particular
+to each provider and is not part of the interface. `telegram` and `simulator` exist. Email and calendar get their
+own interfaces; do not force them into the chat one.
 
-Email and calendar get their own similar interfaces; do not force them into the chat one.
-This is a starting sketch: adjust it when the second real adapter arrives.
-
-Inbound flow: receive → store raw external id (unique, so duplicates are ignored) → job → match
-`contact_channel` → message and activity → live update to the browser.
+- **In:** the webhook (or, on a developer's machine, long polling) saves the message in one transaction with its
+  conversation and timeline entry. The provider's message id is unique per chat, so a repeated delivery is skipped.
+  This is a few inserts, so it runs in the request and not in a job; a failure answers 500 and is delivered again.
+- **Who it is:** a new chat is linked to the one contact with that Telegram handle, if exactly one has it. Linking or
+  unlinking moves the chat's timeline entries with it.
+- **Out:** the message is saved as `pending` and a `pg-boss` job sends it. The job claims the message first, so
+  running twice sends once, and it is never retried by itself: the sender sees that it failed and decides.
+- **Live:** `GET /events` is a server-sent event stream that says which conversation changed; the browser fetches it
+  again. Events pass through memory, which works while one process serves everything.
+- **Tokens** are sealed with AES-256-GCM (`platform/crypto.ts`) using `ENCRYPTION_KEY`, or a key derived from
+  `BETTER_AUTH_SECRET`. Changing that secret means connecting the accounts again.
+- A free host that has gone to sleep wakes on the webhook, so the first message after a pause takes longer.
 
 | Provider | Facts that shape the code |
 | --- | --- |

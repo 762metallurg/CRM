@@ -1,0 +1,306 @@
+import { randomUUID } from 'node:crypto'
+import type {
+  conversationContactSchema,
+  conversationListSchema,
+  messageListSchema,
+  simulateSchema,
+} from '@nytka/shared'
+import { TRPCError } from '@trpc/server'
+import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
+import type { z } from 'zod'
+import type { ServiceContext, Tx } from '../../platform/context.ts'
+import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
+import { insertContact, touchContact } from '../contacts/index.ts'
+// Read-only joins, for showing who a chat is with and who answered.
+import { company, contact } from '../contacts/schema.ts'
+import { user } from '../identity/index.ts'
+import { recordMessage, relinkMessages } from '../timeline/index.ts'
+import { receive } from './inbound.ts'
+import type { Messaging } from './runtime.ts'
+import { conversation, integrationAccount, message } from './schema.ts'
+
+const own = (ctx: ServiceContext, id: string) =>
+  and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id))
+const notFound = () => new TRPCError({ code: 'NOT_FOUND' })
+const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', message })
+
+/** A send that has not reported back in this long is taken to have failed. */
+const sendTimeout = sql`interval '2 minutes'`
+const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
+
+const columns = {
+  id: conversation.id,
+  provider: integrationAccount.provider,
+  /** False once the account is disconnected: the chat can be read but not answered. */
+  connected: sql<boolean>`${integrationAccount.disconnectedAt} is null`,
+  name: conversation.name,
+  username: conversation.username,
+  /** Null for an unknown sender, and while the linked contact is deleted. */
+  contactId: contact.id,
+  contactName: contact.name,
+  companyName: company.name,
+  preview: conversation.preview,
+  previewKind: conversation.previewKind,
+  lastDirection: conversation.lastDirection,
+  lastMessageAt: conversation.lastMessageAt,
+  unread: conversation.unread,
+}
+
+const selectConversations = (ctx: ServiceContext) =>
+  ctx.db
+    .select({ ...columns, sortValue: sql<string>`${conversation.lastMessageAt}::text` })
+    .from(conversation)
+    .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
+    .leftJoin(contact, and(eq(contact.id, conversation.contactId), isNull(contact.deletedAt)))
+    .leftJoin(company, and(eq(company.id, contact.companyId), isNull(company.deletedAt)))
+
+export async function listConversations(ctx: ServiceContext, input: z.infer<typeof conversationListSchema>) {
+  const after = input.cursor ? decodeCursor(input.cursor) : null
+  const rows = await selectConversations(ctx)
+    .where(
+      and(
+        eq(conversation.workspaceId, ctx.workspaceId),
+        input.filter === 'unanswered' ? eq(conversation.lastDirection, 'in') : undefined,
+        input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
+        after
+          ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`
+          : undefined,
+      ),
+    )
+    .orderBy(desc(conversation.lastMessageAt), desc(conversation.id))
+    .limit(input.limit + 1)
+  const page = rows.slice(0, input.limit)
+  const last = page.at(-1)
+  return {
+    items: page.map(({ sortValue: _, ...item }) => item),
+    nextCursor: rows.length > input.limit && last ? encodeCursor(last.sortValue, last.id) : null,
+  }
+}
+
+export async function getConversation(ctx: ServiceContext, id: string) {
+  const [row] = await selectConversations(ctx).where(own(ctx, id))
+  if (!row) throw notFound()
+  const { sortValue: _, ...item } = row
+  return item
+}
+
+export async function conversationCounts(ctx: ServiceContext) {
+  const [row] = await ctx.db
+    .select({
+      unread: sql<number>`count(*) filter (where ${conversation.unread} > 0)::int`,
+      unanswered: sql<number>`count(*) filter (where ${conversation.lastDirection} = 'in')::int`,
+    })
+    .from(conversation)
+    .where(eq(conversation.workspaceId, ctx.workspaceId))
+  return row ?? { unread: 0, unanswered: 0 }
+}
+
+/** Newest first. */
+export async function listMessages(ctx: ServiceContext, input: z.infer<typeof messageListSchema>) {
+  const rows = await ctx.db
+    .select({
+      id: message.id,
+      direction: message.direction,
+      kind: message.kind,
+      body: message.body,
+      status: sql<
+        typeof message.$inferSelect.status
+      >`case when ${stuck} then 'failed' else ${message.status}::text end`,
+      error: message.error,
+      authorName: user.name,
+      sentAt: message.sentAt,
+    })
+    .from(message)
+    .leftJoin(user, eq(user.id, message.authorId))
+    .where(
+      and(
+        eq(message.workspaceId, ctx.workspaceId),
+        eq(message.conversationId, input.conversationId),
+        input.cursor ? lt(message.id, decodeCursor(input.cursor)[1]) : undefined,
+      ),
+    )
+    .orderBy(desc(message.id))
+    .limit(input.limit + 1)
+  const items = rows.slice(0, input.limit)
+  const last = items.at(-1)
+  return { items, nextCursor: rows.length > input.limit && last ? encodeCursor('', last.id) : null }
+}
+
+async function lockConversation(tx: Tx, ctx: ServiceContext, id: string) {
+  const [row] = await tx.select().from(conversation).where(own(ctx, id)).for('update')
+  if (!row) throw notFound()
+  return row
+}
+
+const changed = (messaging: Messaging, ctx: ServiceContext, id: string) =>
+  messaging.events.publish(ctx.workspaceId, { type: 'conversation', id })
+
+async function assertConnected(tx: Tx, accountId: string) {
+  const [account] = await tx
+    .select({ id: integrationAccount.id })
+    .from(integrationAccount)
+    .where(and(eq(integrationAccount.id, accountId), isNull(integrationAccount.disconnectedAt)))
+  if (!account) throw refused('DISCONNECTED')
+}
+
+/** The linked contact if it is a live one, marked as just active. */
+async function activeContact(tx: Tx, contactId: string | null) {
+  if (!contactId) return undefined
+  const [row] = await tx
+    .update(contact)
+    .set({ lastActivityAt: sql`now()` })
+    .where(and(eq(contact.id, contactId), isNull(contact.deletedAt)))
+    .returning({ companyId: contact.companyId })
+  return row
+}
+
+export async function sendMessage(ctx: ServiceContext, messaging: Messaging, conversationId: string, text: string) {
+  const sent = await ctx.db.transaction(async (tx) => {
+    const chat = await lockConversation(tx, ctx, conversationId)
+    await assertConnected(tx, chat.accountId)
+    const [row] = await tx
+      .insert(message)
+      .values({
+        workspaceId: ctx.workspaceId,
+        conversationId,
+        direction: 'out',
+        status: 'pending',
+        body: text,
+        authorId: ctx.userId,
+      })
+      .returning({ id: message.id })
+    if (!row) throw new Error('message insert returned no row')
+    await tx
+      .update(conversation)
+      .set({
+        preview: text.slice(0, 200),
+        previewKind: 'text',
+        lastDirection: 'out',
+        lastMessageAt: sql`now()`,
+        unread: 0,
+      })
+      .where(own(ctx, conversationId))
+    const linked = await activeContact(tx, chat.contactId)
+    await recordMessage(tx, {
+      workspaceId: ctx.workspaceId,
+      actorId: ctx.userId,
+      messageId: row.id,
+      contactId: chat.contactId,
+      companyId: linked?.companyId ?? null,
+    })
+    await messaging.jobs.sendMessage(tx, row.id)
+    return row
+  })
+  changed(messaging, ctx, conversationId)
+  return sent
+}
+
+/** Sends a failed message again. */
+export async function retryMessage(ctx: ServiceContext, messaging: Messaging, id: string) {
+  const conversationId = await ctx.db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(message)
+      .set({ status: 'pending', error: null, statusAt: sql`now()` })
+      .where(
+        and(
+          eq(message.workspaceId, ctx.workspaceId),
+          eq(message.id, id),
+          eq(message.direction, 'out'),
+          or(eq(message.status, 'failed'), stuck),
+        ),
+      )
+      .returning({ conversationId: message.conversationId })
+    if (!row) throw notFound()
+    const chat = await lockConversation(tx, ctx, row.conversationId)
+    await assertConnected(tx, chat.accountId)
+    await messaging.jobs.sendMessage(tx, id)
+    return row.conversationId
+  })
+  changed(messaging, ctx, conversationId)
+}
+
+export async function markRead(ctx: ServiceContext, messaging: Messaging, id: string) {
+  const rows = await ctx.db
+    .update(conversation)
+    .set({ unread: 0 })
+    .where(and(own(ctx, id), gt(conversation.unread, 0)))
+    .returning({ id: conversation.id })
+  if (rows.length) changed(messaging, ctx, id)
+}
+
+const messagesOf = (conversationId: string) =>
+  sql`(select ${message.id} from ${message} where ${message.conversationId} = ${conversationId})`
+
+async function setContact(tx: Tx, ctx: ServiceContext, conversationId: string, contactId: string | null) {
+  await lockConversation(tx, ctx, conversationId)
+  const linked = contactId ? await touchContact(tx, ctx, contactId) : undefined
+  await tx.update(conversation).set({ contactId }).where(own(ctx, conversationId))
+  await relinkMessages(tx, ctx, messagesOf(conversationId), contactId, linked?.companyId ?? null)
+}
+
+export async function setConversationContact(
+  ctx: ServiceContext,
+  messaging: Messaging,
+  conversationId: string,
+  contactId: string | null,
+) {
+  await ctx.db.transaction((tx) => setContact(tx, ctx, conversationId, contactId))
+  changed(messaging, ctx, conversationId)
+}
+
+export async function createContactFromChat(
+  ctx: ServiceContext,
+  messaging: Messaging,
+  input: z.infer<typeof conversationContactSchema>,
+) {
+  const created = await ctx.db.transaction(async (tx) => {
+    const chat = await lockConversation(tx, ctx, input.conversationId)
+    const row = await insertContact(tx, ctx, {
+      name: input.name,
+      companyName: input.companyName,
+      channels: chat.username ? [{ kind: 'telegram', value: `@${chat.username}` }] : [],
+    })
+    await setContact(tx, ctx, input.conversationId, row.id)
+    return row
+  })
+  changed(messaging, ctx, input.conversationId)
+  return created
+}
+
+export async function simulate(ctx: ServiceContext, messaging: Messaging, input: z.infer<typeof simulateSchema>) {
+  const [account] = await ctx.db
+    .select({ id: integrationAccount.id, workspaceId: integrationAccount.workspaceId })
+    .from(integrationAccount)
+    .where(
+      and(
+        eq(integrationAccount.workspaceId, ctx.workspaceId),
+        eq(integrationAccount.provider, 'simulator'),
+        isNull(integrationAccount.disconnectedAt),
+      ),
+    )
+  if (!account) throw refused('SIMULATOR_OFF')
+
+  let chatId: string = randomUUID()
+  let sender = input.sender
+  if (input.conversationId) {
+    const [chat] = await ctx.db
+      .select()
+      .from(conversation)
+      .where(and(own(ctx, input.conversationId), eq(conversation.accountId, account.id)))
+    if (!chat) throw notFound()
+    chatId = chat.externalChatId
+    sender = { name: chat.name, username: chat.username ?? undefined }
+  }
+  if (!sender) throw refused('NO_SENDER')
+  await receive(ctx.db, messaging, account, [
+    {
+      chatId,
+      externalId: randomUUID(),
+      name: sender.name,
+      username: sender.username ?? null,
+      kind: 'text',
+      text: input.text,
+      sentAt: new Date(),
+    },
+  ])
+}

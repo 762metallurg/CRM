@@ -4,6 +4,7 @@ import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
 import { company, contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user, workspace } from '../identity/schema.ts'
+import { message } from '../messaging/schema.ts'
 import { task } from '../tasks/schema.ts'
 
 const workspaceId = () =>
@@ -31,6 +32,7 @@ export const activityType = pgEnum('activity_type', [
   'deal_lost',
   'deal_reopened',
   'task_done',
+  'message',
 ])
 
 export const activity = pgTable(
@@ -44,6 +46,7 @@ export const activity = pgTable(
     companyId: uuid('company_id'),
     dealId: uuid('deal_id'),
     taskId: uuid('task_id'),
+    messageId: uuid('message_id'),
     noteId: uuid('note_id').references(() => note.id, { onDelete: 'cascade' }),
     data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: createdAt(),
@@ -59,6 +62,11 @@ export const activity = pgTable(
     }).onDelete('cascade'),
     foreignKey({ columns: [t.workspaceId, t.dealId], foreignColumns: [deal.workspaceId, deal.id] }).onDelete('cascade'),
     foreignKey({ columns: [t.workspaceId, t.taskId], foreignColumns: [task.workspaceId, task.id] }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.workspaceId, t.messageId],
+      foreignColumns: [message.workspaceId, message.id],
+    }).onDelete('cascade'),
+    index('activity_message_idx').on(t.workspaceId, t.messageId),
     index('activity_deal_idx').on(t.workspaceId, t.dealId, t.id),
     index('activity_task_idx').on(t.workspaceId, t.taskId),
     index('activity_contact_idx').on(t.workspaceId, t.contactId, t.id),

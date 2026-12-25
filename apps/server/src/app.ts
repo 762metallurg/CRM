@@ -7,6 +7,7 @@ import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/a
 import { fromNodeHeaders } from 'better-auth/node'
 import Fastify, { type FastifyRequest } from 'fastify'
 import { clientIpHeader, createAuth, ensureMembership } from './modules/identity/index.ts'
+import { createMessaging, type Messaging, messagingRoutes } from './modules/messaging/index.ts'
 import type { Config } from './platform/config.ts'
 import type { Db } from './platform/db.ts'
 import { sameOrigin, securityHeaders } from './platform/security.ts'
@@ -28,9 +29,12 @@ interface AppOptions {
   webRoot?: string
   /** Where log lines go. Standard output when not set. */
   logStream?: { write(line: string): void }
+  /** Without it nothing is queued, which is enough for tests that send no messages. */
+  messaging?: Messaging
 }
 
-export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoot, logStream }: AppOptions = {}) {
+export async function buildApp(db: Db, config: Config, options: AppOptions = {}) {
+  const { webRoot = defaultWebRoot, logStream, messaging = createMessaging(config) } = options
   // Behind the host's proxy the client address is in X-Forwarded-For.
   const app = Fastify({
     // Outside production only errors, so failures show up without request noise.
@@ -70,6 +74,11 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
     },
   })
 
+  messagingRoutes(app, db, messaging, async (request) => {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
+    return session ? (await ensureMembership(db, session.user)).workspaceId : null
+  })
+
   // Its own scope, so that the origin check covers exactly the tRPC routes.
   await app.register(async (scope) => {
     scope.addHook('onRequest', sameOrigin(config))
@@ -86,7 +95,7 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
           const cookies = headers.getSetCookie()
           if (cookies.length > 0) res.header('set-cookie', cookies)
           const user = session?.user ?? null
-          return { db, user, membership: user ? await ensureMembership(db, user) : null }
+          return { db, messaging, user, membership: user ? await ensureMembership(db, user) : null }
         },
         onError({ error, path }) {
           if (error.code === 'INTERNAL_SERVER_ERROR') app.log.error({ err: error, path })
@@ -108,7 +117,7 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
     })
     app.setNotFoundHandler((request, reply) => {
       // A missing file must not turn into index.html, or the browser runs HTML as a script.
-      const isPage = request.method === 'GET' && !/^\/(api|trpc|assets)\//.test(request.url)
+      const isPage = request.method === 'GET' && !/^\/(api|trpc|assets|webhooks)\//.test(request.url)
       return isPage ? reply.sendFile('index.html') : reply.status(404).send({ error: 'Not found' })
     })
   }

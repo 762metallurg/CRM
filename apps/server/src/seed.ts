@@ -4,6 +4,7 @@ import { normalizeEmail } from '@nytka/shared'
 import { eq } from 'drizzle-orm'
 import { seedWorkspace } from './modules/contacts/index.ts'
 import { ensureMembership, user } from './modules/identity/index.ts'
+import { createMessaging } from './modules/messaging/index.ts'
 import { loadConfig } from './platform/config.ts'
 import { createDb } from './platform/db.ts'
 import { seedRefusal } from './platform/seed-guard.ts'
@@ -40,7 +41,7 @@ if (!account) {
 const membership = await ensureMembership(db, account)
 const { workspaceId } = membership
 const created = await seedWorkspace({ db, workspaceId, userId: account.id }, { count })
-const sales = await seedSales({ db, user: { ...account, email }, membership })
+const sales = await seedSales({ db, messaging: createMessaging(config), user: { ...account, email }, membership })
 console.log(
   `Added ${created.contacts} contacts, ${created.companies} companies, ${created.notes} notes, ` +
     `${sales.deals} deals and ${sales.tasks} tasks.`,
