@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { channelKinds, contactSorts, maxBulkIds, maxPageSize, pageSize } from './constants.ts'
+import {
+  channelKinds,
+  contactSorts,
+  maxBulkIds,
+  maxImportChannels,
+  maxImportRows,
+  maxPageSize,
+  pageSize,
+} from './constants.ts'
 
 const id = z.uuid()
 const name = z.string().trim().min(1).max(200)
@@ -82,3 +90,23 @@ export const timelineListSchema = z.object({
   cursor: z.string().max(1000).nullish(),
   limit: z.number().int().min(1).max(maxPageSize).default(pageSize),
 })
+
+/** Everything matching, in the list's order. */
+export const contactExportSchema = contactFilterSchema.extend({ sort: z.enum(contactSorts).default('name') })
+
+// Loose on purpose: a bad value skips its row with a reason instead of rejecting the whole batch.
+const importCell = z.string().max(1000)
+
+export const importRowSchema = z.object({
+  name: importCell,
+  company: importCell.optional(),
+  emails: z.array(importCell).max(maxImportChannels).default([]),
+  phones: z.array(importCell).max(maxImportChannels).default([]),
+  telegram: importCell.optional(),
+})
+export type ImportRow = z.input<typeof importRowSchema>
+
+export const contactImportSchema = z.object({ rows: z.array(importRowSchema).min(1).max(maxImportRows) })
+
+export type ImportSkipReason =
+  'noName' | 'tooLong' | 'invalidEmail' | 'invalidPhone' | 'duplicateEmail' | 'duplicatePhone'

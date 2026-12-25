@@ -15,6 +15,13 @@ pnpm dev
 
 Open http://localhost:5173 and create an account. Database migrations run when the server starts.
 
+To fill your workspace with sample companies, contacts and notes (200 contacts unless you give a number;
+each run adds another set):
+
+```
+pnpm --filter @nytka/server seed you@example.com 1000
+```
+
 ## Check
 
 ```

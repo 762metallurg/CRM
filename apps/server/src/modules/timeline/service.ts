@@ -11,6 +11,8 @@ export interface NewActivity {
   contactId?: string | null
   companyId?: string | null
   noteId?: string
+  /** Now when not set. Only seed data is backdated: the timeline orders by id, so insert oldest first. */
+  occurredAt?: Date
   data?: Record<string, unknown>
 }
 
@@ -27,6 +29,14 @@ export async function insertNote(tx: Tx, ctx: ServiceContext, body: string) {
     .returning({ id: note.id })
   if (!row) throw new Error('note insert returned no row')
   return row.id
+}
+
+/** Many notes in one statement, returning their ids in the same order. */
+export async function insertNotes(tx: Tx, ctx: ServiceContext, notes: { id: string; body: string; createdAt: Date }[]) {
+  if (notes.length === 0) return
+  await tx
+    .insert(note)
+    .values(notes.map((n) => ({ ...n, updatedAt: n.createdAt, workspaceId: ctx.workspaceId, authorId: ctx.userId })))
 }
 
 /** Newest first. Ids are UUIDv7, so they order by time and serve as the cursor. */

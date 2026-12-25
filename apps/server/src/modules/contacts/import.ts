@@ -1,0 +1,177 @@
+import type { ImportRow, ImportSkipReason } from '@nytka/shared'
+import { normalizeText } from '@nytka/shared'
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import type { ServiceContext, Tx } from '../../platform/context.ts'
+import { recordActivities } from '../timeline/index.ts'
+import { type ChannelInput, channelRows, contactSearchText, normalizeChannel } from './channels.ts'
+import { companySearchText } from './companies.ts'
+import { company, contact, contactChannel } from './schema.ts'
+
+const maxLength = 200
+const emailPattern = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
+
+interface Candidate {
+  index: number
+  name: string
+  company: string
+  channels: ChannelInput[]
+  /** Email and phone channels as `kind:normalized`, for duplicate detection. */
+  keys: string[]
+}
+
+/** The row as a contact to create, or why it cannot be one. */
+function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
+  const clean = (value: string | undefined) => (value ?? '').replace(/\s+/g, ' ').trim()
+  const list = (values: string[] | undefined) => (values ?? []).map(clean).filter(Boolean)
+  const name = clean(row.name)
+  const companyName = clean(row.company)
+  const emails = list(row.emails)
+  const phones = list(row.phones)
+  const telegram = clean(row.telegram)
+
+  if (!name) return 'noName'
+  if ([name, companyName, telegram, ...emails, ...phones].some((value) => value.length > maxLength)) return 'tooLong'
+  if (!emails.every((value) => emailPattern.test(value))) return 'invalidEmail'
+  // Letters are allowed for extensions ("доб. 12"), but a number needs digits.
+  if (!phones.every((value) => value.replace(/\D/g, '').length >= 5)) return 'invalidPhone'
+
+  const channels: ChannelInput[] = []
+  const keys = new Set<string>()
+  const add = (channel: ChannelInput) => {
+    const key = `${channel.kind}:${normalizeChannel(channel)}`
+    if (keys.has(key)) return
+    keys.add(key)
+    channels.push(channel)
+  }
+  for (const value of emails) add({ kind: 'email', value })
+  for (const value of phones) add({ kind: 'phone', value })
+  if (telegram) add({ kind: 'telegram', value: telegram })
+
+  return { index, name, company: companyName, channels, keys: [...keys].filter((k) => !k.startsWith('telegram:')) }
+}
+
+/** The `kind:normalized` keys already used by a live contact of this workspace. */
+async function takenKeys(tx: Tx, ctx: ServiceContext, keys: string[]) {
+  const matching = (kind: 'email' | 'phone') => {
+    const values = keys.filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1))
+    return values.length ? and(eq(contactChannel.kind, kind), inArray(contactChannel.normalized, values)) : undefined
+  }
+  const matches = or(matching('email'), matching('phone'))
+  if (!matches) return new Set<string>()
+  const rows = await tx
+    .select({ kind: contactChannel.kind, normalized: contactChannel.normalized })
+    .from(contactChannel)
+    .innerJoin(contact, eq(contact.id, contactChannel.contactId))
+    .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), isNull(contact.deletedAt), matches))
+  return new Set(rows.map((r) => `${r.kind}:${r.normalized}`))
+}
+
+/**
+ * Ids made up front, so that rows referring to each other can be inserted in one statement each.
+ * The database makes them, in ascending order, so they follow the order of the input.
+ */
+export async function newIds(tx: Tx, count: number) {
+  const result = await tx.execute<{ id: string }>(sql`select uuidv7() as id from generate_series(1, ${count}::int)`)
+  return result.rows.map((row) => row.id)
+}
+
+/** Ids of the companies with these names, keyed by normalised name. Missing ones are created. */
+export async function findOrCreateCompanies(tx: Tx, ctx: ServiceContext, names: string[]) {
+  const wanted = new Map<string, string>()
+  for (const name of names) {
+    const key = normalizeText(name)
+    if (key && !wanted.has(key)) wanted.set(key, name)
+  }
+  const ids = new Map<string, string>()
+  const created: string[] = []
+  if (wanted.size === 0) return { ids, created }
+
+  // Names are compared the way the app normalises them, which SQL cannot do, so read them all once per batch.
+  const existing = await tx
+    .select({ id: company.id, name: company.name })
+    .from(company)
+    .where(and(eq(company.workspaceId, ctx.workspaceId), isNull(company.deletedAt)))
+    .orderBy(company.id)
+  for (const row of existing) {
+    const key = normalizeText(row.name)
+    if (wanted.has(key) && !ids.has(key)) ids.set(key, row.id)
+  }
+
+  const missing = [...wanted].filter(([key]) => !ids.has(key))
+  if (missing.length) {
+    const newCompanyIds = await newIds(tx, missing.length)
+    await tx.insert(company).values(
+      missing.map(([key, name], i) => {
+        const id = newCompanyIds[i] as string
+        ids.set(key, id)
+        created.push(id)
+        return { id, name, workspaceId: ctx.workspaceId, ownerId: ctx.userId, searchText: companySearchText({ name }) }
+      }),
+    )
+  }
+  return { ids, created }
+}
+
+/**
+ * Creates one batch of contacts in one transaction. A row is skipped when it is not a valid contact or when
+ * its email or phone already belongs to a contact, including an earlier row. `index` is the row's place in
+ * the batch.
+ */
+export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
+  const skipped: { index: number; reason: ImportSkipReason }[] = []
+  const candidates: Candidate[] = []
+  rows.forEach((row, index) => {
+    const read = readRow(row, index)
+    if (typeof read === 'string') skipped.push({ index, reason: read })
+    else candidates.push(read)
+  })
+
+  const imported = await ctx.db.transaction(async (tx) => {
+    // One import at a time per workspace, or two could both pass the duplicate check.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`import:${ctx.workspaceId}`}, 0))`)
+
+    const taken = await takenKeys(
+      tx,
+      ctx,
+      candidates.flatMap((c) => c.keys),
+    )
+    const accepted = candidates.filter((candidate) => {
+      const match = candidate.keys.find((key) => taken.has(key))
+      if (match) {
+        const reason = match.startsWith('email:') ? 'duplicateEmail' : 'duplicatePhone'
+        skipped.push({ index: candidate.index, reason })
+        return false
+      }
+      for (const key of candidate.keys) taken.add(key)
+      return true
+    })
+    if (accepted.length === 0) return 0
+
+    const companies = await findOrCreateCompanies(
+      tx,
+      ctx,
+      accepted.map((c) => c.company),
+    )
+    const ids = await newIds(tx, accepted.length)
+    const contacts = accepted.map((candidate, i) => ({
+      id: ids[i] as string,
+      workspaceId: ctx.workspaceId,
+      name: candidate.name,
+      companyId: companies.ids.get(normalizeText(candidate.company)) ?? null,
+      ownerId: ctx.userId,
+      searchText: contactSearchText(candidate.name, candidate.channels),
+    }))
+    await tx.insert(contact).values(contacts)
+
+    const channels = accepted.flatMap((c, i) => channelRows(ctx.workspaceId, ids[i] as string, c.channels))
+    if (channels.length) await tx.insert(contactChannel).values(channels)
+
+    await recordActivities(tx, ctx, [
+      ...companies.created.map((companyId) => ({ type: 'imported' as const, companyId })),
+      ...contacts.map((c) => ({ type: 'imported' as const, contactId: c.id, companyId: c.companyId })),
+    ])
+    return contacts.length
+  })
+
+  return { imported, skipped: skipped.sort((a, b) => a.index - b.index) }
+}
