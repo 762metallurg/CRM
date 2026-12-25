@@ -63,6 +63,37 @@ test('finds a record from the keyboard and opens it', async ({ page }) => {
   await expect(page).toHaveURL(`/?company=${company.id}`)
 })
 
+test('shows and opens only answers to what is typed now, however late others arrive', async ({ page }) => {
+  const { company } = await seed(page)
+  // Holds the answers to the terms named here until they are let go.
+  const held = new Map<string, () => void>()
+  const holding = new Set(['коваль', 'явір'])
+  await page.route('**/trpc/search.global**', async (route) => {
+    const term = [...holding].find((word) => decodeURIComponent(route.request().url()).includes(`"${word}"`))
+    if (term) await new Promise<void>((release) => held.set(term, release))
+    await route.continue()
+  })
+  await page.keyboard.press('Control+k')
+  const input = dialog(page).getByRole('combobox')
+
+  await input.fill('коваль')
+  await expect(dialog(page).getByRole('status')).toHaveText('Шукаємо…')
+  await input.fill('петро')
+  await expect(dialog(page).getByRole('option')).toHaveText([/Петро Коваленко/])
+  const late = page.waitForResponse((response) => decodeURIComponent(response.url()).includes('"коваль"'))
+  held.get('коваль')?.()
+  await late
+  await expect(dialog(page).getByRole('option')).toHaveText([/Петро Коваленко/])
+
+  // Enter while the list still answers the earlier term waits for the right one.
+  await input.fill('явір')
+  await expect.poll(() => held.has('явір')).toBe(true)
+  await input.press('Enter')
+  await expect(dialog(page)).toBeVisible()
+  held.get('явір')?.()
+  await expect(page).toHaveURL(`/?company=${company.id}`)
+})
+
 test('opens from the button, explains an empty result and closes with Esc', async ({ page }) => {
   await seed(page)
   const button = page.getByRole('button', { name: 'Пошук', exact: true })

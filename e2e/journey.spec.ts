@@ -66,9 +66,11 @@ for (const [device, size] of [
 
     // Over an open record, search lies on top and leaves one panel behind.
     await row(page).click()
+    await expect(panel(page).getByRole('heading', { name: 'Олена Коваль' })).toBeVisible()
     await page.keyboard.press('Control+k')
     await search(page).getByRole('combobox').fill('договору')
     await search(page).getByRole('option').click()
+    await expect(search(page)).toBeHidden()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(row(page)).toBeFocused()

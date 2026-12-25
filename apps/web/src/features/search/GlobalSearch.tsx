@@ -9,6 +9,16 @@ const SearchDialog = lazy(loadSearchDialog)
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
+/** Safari has no `requestIdleCallback`. */
+function whenIdle(run: () => void) {
+  if ('requestIdleCallback' in window) {
+    const id = requestIdleCallback(run, { timeout: 2000 })
+    return () => cancelIdleCallback(id)
+  }
+  const id = setTimeout(run, 500)
+  return () => clearTimeout(id)
+}
+
 const trigger = {
   onClick: () => setSearchOpen(true),
   onPointerEnter: () => void loadSearchDialog(),
@@ -33,6 +43,20 @@ export function GlobalSearch() {
   const [needed, setNeeded] = useState(false)
   // Stays mounted after the first use, so that closing can put focus back.
   if (open && !needed) setNeeded(true)
+
+  // Fetched and mounted, still closed, once the browser has nothing better to do. A dialog first mounted by the
+  // shortcut would wait for its code, and React then holds back the reveal for a further moment.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        // A failed load is left for the first real use to report.
+        loadSearchDialog().then(
+          () => setNeeded(true),
+          () => {},
+        )
+      }),
+    [],
+  )
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

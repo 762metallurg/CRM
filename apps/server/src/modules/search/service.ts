@@ -9,12 +9,16 @@ const typoThreshold = 0.4
 /** Notes are matched exactly, and two letters appear in almost every one. */
 const minNoteWordLength = 3
 
-/** Both last until the transaction ends, so they cannot leak to other users of the connection. */
+/**
+ * Both settings last until the transaction ends, so they cannot leak to other users of the connection. One
+ * statement, to spare a round trip to the database.
+ *
+ * Sequential scans are off because the planner prices a fuzzy match like a plain comparison, so it would read
+ * a table of thousands of names row by row although the trigram index answers many times faster.
+ */
 export async function tuneForSearch(tx: Tx) {
-  await tx.execute(sql`select set_config('pg_trgm.word_similarity_threshold', ${String(typoThreshold)}, true)`)
-  // The planner prices a fuzzy match like a plain comparison, so it would read a table of thousands of names
-  // row by row although the trigram index answers many times faster.
-  await tx.execute(sql`set local enable_seqscan = off`)
+  await tx.execute(sql`select set_config('pg_trgm.word_similarity_threshold', ${String(typoThreshold)}, true),
+    set_config('enable_seqscan', 'off', true)`)
 }
 
 export async function globalSearch(ctx: ServiceContext, query: string) {
