@@ -33,8 +33,11 @@ support, and speed you can feel.
 ## 3. Scope
 
 ### Core
-Contacts, companies, deals, pipelines and stages, tasks, notes, timeline, global search, saved views,
-CSV import/export, duplicate warnings, users and roles (owner, member).
+Contacts, companies, deals, pipelines and stages, tasks with a calendar, notes, timeline, global search,
+saved views, CSV import/export, duplicate warnings, users and roles (owner, member).
+
+The calendar is a view inside Tasks: month and week, with a list for one day on a phone. It shows tasks
+first; Google Calendar meetings join it in Phase 4.
 
 ### The four extras, smallest useful version
 
@@ -57,9 +60,9 @@ its exit check.
 | --- | --- | --- |
 | **0. Foundation** | Monorepo, database, auth, app shell, i18n, design tokens, CI, deploy. Short spike on the new major versions | Sign in on the deployed URL, switch uk/en |
 | **1. Records** | Contacts, companies, tables, record panel, notes, search, CSV import, seed data | Import 10,000 contacts and find one instantly |
-| **2. Pipeline** | Deals, kanban, stage history, tasks, Today screen, command palette | A full lead-to-won flow using only the keyboard |
+| **2. Pipeline** | Deals, kanban, stage history, tasks, task calendar, Today screen, command palette | A full lead-to-won flow using only the keyboard |
 | **3. Telegram** | Adapter, simulator adapter, inbox, lead capture, live updates | A message to the bot appears in the inbox within seconds |
-| **4. Google** | OAuth, Gmail sync and send, Calendar sync, timeline merge | Email and meeting show on the right contact |
+| **4. Google** | OAuth, Gmail sync and send, Calendar sync, timeline and task calendar merge | Email and meeting show on the right contact |
 | **5. Automation** | Rules, scheduler, run log | An idle deal creates exactly one task |
 | **6. Reports** | Dashboard | Figures match hand-checked seed data |
 | **7. Showcase** | Public demo, accessibility pass, performance numbers, README with screenshots | A stranger can understand it in two minutes |
@@ -68,7 +71,9 @@ Phases 0–2 alone are already a presentable portfolio piece. If time runs short
 reports, and leave Google for last.
 
 **Phase 0 status:** done. Live at https://nytka.onrender.com (Render, database on Neon, Frankfurt), where
-sign-in and the uk/en switch were checked. Next is Phase 1.
+sign-in and the uk/en switch were checked.
+
+**Phase 1 status:** in progress. The data model and server core are merged.
 
 ## 5. Demo mode
 
@@ -119,6 +124,7 @@ loading state for the cold case.
 | Optimistic updates, no sync engine | Most of the perceived speed for a fraction of the complexity |
 | Telegram before WhatsApp | Free, works locally by long polling |
 | `workspace_id` from day one | Cheap now, expensive to add later |
+| Calendar is a view inside Tasks, not a sidebar item | It is the same data, and the navigation stays short |
 
 ## 9. Settled on 2026-12-25
 
@@ -126,3 +132,5 @@ loading state for the cold case.
 - The demo is public.
 - No Viber.
 - PostgreSQL runs in Docker ([docker-compose.yml](../docker-compose.yml)).
+- A task calendar is in scope. Mockups, including error states and phone layouts, are described in
+  [UX.md](UX.md#7-mockups).
