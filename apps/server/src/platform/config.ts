@@ -8,6 +8,8 @@ const schema = z
     PORT: z.coerce.number().int().default(3000),
     DATABASE_URL: z.string().default('postgres://nytka:nytka_dev@localhost:5432/nytka'),
     APP_URL: z.url().optional(),
+    // Set by Render, so a first deploy there needs no APP_URL.
+    RENDER_EXTERNAL_URL: z.url().optional(),
     // Proxies in front of the app. Too high lets clients fake their address and dodge rate limits.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     BETTER_AUTH_SECRET: z.string().min(32).optional(),
@@ -17,8 +19,11 @@ const schema = z
     if (production && !env.BETTER_AUTH_SECRET) {
       ctx.addIssue({ code: 'custom', message: 'BETTER_AUTH_SECRET is required in production' })
     }
-    // Render sets RENDER_EXTERNAL_URL, so a first deploy needs no APP_URL.
-    const appUrl = env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173'
+    const publicUrl = env.APP_URL ?? env.RENDER_EXTERNAL_URL
+    if (production && !publicUrl) {
+      ctx.addIssue({ code: 'custom', message: 'APP_URL is required in production' })
+    }
+    const appUrl = publicUrl ?? 'http://localhost:5173'
     return {
       production,
       port: env.PORT,

@@ -1,5 +1,5 @@
-import { passwordMinLength, signInSchema, signUpSchema } from '@nytka/shared'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { passwordMaxLength, passwordMinLength, signInSchema, signUpSchema } from '@nytka/shared'
+import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher, ThemeToggle } from '../components/Preferences.tsx'
@@ -7,15 +7,29 @@ import { Button } from '../components/ui/button.tsx'
 import { Field } from '../components/ui/field.tsx'
 import { authClient } from '../lib/auth.ts'
 import { useDocumentTitle } from '../lib/title.ts'
-import { queryClient } from '../lib/trpc.ts'
+import { queryClient, trpc } from '../lib/trpc.ts'
 
-export const Route = createFileRoute('/login')({ component: LoginPage })
+export const Route = createFileRoute('/login')({
+  async beforeLoad() {
+    try {
+      // Ask the server, not the cache, and do not hold the form back with retries.
+      await queryClient.fetchQuery({ ...trpc.identity.me.queryOptions(), staleTime: 0, retry: false })
+    } catch {
+      // Signed out, offline or broken: in every case the form is the way forward.
+      return
+    }
+    throw redirect({ to: '/' })
+  },
+  component: LoginPage,
+})
 
-type ErrorKey = 'invalidInput' | 'credentials' | 'exists' | 'tooMany' | 'generic'
+type Mode = 'signIn' | 'signUp'
+type ErrorKey = 'invalidSignIn' | 'invalidSignUp' | 'passwordTooLong' | 'credentials' | 'exists' | 'tooMany' | 'generic'
 
 function errorKey(error: { status: number; code?: string }): ErrorKey {
   if (error.status === 429) return 'tooMany'
-  if (error.code === 'INVALID_NAME') return 'invalidInput'
+  if (error.code === 'INVALID_NAME') return 'invalidSignUp'
+  if (error.code === 'PASSWORD_TOO_LONG') return 'passwordTooLong'
   if (error.code === 'INVALID_EMAIL_OR_PASSWORD') return 'credentials'
   if (error.code?.startsWith('USER_ALREADY_EXISTS')) return 'exists'
   return 'generic'
@@ -24,7 +38,7 @@ function errorKey(error: { status: number; code?: string }): ErrorKey {
 function LoginPage() {
   const { t } = useTranslation()
   const router = useRouter()
-  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
+  const [mode, setMode] = useState<Mode>('signIn')
   const [error, setError] = useState<ErrorKey>()
   const [pending, setPending] = useState(false)
   useDocumentTitle(t(`auth.${mode}Title`))
@@ -32,10 +46,16 @@ function LoginPage() {
   async function authenticate(values: Record<string, unknown>) {
     if (mode === 'signUp') {
       const parsed = signUpSchema.safeParse(values)
-      return parsed.success ? authClient.signUp.email(parsed.data) : null
+      return parsed.success ? authClient.signUp.email(parsed.data) : invalid(parsed.error.issues)
     }
     const parsed = signInSchema.safeParse(values)
-    return parsed.success ? authClient.signIn.email(parsed.data) : null
+    return parsed.success ? authClient.signIn.email(parsed.data) : invalid(parsed.error.issues)
+  }
+
+  /** Names the problem when it is one the form can explain. */
+  function invalid(issues: { code?: string; path: PropertyKey[] }[]): ErrorKey {
+    if (issues.some((issue) => issue.code === 'too_big' && issue.path[0] === 'password')) return 'passwordTooLong'
+    return mode === 'signIn' ? 'invalidSignIn' : 'invalidSignUp'
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -45,7 +65,7 @@ function LoginPage() {
     setPending(true)
     try {
       const result = await authenticate(values)
-      if (!result) return setError('invalidInput')
+      if (typeof result === 'string') return setError(result)
       if (result.error) return setError(errorKey(result.error))
       queryClient.clear()
       await router.navigate({ to: '/' })
@@ -83,7 +103,7 @@ function LoginPage() {
           />
           {error && (
             <p role="alert" className="text-sm text-danger">
-              {t(`auth.errors.${error}`)}
+              {t(`auth.errors.${error}`, { count: passwordMaxLength })}
             </p>
           )}
           <Button type="submit" disabled={pending}>

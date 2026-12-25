@@ -30,7 +30,10 @@ export const en = {
     signOut: 'Sign out',
     signOutFailed: 'Could not sign out, you are still signed in. Check your connection and try again.',
     errors: {
-      invalidInput: 'Check your name, email and password.',
+      invalidSignIn: 'Check your email and password.',
+      invalidSignUp: 'Check your name, email and password.',
+      passwordTooLong_one: 'The password can be at most {{count}} character long.',
+      passwordTooLong_other: 'The password can be at most {{count}} characters long.',
       credentials: 'Wrong email or password.',
       exists: 'An account with this email already exists. Try signing in.',
       tooMany: 'Too many attempts. Wait a minute and try again.',

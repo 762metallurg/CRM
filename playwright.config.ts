@@ -1,5 +1,10 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 import { testDatabaseUrl } from './apps/server/src/test/database.ts'
+
+// The same local settings the dev server reads, such as a database on another port.
+const envFile = new URL('.env', import.meta.url)
+if (existsSync(envFile)) process.loadEnvFile(envFile)
 
 const port = 3100
 const url = `http://localhost:${port}`

@@ -146,3 +146,28 @@ test('explains an unknown address and links home', async ({ page }) => {
   await page.getByRole('link', { name: 'На головну' }).click()
   await expect(page).toHaveURL('/login')
 })
+
+test('sends a signed-in visitor on from the sign-in page', async ({ page }) => {
+  await register(page, 'Марко')
+  await page.goto('/login')
+  await expect(page).toHaveURL('/')
+
+  // If the check itself fails, the form must still be there.
+  await page.route('**/trpc/**', (route) => route.fulfill({ status: 500, json: {} }))
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { name: 'Вхід' })).toBeVisible()
+  await expect(page).toHaveURL('/login')
+})
+
+test('explains what is wrong with the form', async ({ page }) => {
+  await page.goto('/login')
+  const submit = page.getByRole('button', { name: 'Увійти', exact: true })
+  await page.getByLabel('Електронна пошта').fill('olena@example.com')
+  await page.getByLabel('Пароль').fill('short')
+  await submit.click()
+  await expect(page.getByRole('alert')).toHaveText('Перевірте пошту та пароль.')
+
+  await page.getByLabel('Пароль').fill('a'.repeat(129))
+  await submit.click()
+  await expect(page.getByRole('alert')).toHaveText('Пароль може містити щонайбільше 128 символів.')
+})
