@@ -80,6 +80,37 @@ test('creates a task, completes it with undo, edits and deletes it from the keyb
   await expect(page.getByRole('button', { name: 'Надіслати новий рахунок', exact: true })).toBeVisible()
 })
 
+test('a list first asked for while a change is being saved still shows the change', async ({ page }) => {
+  await signUp(page)
+  await call(page, 'tasks.create', { title: 'Колись потім' })
+  await page.goto('/tasks')
+
+  // The list is read before the save reaches the server, and answers after it.
+  let listed = () => {}
+  const read = new Promise<void>((resolve) => {
+    listed = resolve
+  })
+  await page.route(/\/trpc\/[^?]*tasks\.setDone/, async (route) => {
+    await read
+    await route.continue()
+  })
+  await page.route(
+    /\/trpc\/[^?]*tasks\.list.*done/,
+    async (route) => {
+      const stale = await route.fetch()
+      const saved = page.waitForResponse(/tasks\.setDone/)
+      listed()
+      await saved
+      // The app drops this request once it has heard of the save.
+      await route.fulfill({ response: stale }).catch(() => {})
+    },
+    { times: 1 },
+  )
+  await page.getByRole('checkbox', { name: 'Виконано: Колись потім' }).click()
+  await page.getByRole('button', { name: 'Виконані', exact: true }).click()
+  await expect(group(page, 'Виконані')).toContainText('Колись потім')
+})
+
 test('moves a task in the calendar by keyboard, menu and drag', async ({ page }) => {
   await signUp(page)
   await call(page, 'tasks.create', {

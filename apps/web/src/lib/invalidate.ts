@@ -14,6 +14,14 @@ export function invalidateRecords() {
       trpc.timeline,
       trpc.search,
       trpc.conversations,
-    ].map((router) => queryClient.invalidateQueries(router.pathFilter())),
+    ].map((router) => {
+      // The same goes for any list on screen that is still loading for the first time, such as a filter just chosen.
+      void queryClient.cancelQueries({
+        ...router.pathFilter(),
+        type: 'active',
+        predicate: (query) => query.state.data === undefined,
+      })
+      return queryClient.invalidateQueries(router.pathFilter())
+    }),
   )
 }
