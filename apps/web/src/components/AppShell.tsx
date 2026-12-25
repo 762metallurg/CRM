@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { type ReactNode, useState } from 'react'
+import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { queryClient } from '../lib/trpc.ts'
 import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
@@ -38,11 +38,19 @@ const secondary = [
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation()
   const router = useRouter()
+  const [signOutFailed, setSignOutFailed] = useState(false)
 
   async function signOut() {
-    // Loaded on demand to keep the first screen small.
-    const { authClient } = await import('../lib/auth.ts')
-    await authClient.signOut()
+    setSignOutFailed(false)
+    try {
+      // Loaded on demand to keep the first screen small.
+      const { authClient } = await import('../lib/auth.ts')
+      const { error } = await authClient.signOut()
+      // The session is still valid, so do not look signed out.
+      if (error) return setSignOutFailed(true)
+    } catch {
+      return setSignOutFailed(true)
+    }
     queryClient.clear()
     await router.navigate({ to: '/login' })
   }
@@ -75,11 +83,21 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         <LogOut size={18} aria-hidden />
         {t('auth.signOut')}
       </Button>
+      {signOutFailed && (
+        <p role="alert" className="px-3 text-sm text-danger">
+          {t('auth.signOutFailed')}
+        </p>
+      )}
     </nav>
   )
 }
 
-const Brand = () => <span className="px-3 text-lg font-semibold tracking-tight">Nytka</span>
+// Passes props on: the menu dialog names itself by putting its title id on this element.
+const Brand = (props: ComponentProps<'span'>) => (
+  <span {...props} className="px-3 text-lg font-semibold tracking-tight">
+    Nytka
+  </span>
+)
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()

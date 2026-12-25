@@ -1,12 +1,7 @@
 import { z } from 'zod'
+import { passwordMinLength } from './constants.ts'
 
-export const locales = ['uk', 'en'] as const
-export type Locale = (typeof locales)[number]
-
-export const workspaceRoles = ['owner', 'member'] as const
-export type WorkspaceRole = (typeof workspaceRoles)[number]
-
-export const passwordMinLength = 8
+export * from './constants.ts'
 
 export const signInSchema = z.object({
   email: z.email(),

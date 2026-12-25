@@ -1,4 +1,4 @@
-import { locales } from '@nytka/shared'
+import { locales } from '@nytka/shared/constants'
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '../lib/theme.ts'

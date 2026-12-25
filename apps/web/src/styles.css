@@ -8,6 +8,8 @@
   --canvas: var(--color-slate-50);
   --surface: var(--color-white);
   --line: var(--color-slate-200);
+  /* Borders that identify a control need 3:1 (WCAG 1.4.11); --line is for decoration. */
+  --control: var(--color-slate-500);
   --ink: var(--color-slate-900);
   --muted: var(--color-slate-600);
   --accent: var(--color-indigo-600);
@@ -21,6 +23,7 @@
   --canvas: var(--color-slate-950);
   --surface: var(--color-slate-900);
   --line: var(--color-slate-800);
+  --control: var(--color-slate-500);
   --ink: var(--color-slate-100);
   --muted: var(--color-slate-400);
   --accent: var(--color-indigo-400);
@@ -33,6 +36,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);

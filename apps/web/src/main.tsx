@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { NotFound } from './components/NotFound.tsx'
 import { LoadFailed, Loading } from './components/Status.tsx'
 import './lib/i18n.ts'
 import { queryClient } from './lib/trpc.ts'
@@ -14,6 +15,7 @@ const router = createRouter({
   defaultPendingComponent: Loading,
   defaultPendingMs: 200,
   defaultErrorComponent: LoadFailed,
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {

@@ -29,6 +29,8 @@ pnpm test:e2e
 1. Create a PostgreSQL 18 database on [Neon](https://neon.com) and copy its connection string.
 2. On [Render](https://render.com), create a Blueprint from this repository (it reads `render.yaml`)
    and paste the string as `DATABASE_URL`.
+3. After the first deploy, measure how many proxies sit in front of the app and set `TRUST_PROXY_HOPS`
+   (default 1) to match. Sign-in rate limits rely on seeing the real client address.
 
 ## Documentation
 

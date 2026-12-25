@@ -6,6 +6,7 @@ import { LanguageSwitcher, ThemeToggle } from '../components/Preferences.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Field } from '../components/ui/field.tsx'
 import { authClient } from '../lib/auth.ts'
+import { useDocumentTitle } from '../lib/title.ts'
 import { queryClient } from '../lib/trpc.ts'
 
 export const Route = createFileRoute('/login')({ component: LoginPage })
@@ -14,6 +15,7 @@ type ErrorKey = 'invalidInput' | 'credentials' | 'exists' | 'tooMany' | 'generic
 
 function errorKey(error: { status: number; code?: string }): ErrorKey {
   if (error.status === 429) return 'tooMany'
+  if (error.code === 'INVALID_NAME') return 'invalidInput'
   if (error.code === 'INVALID_EMAIL_OR_PASSWORD') return 'credentials'
   if (error.code?.startsWith('USER_ALREADY_EXISTS')) return 'exists'
   return 'generic'
@@ -25,6 +27,7 @@ function LoginPage() {
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
   const [error, setError] = useState<ErrorKey>()
   const [pending, setPending] = useState(false)
+  useDocumentTitle(t(`auth.${mode}Title`))
 
   async function authenticate(values: Record<string, unknown>) {
     if (mode === 'signUp') {

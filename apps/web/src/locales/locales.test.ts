@@ -1,4 +1,4 @@
-import { locales } from '@nytka/shared'
+import { locales } from '@nytka/shared/constants'
 import { expect, it } from 'vitest'
 import { en } from './en.ts'
 import { uk } from './uk.ts'

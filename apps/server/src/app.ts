@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs'
+import { join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import fastifyCompress from '@fastify/compress'
 import fastifyStatic from '@fastify/static'
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
 import { fromNodeHeaders } from 'better-auth/node'
@@ -9,7 +11,9 @@ import type { Config } from './platform/config.ts'
 import type { Db } from './platform/db.ts'
 import { type AppRouter, appRouter } from './router.ts'
 
-const webRoot = fileURLToPath(new URL('../../web/dist', import.meta.url))
+const defaultWebRoot = fileURLToPath(new URL('../../web/dist', import.meta.url))
+/** Auth payloads are a few short fields. */
+const authBodyLimit = 16 * 1024
 
 /** Request headers plus the address Fastify resolved, overwriting anything the client sent under that name. */
 function withClientIp(request: FastifyRequest) {
@@ -18,10 +22,13 @@ function withClientIp(request: FastifyRequest) {
   return headers
 }
 
-export async function buildApp(db: Db, config: Config) {
+export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoot } = {}) {
   // Behind the host's proxy the client address is in X-Forwarded-For.
   const app = Fastify({ logger: config.production, trustProxy: (_address, hop) => hop < config.trustProxyHops })
   const auth = createAuth(db, config)
+
+  // Has to be registered before the routes it compresses. Compressed request bodies are not accepted.
+  await app.register(fastifyCompress, { globalDecompression: false })
 
   // Liveness only: querying here would keep a sleeping serverless database awake.
   app.get('/health', () => ({ ok: true }))
@@ -29,6 +36,7 @@ export async function buildApp(db: Db, config: Config) {
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
+    bodyLimit: authBodyLimit,
     async handler(request, reply) {
       const response = await auth.handler(
         new Request(new URL(request.url, config.appUrl), {
@@ -52,8 +60,14 @@ export async function buildApp(db: Db, config: Config) {
     prefix: '/trpc',
     trpcOptions: {
       router: appRouter,
-      async createContext({ req }) {
-        const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
+      async createContext({ req, res }) {
+        const { headers, response: session } = await auth.api.getSession({
+          headers: fromNodeHeaders(req.headers),
+          returnHeaders: true,
+        })
+        // Reading a session also extends it, and the browser must get the renewed cookie.
+        const cookies = headers.getSetCookie()
+        if (cookies.length > 0) res.header('set-cookie', cookies)
         const user = session?.user ?? null
         return { db, user, membership: user ? await ensureMembership(db, user) : null }
       },
@@ -65,9 +79,18 @@ export async function buildApp(db: Db, config: Config) {
 
   // In production one process serves the built SPA too.
   if (existsSync(webRoot)) {
-    await app.register(fastifyStatic, { root: webRoot, wildcard: false })
+    const assets = join(webRoot, 'assets') + sep
+    await app.register(fastifyStatic, {
+      root: webRoot,
+      wildcard: false,
+      // Vite puts a content hash in every file name under assets/; everything else must be revalidated.
+      setHeaders(reply, path) {
+        reply.header('cache-control', path.startsWith(assets) ? 'public, max-age=31536000, immutable' : 'no-cache')
+      },
+    })
     app.setNotFoundHandler((request, reply) => {
-      const isPage = request.method === 'GET' && !/^\/(api|trpc)\//.test(request.url)
+      // A missing file must not turn into index.html, or the browser runs HTML as a script.
+      const isPage = request.method === 'GET' && !/^\/(api|trpc|assets)\//.test(request.url)
       return isPage ? reply.sendFile('index.html') : reply.status(404).send({ error: 'Not found' })
     })
   }

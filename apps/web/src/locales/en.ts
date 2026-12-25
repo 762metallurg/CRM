@@ -28,6 +28,7 @@ export const en = {
     toSignUp: 'No account yet? Create one',
     toSignIn: 'Already have an account? Sign in',
     signOut: 'Sign out',
+    signOutFailed: 'Could not sign out, you are still signed in. Check your connection and try again.',
     errors: {
       invalidInput: 'Check your name, email and password.',
       credentials: 'Wrong email or password.',
@@ -51,6 +52,11 @@ export const en = {
     theme: 'Theme',
     themeLight: 'Light',
     themeDark: 'Dark',
+  },
+  notFound: {
+    title: 'Page not found',
+    body: 'The address may be mistyped, or the page has moved.',
+    home: 'Go to the home page',
   },
   app: {
     loading: 'Loading…',

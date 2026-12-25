@@ -12,7 +12,7 @@ export function Field({ label, hint, ...props }: Props) {
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="min-h-10 rounded-lg border border-line bg-surface px-3 text-sm"
+        className="min-h-10 rounded-lg border border-control bg-surface px-3 text-sm"
         {...props}
       />
       {hint && (

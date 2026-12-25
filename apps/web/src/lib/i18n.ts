@@ -1,4 +1,4 @@
-import { type Locale, locales } from '@nytka/shared'
+import { type Locale, locales } from '@nytka/shared/constants'
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { en } from '../locales/en.ts'

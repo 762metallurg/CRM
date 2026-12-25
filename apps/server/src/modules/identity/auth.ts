@@ -1,12 +1,22 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
-import { passwordMinLength } from '@nytka/shared'
+import { passwordMinLength, signUpSchema } from '@nytka/shared'
 import { betterAuth } from 'better-auth'
+import { APIError } from 'better-auth/api'
 import type { Config } from '../../platform/config.ts'
 import type { Db } from '../../platform/db.ts'
 import * as schema from './schema.ts'
 
 /** Set by the HTTP layer, used to rate limit per client. */
 export const clientIpHeader = 'x-client-ip'
+
+/** The auth routes take any string as a name, so apply the shared rule before it is stored. */
+function validName(name: unknown) {
+  const parsed = signUpSchema.shape.name.safeParse(name)
+  if (!parsed.success) {
+    throw new APIError('BAD_REQUEST', { code: 'INVALID_NAME', message: 'Name must be 1 to 100 characters' })
+  }
+  return parsed.data
+}
 
 export function createAuth(db: Db, config: Config) {
   return betterAuth({
@@ -17,6 +27,14 @@ export function createAuth(db: Db, config: Config) {
     emailAndPassword: { enabled: true, minPasswordLength: passwordMinLength },
     advanced: { database: { generateId: false }, ipAddress: { ipAddressHeaders: [clientIpHeader] } },
     telemetry: { enabled: false },
+    databaseHooks: {
+      user: {
+        create: { before: async (user) => ({ data: { name: validName(user.name) } }) },
+        update: {
+          before: async (user) => (user.name === undefined ? undefined : { data: { name: validName(user.name) } }),
+        },
+      },
+    },
   })
 }
 

@@ -36,6 +36,7 @@ export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
     toSignUp: 'Ще немає облікового запису? Створити',
     toSignIn: 'Вже є обліковий запис? Увійти',
     signOut: 'Вийти',
+    signOutFailed: 'Не вдалося вийти, ви досі в системі. Перевірте зʼєднання й спробуйте ще раз.',
     errors: {
       invalidInput: 'Перевірте імʼя, пошту та пароль.',
       credentials: 'Неправильна пошта або пароль.',
@@ -59,6 +60,11 @@ export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
     theme: 'Тема',
     themeLight: 'Світла',
     themeDark: 'Темна',
+  },
+  notFound: {
+    title: 'Сторінку не знайдено',
+    body: 'Можливо, в адресі помилка або сторінку перемістили.',
+    home: 'На головну',
   },
   app: {
     loading: 'Завантаження…',

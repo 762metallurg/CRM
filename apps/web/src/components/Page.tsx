@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDocumentTitle } from '../lib/title.ts'
 
 export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>
@@ -20,6 +21,7 @@ export function ComingSoon({
   section: 'inbox' | 'deals' | 'contacts' | 'companies' | 'tasks' | 'reports' | 'automations'
 }) {
   const { t } = useTranslation()
+  useDocumentTitle(t(`nav.${section}`))
   return (
     <>
       <PageTitle>{t(`nav.${section}`)}</PageTitle>

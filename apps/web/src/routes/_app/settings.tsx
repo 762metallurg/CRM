@@ -2,11 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { PageTitle } from '../../components/Page.tsx'
 import { LanguageSwitcher, ThemeToggle } from '../../components/Preferences.tsx'
+import { useDocumentTitle } from '../../lib/title.ts'
 
 export const Route = createFileRoute('/_app/settings')({ component: SettingsPage })
 
 function SettingsPage() {
   const { t } = useTranslation()
+  useDocumentTitle(t('nav.settings'))
   return (
     <>
       <PageTitle>{t('nav.settings')}</PageTitle>
