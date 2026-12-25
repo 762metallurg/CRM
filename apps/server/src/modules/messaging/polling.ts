@@ -35,7 +35,12 @@ export function startPolling(db: Db, messaging: Messaging) {
       } catch (error) {
         if (signal.aborted) return
         if (error instanceof ProviderError && error.code === 'INVALID_TOKEN') {
-          await db.update(integrationAccount).set({ error: error.code }).where(eq(integrationAccount.id, account.id))
+          await db
+            .update(integrationAccount)
+            .set({ error: error.code })
+            .where(eq(integrationAccount.id, account.id))
+            // Nothing waits for this loop, so a failure here must not escape it.
+            .catch((failure) => console.error('Polling failed:', failure))
           return
         }
         if (!(error instanceof ProviderError)) console.error('Polling failed:', error)

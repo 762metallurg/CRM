@@ -25,7 +25,8 @@ const telegram = createServer((request, response) => {
     const body = JSON.parse(text || '{}') as Record<string, unknown>
     calls.push({ token, method, body })
     const bad = token.startsWith('99999:')
-    const blocked = body.chat_id === 403
+    // A token ending in "b" cannot set a webhook.
+    const blocked = body.chat_id === 403 || (method === 'setWebhook' && token.endsWith('b'))
     response.statusCode = bad ? 401 : blocked ? 403 : 200
     const results: Record<string, unknown> = {
       getMe: { id: Number(token.split(':')[0]), username: `bot${token.split(':')[0]}` },
@@ -112,6 +113,14 @@ describe('connecting a bot', () => {
     expect(await other.api.integrations.list()).toEqual([])
   })
 
+  it('leaves a working account alone when connecting it again fails', async () => {
+    const { api, token, post } = await connected()
+    const replacement = `${token.split(':')[0]}:${'b'.repeat(35)}`
+    await expect(api.integrations.connectTelegram({ token: replacement })).rejects.toThrow('BLOCKED')
+    expect(await api.integrations.list()).toHaveLength(1)
+    expect((await post(update('Досі тут'))).statusCode).toBe(200)
+  })
+
   it('keeps the chats after disconnecting and brings them back on reconnecting', async () => {
     const { api, accountId, token, post } = await connected()
     await post(update('Привіт'))
@@ -138,6 +147,8 @@ describe('incoming messages', () => {
     group.message.chat.type = 'group'
     expect((await post(group)).statusCode).toBe(200)
     expect((await post({ nonsense: true })).statusCode).toBe(200)
+    const { text: _, ...notice } = update('').message
+    expect((await post({ update_id: 900, message: { ...notice, pinned_message: {} } })).statusCode).toBe(200)
 
     const [chat, ...rest] = (await api.conversations.list({})).items
     expect(rest).toEqual([])

@@ -25,6 +25,10 @@ const messageSchema = z.object({
   video: z.unknown().optional(),
   video_note: z.unknown().optional(),
   sticker: z.object({ emoji: z.string().optional() }).optional(),
+  location: z.unknown().optional(),
+  contact: z.unknown().optional(),
+  poll: z.unknown().optional(),
+  dice: z.unknown().optional(),
 })
 const updateSchema = z.object({ update_id: z.number(), message: z.unknown().optional() })
 
@@ -36,6 +40,10 @@ function kindOf(m: z.infer<typeof messageSchema>): MessageKind {
   if (m.video || m.video_note) return 'video'
   return m.document ? 'document' : 'other'
 }
+
+/** Without any content it is a notice from Telegram itself, such as a pinned message. */
+const hasContent = (m: z.infer<typeof messageSchema>) =>
+  kindOf(m) !== 'other' || !!(m.location || m.contact || m.poll || m.dice)
 
 /** PostgreSQL cannot store a NUL character. */
 const clean = (text: string) => text.replaceAll('\0', '')
@@ -50,7 +58,7 @@ export function parseUpdate(payload: unknown): { updateId: number | null; messag
   const updateId = update.data.update_id
   const parsed = messageSchema.safeParse(update.data.message)
   const m = parsed.data
-  if (!m?.from || m.from.is_bot || m.chat.type !== 'private') return { updateId, messages: [] }
+  if (!m?.from || m.from.is_bot || m.chat.type !== 'private' || !hasContent(m)) return { updateId, messages: [] }
   return {
     updateId,
     messages: [

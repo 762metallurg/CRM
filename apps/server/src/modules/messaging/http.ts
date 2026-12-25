@@ -72,5 +72,7 @@ export function messagingRoutes(
     }
     streams.add(end)
     stream.on('close', end)
+    // The browser may have left while the session was being checked, before anything listened.
+    if (stream.destroyed || request.raw.socket.destroyed) end()
   })
 }

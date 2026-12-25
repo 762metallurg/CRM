@@ -69,23 +69,31 @@ export async function connectTelegram(ctx: ServiceContext, messaging: Messaging,
     }
   }
   const bot = await asProvider(() => messaging.telegram.identify(token))
+  const accounts = await ctx.db
+    .select({
+      id: integrationAccount.id,
+      workspaceId: integrationAccount.workspaceId,
+      disconnectedAt: integrationAccount.disconnectedAt,
+    })
+    .from(integrationAccount)
+    .where(and(eq(integrationAccount.provider, 'telegram'), eq(integrationAccount.externalId, bot.externalId)))
+  // Before anything is changed at Telegram, or the other workspace would stop receiving.
+  if (accounts.some((a) => a.workspaceId !== ctx.workspaceId && !a.disconnectedAt)) throw refused('BOT_IN_USE')
+  const id = accounts.find((a) => a.workspaceId === ctx.workspaceId)?.id ?? randomUUID()
   const webhookSecret = randomBytes(32).toString('base64url')
-  const { id } = await saveAccount(
+  // Telegram first: if it fails, an account that was working is left as it was. A delivery arriving before the
+  // row is saved is refused and sent again.
+  await asProvider(() =>
+    messaging.webhookBase
+      ? messaging.telegram.setWebhook(token, `${messaging.webhookBase}/webhooks/telegram/${id}`, webhookSecret)
+      : // A bot with a webhook refuses to be polled.
+        messaging.telegram.deleteWebhook(token),
+  )
+  await saveAccount(
     ctx.db,
-    { id: randomUUID(), workspaceId: ctx.workspaceId, provider: 'telegram', ...bot, webhookSecret },
+    { id, workspaceId: ctx.workspaceId, provider: 'telegram', ...bot, webhookSecret },
     (accountId) => messaging.box.seal(token, accountId),
   )
-  try {
-    await asProvider(() =>
-      messaging.webhookBase
-        ? messaging.telegram.setWebhook(token, `${messaging.webhookBase}/webhooks/telegram/${id}`, webhookSecret)
-        : // A bot with a webhook refuses to be polled.
-          messaging.telegram.deleteWebhook(token),
-    )
-  } catch (error) {
-    await forget(ctx, id)
-    throw error
-  }
   messaging.accountsChanged()
   return { id }
 }
@@ -105,12 +113,6 @@ export async function enableSimulator(ctx: ServiceContext) {
   )
 }
 
-const forget = (ctx: ServiceContext, id: string) =>
-  ctx.db
-    .update(integrationAccount)
-    .set({ disconnectedAt: sql`now()`, sealedToken: null, error: null })
-    .where(and(eq(integrationAccount.workspaceId, ctx.workspaceId), eq(integrationAccount.id, id), live))
-
 /** Chats stay; the token is deleted. */
 export async function disconnect(ctx: ServiceContext, messaging: Messaging, id: string) {
   const [account] = await ctx.db
@@ -122,6 +124,9 @@ export async function disconnect(ctx: ServiceContext, messaging: Messaging, id: 
     // Tidy but not needed: without the secret its deliveries are refused.
     await messaging.telegram.deleteWebhook(messaging.box.open(account.sealedToken, account.id)).catch(() => {})
   }
-  await forget(ctx, id)
+  await ctx.db
+    .update(integrationAccount)
+    .set({ disconnectedAt: sql`now()`, sealedToken: null, error: null })
+    .where(and(eq(integrationAccount.workspaceId, ctx.workspaceId), eq(integrationAccount.id, id), live))
   messaging.accountsChanged()
 }
