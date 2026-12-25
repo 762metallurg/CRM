@@ -17,6 +17,10 @@ export interface EmailMessage {
   from: EmailAddress
   to: EmailAddress[]
   cc: EmailAddress[]
+  /** Only ever known for mail the account itself sent. */
+  bcc: EmailAddress[]
+  /** The account's owner sent it. */
+  sent: boolean
   subject: string
   /** Plain text. HTML mail is converted; markup never leaves the adapter. */
   text: string
@@ -24,7 +28,10 @@ export interface EmailMessage {
 }
 
 export interface OutgoingEmail {
+  from: string
   to: string[]
+  /** The `Message-ID` to send it with, by which it is recognised in the mailbox afterwards. */
+  messageId: string
   subject: string
   text: string
   /** For a reply. */

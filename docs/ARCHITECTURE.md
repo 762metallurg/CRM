@@ -143,6 +143,12 @@ Expose the reply window in the UI before the user types, not as a send error.
 - **Sync:** a scheduled job queues one `google.sync` job per account every two minutes, and "sync now" queues
   the same. The queue's `exclusive` policy allows one per account, waiting or running. `syncMail` and
   `syncCalendar` get their cursor and return the next, so a failed run is repeated from the same place.
+- **Mail:** each contact address gets its own first copy of 30 days (`mail_synced_address`), then is asked for
+  since the last run. Gmail's search is loose, so every message's addresses are compared exactly before it is
+  saved. A run fetches at most 80 messages, to stay under Gmail's quota, and the next one goes on. Ids of synced
+  messages and their timeline entries are made for the time the mail was sent, as ids give the order.
+- **Sent mail** carries a `Message-ID` saved before the send, by which its copy in the mailbox is recognised; an
+  advisory lock per account makes the sync and the send job take turns.
 - Google's answers are checked with Zod (`integrations/google/http.ts`). Request logs drop the query of
   `/oauth/` addresses, which holds the authorization code.
 - Tests use `test/fake-google.ts`, which `GOOGLE_API_URL` points the app at.
