@@ -78,8 +78,7 @@ export function TodayPage() {
   const overdue = open.filter((task) => isOverdue(task))
   const todays = open.filter((task) => !isOverdue(task))
   const deals = unplanned.data?.items ?? []
-  // A chat of a disconnected account cannot be answered, so it would wait here for good.
-  const unanswered = messages.data?.items.filter((chat) => chat.connected) ?? []
+  const unanswered = messages.data?.items ?? []
   const inbox = !!accounts.data?.length
   const loading = queries.some((query) => query.isPending)
   const failed = queries.some((query) => query.isError && !query.data)

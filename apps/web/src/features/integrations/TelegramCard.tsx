@@ -27,7 +27,12 @@ export function TelegramCard({ accounts, owner }: { accounts: Account[]; owner: 
       {accounts.length === 0 && <p className="mt-3 text-sm font-medium">{t('integrations.notConnected')}</p>}
       <ul className="empty:hidden">
         {accounts.map((account) => (
-          <AccountRow key={account.id} account={account} onDisconnect={owner ? () => setLeaving(account) : undefined} />
+          <AccountRow
+            key={account.id}
+            account={account}
+            owner={owner}
+            onDisconnect={owner ? () => setLeaving(account) : undefined}
+          />
         ))}
       </ul>
 
@@ -38,7 +43,7 @@ export function TelegramCard({ accounts, owner }: { accounts: Account[]; owner: 
   )
 }
 
-function AccountRow({ account, onDisconnect }: { account: Account; onDisconnect?: () => void }) {
+function AccountRow({ account, owner, onDisconnect }: { account: Account; owner: boolean; onDisconnect?: () => void }) {
   const { t, i18n } = useTranslation()
   return (
     <li className="mt-3 border-t border-line pt-3">
@@ -66,10 +71,13 @@ function AccountRow({ account, onDisconnect }: { account: Account; onDisconnect?
       {account.error ? (
         <p role="alert" className="mt-2 flex gap-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">
           <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" />
+          {/* Only the owner has the form that mends it. */}
           {t(
-            account.error === 'INVALID_TOKEN'
-              ? 'integrations.telegram.accountError'
-              : 'integrations.telegram.accountFailed',
+            !owner
+              ? 'integrations.telegram.accountAskOwner'
+              : account.error === 'INVALID_TOKEN'
+                ? 'integrations.telegram.accountError'
+                : 'integrations.telegram.accountFailed',
           )}
         </p>
       ) : (

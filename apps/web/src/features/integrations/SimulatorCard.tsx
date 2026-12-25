@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { FlaskConical, Send } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
@@ -15,10 +15,17 @@ const pick = <T,>(from: readonly T[]) => from[Math.floor(Math.random() * from.le
 export function SimulatorCard({ account, owner }: { account?: Account; owner: boolean }) {
   const { t } = useTranslation()
   const id = useId()
-  const toggle = { networkMode: 'always', onSuccess: invalidateMessaging, onError: failedToSwitch } as const
+  // Held here so the switch moves with the click: the mutation reports that it is pending only a moment later.
+  const [wanted, setWanted] = useState<boolean>()
+  const toggle = {
+    networkMode: 'always',
+    onSuccess: invalidateMessaging,
+    onError: failedToSwitch,
+    onSettled: () => setWanted(undefined),
+  } as const
   const enable = useMutation(trpc.integrations.enableSimulator.mutationOptions(toggle))
   const disable = useMutation(trpc.integrations.disconnect.mutationOptions(toggle))
-  const switching = enable.isPending || disable.isPending
+  const on = wanted ?? !!account
 
   function failedToSwitch() {
     toast.error(t('integrations.simulator.switchFailed'))
@@ -49,12 +56,13 @@ export function SimulatorCard({ account, owner }: { account?: Account; owner: bo
           type="checkbox"
           role="switch"
           aria-describedby={`${id}-hint`}
-          checked={switching ? enable.isPending : !!account}
-          aria-checked={switching ? enable.isPending : !!account}
+          checked={on}
+          aria-checked={on}
           disabled={!owner}
           // Not disabled while switching, which would drop the focus.
           onChange={() => {
-            if (switching) return
+            if (wanted !== undefined) return
+            setWanted(!account)
             if (account) disable.mutate({ id: account.id })
             else enable.mutate()
           }}

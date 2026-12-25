@@ -37,6 +37,7 @@ export const en = {
     accountError:
       'Telegram no longer accepts this bot’s token, so new messages do not arrive. Get the token from @BotFather again and paste it below.',
     accountFailed: 'This bot has a problem. Disconnect it and connect it again.',
+    accountAskOwner: 'This bot has stopped working. Ask the workspace owner to connect it again.',
     disconnect: 'Disconnect',
     disconnectName: 'Disconnect {{name}}',
     disconnectTitle: 'Disconnect {{name}}?',
@@ -112,6 +113,7 @@ export const uk: typeof en = {
     accountError:
       'Telegram більше не приймає токен цього бота, тому нові повідомлення не надходять. Візьміть токен у @BotFather ще раз і вставте нижче.',
     accountFailed: 'Із цим ботом щось не так. Відключіть його та підключіть знову.',
+    accountAskOwner: 'Цей бот перестав працювати. Попросіть власника простору підключити його знову.',
     disconnect: 'Відключити',
     disconnectName: 'Відключити {{name}}',
     disconnectTitle: 'Відключити {{name}}?',
