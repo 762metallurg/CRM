@@ -12,6 +12,7 @@ export const signUpSchema = signInSchema.extend({
   name: z.string().trim().min(1).max(100),
 })
 
+export * from './calendar.ts'
 export * from './deals.ts'
 export * from './google.ts'
 export * from './messaging.ts'

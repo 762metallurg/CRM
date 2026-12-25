@@ -10,6 +10,7 @@ import { useOpenRecord } from '../../lib/record.ts'
 import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { RecordDeals } from '../deals/RecordDeals.tsx'
+import { UpcomingMeetings } from '../meetings/UpcomingMeetings.tsx'
 import { RecordTasks } from '../tasks/RecordTasks.tsx'
 import { Channels } from './Channels.tsx'
 import { Composer } from './Composer.tsx'
@@ -90,6 +91,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
       activity={
         <>
           <RecordTasks record={record} />
+          <UpcomingMeetings contactId={id} />
           <RecordDeals record={record} />
           <Composer record={record} />
           <Timeline record={record} />

@@ -7,6 +7,7 @@ export {
   googleAccountOf,
   googleAccountTaken,
   liveGoogleAccounts,
+  lockGoogleAccount,
   markGoogleExpired,
   saveGoogleAccount,
 } from './google-accounts.ts'

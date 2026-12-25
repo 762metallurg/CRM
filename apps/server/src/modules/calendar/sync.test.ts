@@ -1,0 +1,252 @@
+import { randomUUID } from 'node:crypto'
+import { googleScopes } from '@nytka/shared'
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { loadConfig } from '../../platform/config.ts'
+import { createDb } from '../../platform/db.ts'
+import { testDatabaseUrl } from '../../test/database.ts'
+import { expireSyncTokens, type FakeEvent } from '../../test/fake-calendar.ts'
+import { createFakeGoogle, fakeClient } from '../../test/fake-google.ts'
+import { testWorkspace } from '../../test/workspace.ts'
+import { connectGoogle } from '../google/account.ts'
+import { createGoogle } from '../google/runtime.ts'
+import { googleAccount } from '../google/schema.ts'
+import { syncAccount } from '../google/sync.ts'
+import { createMessaging } from '../messaging/index.ts'
+import { calendarEvent } from './schema.ts'
+
+const db = createDb(testDatabaseUrl())
+const fake = createFakeGoogle()
+let fakeUrl: string
+beforeAll(async () => {
+  fakeUrl = await fake.listen()
+})
+afterAll(async () => {
+  fake.close()
+  await db.$client.end()
+})
+
+const hour = 3_600_000
+const at = (days: number, hours = 12) =>
+  new Date(new Date().setUTCHours(hours, 0, 0, 0) + days * 24 * hour).toISOString()
+const dayAt = (days: number) => at(days).slice(0, 10)
+
+const meeting = (id: string, days: number, extra: Record<string, unknown> = {}): FakeEvent => ({
+  id,
+  status: 'confirmed',
+  summary: id,
+  htmlLink: `https://calendar.google.com/event?eid=${id}`,
+  start: { dateTime: at(days) },
+  end: { dateTime: at(days, 13) },
+  ...extra,
+})
+const withPeople = (...emails: string[]) => ({
+  attendees: emails.map((email) => ({ email, responseStatus: 'accepted' })),
+})
+
+/** A workspace with a connected calendar, synced as the job would do it. */
+async function setUp(events: FakeEvent[] = []) {
+  const email = `${randomUUID()}@gmail.example`
+  const config = loadConfig({
+    GOOGLE_CLIENT_ID: fakeClient.id,
+    GOOGLE_CLIENT_SECRET: fakeClient.secret,
+    GOOGLE_ALLOWED_EMAILS: email,
+    GOOGLE_API_URL: fakeUrl,
+  })
+  const messaging = createMessaging(config)
+  const google = createGoogle(db, config, messaging)
+  const workspace = await testWorkspace(db, 'Олексій', messaging, config)
+  const box = fake.account(email)
+  box.events.push(...events)
+  const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId }
+
+  async function connect() {
+    const verifier = randomUUID()
+    const redirectUri = 'http://crm.example/oauth/google/callback'
+    const challenge = (await import('../../integrations/google/oauth.ts')).challengeOf(verifier)
+    const consentUrl = `http://fake/?redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}`
+    const back = new URL(fake.approve(consentUrl, { email, scopes: [googleScopes.calendar] }))
+    const code = back.searchParams.get('code') as string
+    const result = await connectGoogle(ctx, { google, messaging }, { code, verifier, redirectUri })
+    expect(result).toBe('connected')
+  }
+  await connect()
+  const account = (await workspace.api.google.status()).account as { id: string }
+
+  async function sync() {
+    await syncAccount(db, { google, messaging }, account.id)
+    const [state] = await db.select().from(googleAccount).where(eq(googleAccount.accountId, account.id))
+    expect(state?.calendarError).toBeNull()
+  }
+  const list = () => workspace.api.calendar.list({ from: dayAt(-30), to: dayAt(30) })
+  const titles = async () => (await list()).map((row) => row.title)
+  const contact = (name: string, address: string) =>
+    workspace.api.contacts.create({ name, channels: [{ kind: 'email', value: address }] })
+  const timeline = async (contactId: string) =>
+    (await workspace.api.timeline.list({ record: { contactId } })).items.filter((item) => item.type === 'meeting')
+
+  return { ...workspace, box, email, google, messaging, account, connect, sync, list, titles, contact, timeline }
+}
+
+describe('copying meetings', () => {
+  it('keeps every meeting of the window, with or without a contact, and pages through them', async () => {
+    const t = await setUp([
+      meeting('alone', 1),
+      meeting('long ago', -60),
+      meeting('far ahead', 400),
+      meeting('focus', 2, { eventType: 'focusTime' }),
+      meeting('refused', 2, { attendees: [{ email: 'me@gmail.example', self: true, responseStatus: 'declined' }] }),
+      meeting('offsite', 3, {
+        start: { date: dayAt(3) },
+        end: { date: dayAt(5) },
+        hangoutLink: 'javascript:alert(1)',
+        conferenceData: { entryPoints: [{ entryPointType: 'video', uri: 'https://meet.google.com/abc' }] },
+      }),
+      meeting('weekly_1', 4),
+      meeting('weekly_2', 11),
+    ])
+    t.box.calendarPageSize = 2
+    await t.sync()
+    expect(await t.titles()).toEqual(['alone', 'offsite', 'weekly_1', 'weekly_2'])
+    const offsite = (await t.list())[1]
+    expect(offsite).toMatchObject({
+      allDay: true,
+      meetingUrl: 'https://meet.google.com/abc',
+      startsAt: new Date(`${dayAt(3)}T00:00:00Z`),
+      endsAt: new Date(`${dayAt(5)}T00:00:00Z`),
+      test: false,
+      contacts: [],
+    })
+  })
+
+  it('applies later changes: a new time, a cancellation and a removal', async () => {
+    const t = await setUp([meeting('moves', 1), meeting('cancelled', 2), meeting('deleted', 3)])
+    await t.sync()
+    t.box.events.splice(
+      0,
+      3,
+      meeting('moves', 5, { summary: 'moved' }),
+      meeting('cancelled', 2, { status: 'cancelled' }),
+    )
+    await t.sync()
+    expect(await t.titles()).toEqual(['moved'])
+  })
+
+  it('starts over when the sync token is refused, dropping what is gone', async () => {
+    const t = await setUp([meeting('stays', 1), meeting('goes', 2), meeting('yesterday', -2)])
+    await t.sync()
+    // Removed while the token was lost: no list of changes will ever mention it.
+    t.box.events.splice(1, 1)
+    expireSyncTokens(t.box)
+    await t.sync()
+    expect(await t.titles()).toEqual(['yesterday', 'stays'])
+  })
+
+  it('copies everything again after a day, so that the window moves on', async () => {
+    const t = await setUp([meeting('soon', 1)])
+    await t.sync()
+    const where = eq(googleAccount.accountId, t.account.id)
+    const [state] = await db.select().from(googleAccount).where(where)
+    const cursor = JSON.parse(state?.calendarCursor ?? '') as { token: string; fullAt: number }
+    const calendarCursor = JSON.stringify({ ...cursor, fullAt: cursor.fullAt - 25 * hour })
+    await db.update(googleAccount).set({ calendarCursor }).where(where)
+    await db.delete(calendarEvent).where(eq(calendarEvent.accountId, t.account.id))
+    await t.sync()
+    expect(await t.titles()).toEqual(['soon'])
+  })
+
+  it('copies afresh after reconnecting, and saves nothing for an account disconnected meanwhile', async () => {
+    const t = await setUp([meeting('past', -3), meeting('next', 2)])
+    await t.sync()
+    await t.api.google.disconnect()
+    expect(await t.titles()).toEqual(['past'])
+    await t.connect()
+    await t.sync()
+    expect(await t.titles()).toEqual(['past', 'next'])
+
+    // Disconnected between the answer from Google and the save.
+    const setup = t.google.setup as NonNullable<typeof t.google.setup>
+    const list = setup.calendar.list
+    t.box.events.push(meeting('late', 4))
+    setup.calendar.list = async (...args) => {
+      const answer = await list(...args)
+      await t.api.google.disconnect()
+      return answer
+    }
+    await syncAccount(db, t, t.account.id)
+    expect(await t.titles()).toEqual(['past'])
+  })
+})
+
+describe('matching contacts', () => {
+  it('links attendees and the organizer by address, once on each timeline', async () => {
+    const t = await setUp([
+      meeting('demo', 1, {
+        ...withPeople('Olha@Client.example'),
+        organizer: { email: 'petro@client.example' },
+      }),
+    ])
+    const olha = await t.contact('Ольга', 'olha@client.example')
+    const petro = await t.contact('Петро', 'petro@client.example')
+    // The calendar's own address, saved as a contact, is not who the meeting is with.
+    const self = await t.contact('Я', t.email)
+    await t.sync()
+    await t.sync()
+
+    expect((await t.list())[0]?.contacts.map((c) => c.id).sort()).toEqual([olha.id, petro.id].sort())
+    expect(await t.timeline(olha.id)).toMatchObject([{ meetingTitle: 'demo', meetingTest: false }])
+    expect(await t.timeline(self.id)).toHaveLength(0)
+    expect(await t.api.calendar.upcoming({ contactId: petro.id })).toMatchObject([{ title: 'demo' }])
+  })
+
+  it('finds a contact or an address added later, and lets go of one that was removed', async () => {
+    const t = await setUp([meeting('demo', 1, withPeople('new@client.example', 'second@client.example'))])
+    await t.sync()
+    const added = await t.contact('Новий', 'new@client.example')
+    const other = await t.api.contacts.create({ name: 'Інший', channels: [] })
+    await t.api.contacts.addChannel({ contactId: other.id, kind: 'email', value: 'second@client.example' })
+    await t.sync()
+    expect(await t.timeline(added.id)).toHaveLength(1)
+    expect(await t.timeline(other.id)).toHaveLength(1)
+
+    const { channels } = await t.api.contacts.get({ id: other.id })
+    await t.api.contacts.removeChannel({ contactId: other.id, channelId: channels[0]?.id as string })
+    await t.sync()
+    expect(await t.timeline(other.id)).toHaveLength(0)
+    expect((await t.list())[0]?.contacts.map((c) => c.id)).toEqual([added.id])
+  })
+
+  it('takes a cancelled meeting off the timeline', async () => {
+    const t = await setUp([meeting('demo', 1, withPeople('a@client.example'))])
+    const person = await t.contact('A', 'a@client.example')
+    await t.sync()
+    t.box.events.length = 0
+    await t.sync()
+    expect(await t.timeline(person.id)).toHaveLength(0)
+  })
+
+  it('is not seen from another workspace', async () => {
+    const t = await setUp([meeting('private', 1, withPeople('a@client.example'))])
+    const person = await t.contact('A', 'a@client.example')
+    await t.sync()
+    const other = await testWorkspace(db)
+    expect(await other.api.calendar.list({ from: dayAt(-30), to: dayAt(30) })).toEqual([])
+    expect(await other.api.calendar.upcoming({ contactId: person.id })).toEqual([])
+  })
+})
+
+describe('the simulator', () => {
+  it('makes marked test meetings with the workspace contacts, and takes them away', async () => {
+    const { api } = await testWorkspace(db)
+    const { id } = await api.contacts.create({ name: 'A', channels: [{ kind: 'email', value: 'a@sim.example' }] })
+    const account = await api.integrations.enableSimulator()
+    await api.integrations.enableSimulator()
+    const range = { from: dayAt(-10), to: dayAt(20) }
+    const meetings = await api.calendar.list(range)
+    expect(meetings).toHaveLength(6)
+    expect(meetings.every((m) => m.test && m.title === '')).toBe(true)
+    expect(await api.calendar.upcoming({ contactId: id })).not.toHaveLength(0)
+    await api.integrations.disconnect({ id: account.id })
+    expect(await api.calendar.list(range)).toEqual([])
+  })
+})

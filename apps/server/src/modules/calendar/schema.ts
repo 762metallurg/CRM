@@ -11,6 +11,9 @@ const workspaceId = () =>
     .notNull()
     .references(() => workspace.id, { onDelete: 'cascade' })
 
+/** Starts the id of a made-up meeting from the simulator; a calendar's own ids have no colon. */
+export const testPrefix = 'test:'
+
 /** A meeting copied from a connected calendar. A cancelled one is deleted. */
 export const calendarEvent = pgTable(
   'calendar_event',

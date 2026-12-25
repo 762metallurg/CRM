@@ -2,19 +2,30 @@ import { useDroppable } from '@dnd-kit/core'
 import type { Locale } from '@nytka/shared/constants'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../lib/cn.ts'
+import type { DayMeeting } from '../../meetings/data.ts'
 import type { Task } from '../data.ts'
 import { formatDay } from '../format.ts'
 import { useCalendar } from './context.ts'
 import { DayButton } from './DayButton.tsx'
+import { type Days, dayEntries } from './entries.ts'
 import { Item } from './Item.tsx'
+import { MeetingItem } from './MeetingItem.tsx'
 
 const perDay = 3
 
-function Day({ day, tasks, outside }: { day: string; tasks: Task[]; outside: boolean }) {
+interface DayProps {
+  day: string
+  tasks: Task[]
+  meetings: DayMeeting[]
+  outside: boolean
+}
+
+function Day({ day, tasks, meetings, outside }: DayProps) {
   const { t } = useTranslation()
   const { openDay } = useCalendar()
   const drop = useDroppable({ id: `day:${day}`, data: { day } })
-  const rest = tasks.length - perDay
+  const entries = dayEntries(tasks, meetings)
+  const rest = entries.length - perDay
   return (
     <li
       ref={drop.setNodeRef}
@@ -26,11 +37,17 @@ function Day({ day, tasks, outside }: { day: string; tasks: Task[]; outside: boo
       )}
     >
       <div>
-        <DayButton day={day} count={tasks.length} />
+        <DayButton day={day} count={tasks.length} meetings={meetings.length} />
       </div>
-      {tasks.slice(0, perDay).map((task) => (
-        <Item key={task.id} task={task} compact />
-      ))}
+      {entries
+        .slice(0, perDay)
+        .map((entry) =>
+          entry.task ? (
+            <Item key={entry.key} task={entry.task} compact />
+          ) : (
+            <MeetingItem key={entry.key} meeting={entry.meeting} time={entry.time} compact />
+          ),
+        )}
       {rest > 0 && (
         <button
           type="button"
@@ -45,7 +62,14 @@ function Day({ day, tasks, outside }: { day: string; tasks: Task[]; outside: boo
   )
 }
 
-export function MonthGrid({ days, month, byDay }: { days: string[]; month: string; byDay: Map<string, Task[]> }) {
+interface Props {
+  days: string[]
+  month: string
+  byDay: Days<Task>
+  meetings: Days<DayMeeting>
+}
+
+export function MonthGrid({ days, month, byDay, meetings }: Props) {
   const { i18n } = useTranslation()
   const locale = i18n.language as Locale
   return (
@@ -60,7 +84,13 @@ export function MonthGrid({ days, month, byDay }: { days: string[]; month: strin
       </div>
       <ol className="grid grid-cols-7">
         {days.map((day) => (
-          <Day key={day} day={day} tasks={byDay.get(day) ?? []} outside={!day.startsWith(month)} />
+          <Day
+            key={day}
+            day={day}
+            tasks={byDay.get(day) ?? []}
+            meetings={meetings.get(day) ?? []}
+            outside={!day.startsWith(month)}
+          />
         ))}
       </ol>
     </div>

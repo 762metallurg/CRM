@@ -32,6 +32,19 @@ export async function googleAccountById(db: Db, id: string) {
   return row
 }
 
+/**
+ * Keeps the account from being disconnected or connected again until the transaction ends, so that what a sync
+ * fetched is not saved for an account that is gone. False when that has happened already.
+ */
+export async function lockGoogleAccount(tx: Tx, id: string, sealedToken: string) {
+  const [row] = await tx
+    .select({ id: integrationAccount.id })
+    .from(integrationAccount)
+    .where(and(eq(integrationAccount.id, id), eq(integrationAccount.sealedToken, sealedToken), liveGoogle()))
+    .for('share')
+  return !!row
+}
+
 export const liveGoogleAccounts = (db: Db) => db.select(columns).from(integrationAccount).where(liveGoogle())
 
 /** Another workspace has this address connected. Revoking a token of it would cut that workspace off too. */

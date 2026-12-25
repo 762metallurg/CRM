@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { type FakeEvent, fakeCalendar } from './fake-calendar.ts'
+import { type FakeCalendar, type FakeEvent, fakeCalendar } from './fake-calendar.ts'
 import { type FakeMailbox, fakeGmail } from './fake-gmail.ts'
 
 export const fakeClient = { id: 'fake-client-id', secret: 'fake-client-secret' }
@@ -29,7 +29,7 @@ export function createFakeGoogle() {
   const accessTokens = new Map<string, Grant>()
   const revoked: string[] = []
   const calls: string[] = []
-  const mailboxes = new Map<string, FakeMailbox & { events: FakeEvent[] }>()
+  const mailboxes = new Map<string, FakeMailbox & FakeCalendar>()
 
   /** The mail and calendar of one address. */
   function account(email: string) {
@@ -119,6 +119,11 @@ export function createFakeGoogle() {
       response.end(JSON.stringify(data))
     }
     if (url.pathname === '/health') return answer(200, { ok: true })
+    // The browser tests run this in a process of its own and put meetings in a calendar through it.
+    if (url.pathname === '/test/events') {
+      account(url.searchParams.get('email') ?? '').events = JSON.parse(body) as FakeEvent[]
+      return answer(200, {})
+    }
     if (url.pathname === '/o/oauth2/v2/auth') {
       // The browser tests say who is signing in: a cookie `fake_google` holding a `Consent` as base64url JSON.
       const cookie = /(?:^|;\s*)fake_google=([\w-]+)/.exec(request.headers.cookie ?? '')?.[1]
@@ -144,7 +149,7 @@ export function createFakeGoogle() {
     const result = gmail
       ? fakeGmail(box, method, gmail, url, body)
       : calendar
-        ? fakeCalendar(box.events, method, calendar, url)
+        ? fakeCalendar(box, method, calendar, url)
         : null
     if (!result) return answer(404, { error: { code: 404, status: 'NOT_FOUND' } })
     if ('status' in result && result.status) return answer(result.status, { error: { code: result.status } })

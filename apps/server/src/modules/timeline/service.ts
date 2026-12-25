@@ -1,10 +1,10 @@
 import type { TimelineRecord } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
-import { calendarEvent } from '../calendar/schema.ts'
+import { calendarEvent, testPrefix } from '../calendar/schema.ts'
 import { contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
@@ -53,6 +53,22 @@ export async function recordMeeting(
     .insert(activity)
     .values({ ...entry, type: 'meeting', actorId: null })
     .onConflictDoNothing()
+}
+
+/** The meeting turned out not to be with this contact. */
+export async function removeMeeting(
+  tx: Tx,
+  entry: { workspaceId: string; calendarEventId: string; contactId: string },
+) {
+  await tx
+    .delete(activity)
+    .where(
+      and(
+        eq(activity.workspaceId, entry.workspaceId),
+        eq(activity.calendarEventId, entry.calendarEventId),
+        eq(activity.contactId, entry.contactId),
+      ),
+    )
 }
 
 /** Moves a chat's messages to another contact's timeline, or to nobody's. */
@@ -119,7 +135,9 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       messageSubject: message.subject,
       meetingTitle: calendarEvent.title,
       meetingStartsAt: calendarEvent.startsAt,
+      meetingEndsAt: calendarEvent.endsAt,
       meetingAllDay: calendarEvent.allDay,
+      meetingTest: sql<boolean | null>`starts_with(${calendarEvent.externalId}, ${testPrefix})`,
       noteBody: note.body,
     })
     .from(activity)

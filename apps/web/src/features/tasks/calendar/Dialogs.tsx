@@ -7,13 +7,17 @@ import { FormDialog } from '../../../components/FormDialog.tsx'
 import { useReturnFocus } from '../../../components/return-focus.ts'
 import { Button } from '../../../components/ui/button.tsx'
 import { Field } from '../../../components/ui/field.tsx'
+import type { DayMeeting } from '../../meetings/data.ts'
 import type { Task } from '../data.ts'
 import { formatLongDay } from '../format.ts'
 import { useCalendar } from './context.ts'
+import { dayEntries } from './entries.ts'
 import { Item } from './Item.tsx'
+import { MeetingItem } from './MeetingItem.tsx'
 
 /** Everything due on one day, however much the grid had room for. */
-export function DayDialog({ day, tasks, onClose }: { day: string; tasks: Task[]; onClose: () => void }) {
+export function DayDialog(props: { day: string; tasks: Task[]; meetings: DayMeeting[]; onClose: () => void }) {
+  const { day, tasks, meetings, onClose } = props
   const { t, i18n } = useTranslation()
   const { add } = useCalendar()
   const returnFocus = useReturnFocus()
@@ -29,7 +33,10 @@ export function DayDialog({ day, tasks, onClose }: { day: string; tasks: Task[];
           <div className="flex items-start justify-between gap-2">
             <div>
               <Dialog.Title className="font-semibold">{formatLongDay(day, i18n.language as Locale)}</Dialog.Title>
-              <p className="text-sm text-muted">{t('tasks.calendar.count', { count: tasks.length })}</p>
+              <p className="text-sm text-muted">
+                {t('tasks.calendar.count', { count: tasks.length })}
+                {meetings.length > 0 && ` · ${t('meetings.count', { count: meetings.length })}`}
+              </p>
             </div>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" aria-label={t('tasks.form.close')}>
@@ -38,9 +45,13 @@ export function DayDialog({ day, tasks, onClose }: { day: string; tasks: Task[];
             </Dialog.Close>
           </div>
           <div className="flex min-h-0 flex-col gap-2 overflow-y-auto p-0.5">
-            {tasks.map((task) => (
-              <Item key={task.id} task={task} className="shrink-0" />
-            ))}
+            {dayEntries(tasks, meetings).map((entry) =>
+              entry.task ? (
+                <Item key={entry.key} task={entry.task} className="shrink-0" />
+              ) : (
+                <MeetingItem key={entry.key} meeting={entry.meeting} time={entry.time} className="shrink-0" />
+              ),
+            )}
           </div>
           <Button variant="outline" onClick={() => add({ day })}>
             <Plus size={16} aria-hidden />

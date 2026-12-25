@@ -59,7 +59,8 @@ Name, owner, stage                 [Message] [Email] [Task] [⋯]
 | Week | Untimed tasks sit in a row on top; two overlapping items sit side by side, the rest become "+N" |
 | Phone | Dots on the month grid; the selected day is a list or a bottom sheet |
 
-Meetings and tasks differ by icon as well as colour.
+Meetings and tasks differ by icon as well as colour. A meeting is read-only: it opens its details, and has no
+drag, tick or move. Meetings also appear on Today, on a contact ("Upcoming meetings") and on timelines.
 
 ## 4. Interaction rules
 
