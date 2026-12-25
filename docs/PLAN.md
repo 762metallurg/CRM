@@ -157,6 +157,17 @@ loading state for the cold case.
   - **Checks:** tests that save script and SQL payloads in names, notes, search and CSV import, and confirm they
     stay plain text; a test for the response headers; CI fails on the banned calls.
 
+- CORS, origin checks and the remaining secure headers go with that hardening. They must be in place before
+  the demo is public.
+  - **CORS:** the SPA and the API share one origin, so send no `Access-Control-Allow-Origin` header. If a second
+    origin ever appears, allow it from an explicit list in the configuration; never `*` and never the request's
+    `Origin` echoed back, because requests carry cookies.
+  - **Origin check:** reject state-changing tRPC requests whose `Origin` is not the app URL. better-auth already
+    does this for its routes (`trustedOrigins`). Webhooks are exempt and verify a signature or secret.
+  - **Headers:** besides those above, `Strict-Transport-Security` (production only) and `Permissions-Policy`.
+    `@fastify/helmet` covers all but `Permissions-Policy`.
+  - **Checks:** a test that a foreign origin is refused.
+
 ## 10. Where to resume
 
 Delete this section once Phase 1 meets its exit check.
