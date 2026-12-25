@@ -179,6 +179,16 @@ describe('connecting', () => {
     expect((await api.google.status()).account?.lastSyncedAt).toBeInstanceOf(Date)
   })
 
+  it('counts as connected when the first sync cannot be queued', async () => {
+    const email = newEmail()
+    const { api, google, connect } = await setUp([email])
+    google.requestSync = async () => {
+      throw new Error('queue down')
+    }
+    expect(await connect({ email })).toBe('connected')
+    expect((await api.google.status()).account?.email).toBe(email)
+  })
+
   it('says when the person declines', async () => {
     const { start, back, workspaceId } = await setUp()
     const { location, cookie } = await start()
@@ -220,6 +230,41 @@ describe('a connected account', () => {
 
     expect(await connect({ email })).toBe('connected')
     expect((await api.google.status()).account).toMatchObject({ id, needsReconnect: false })
+  })
+
+  it('survives a reconnect of the same address that is refused or fails', async () => {
+    const email = newEmail()
+    const { api, google, config, connect } = await setUp([email])
+    await connect({ email })
+    const id = (await api.google.status()).account?.id as string
+    const stillWorks = async () => {
+      expect(fake.revoked).not.toContain(email)
+      await expect(google.accessToken(id, { fresh: true })).resolves.toMatch(/^access-/)
+    }
+    expect(await connect({ email, scopes: ['email'] })).toBe('no_access')
+    await stillWorks()
+    expect(await connect({ email, noRefreshToken: true })).toBe('failed')
+    await stillWorks()
+    expect(await connect({ email, verified: false })).toBe('not_allowed')
+    await stillWorks()
+    expect(await connect({ email, badIdToken: true })).toBe('failed')
+    await stillWorks()
+    // Taken off the list and put back: the token is still there to use.
+    const allowed = config.google?.allowedEmails as Set<string>
+    allowed.delete(email)
+    expect(await connect({ email })).toBe('not_allowed')
+    allowed.add(email)
+    await stillWorks()
+  })
+
+  it('leaves the connected one alone when another address is refused', async () => {
+    const [email, stranger] = [newEmail(), newEmail()]
+    const { api, google, connect } = await setUp([email])
+    await connect({ email })
+    const id = (await api.google.status()).account?.id as string
+    expect(await connect({ email: stranger })).toBe('not_allowed')
+    expect(fake.revoked).toContain(stranger)
+    await expect(google.accessToken(id, { fresh: true })).resolves.toMatch(/^access-/)
   })
 
   it('stops working once its address is taken off the list', async () => {
