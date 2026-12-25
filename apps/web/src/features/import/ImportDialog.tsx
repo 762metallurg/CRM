@@ -6,9 +6,10 @@ import { Dialog } from 'radix-ui'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
+import { csvBlob, delimiterFor, toCsv } from '../../lib/csv-write.ts'
+import { download } from '../../lib/download.ts'
 import { invalidateRecords } from '../../lib/invalidate.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { delimiterFor, downloadCsv, toCsv } from './csv.ts'
 import { assign, detectMapping, hasName, type Target, targets, toBatches, toImportRow } from './mapping.ts'
 import { BadQuotes, parseSheet, type Sheet } from './parse.ts'
 
@@ -133,9 +134,9 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
   }
 
   /** The file's own rows with a column saying what happened, to fix and look up. */
-  function download(name: string, sheet: Sheet, rows: { cells: string[]; why: string }[]) {
+  function downloadRows(name: string, sheet: Sheet, rows: { cells: string[]; why: string }[]) {
     const lines = rows.map((r) => [...sheet.headers.map((_, i) => r.cells[i] ?? ''), r.why])
-    downloadCsv(name, toCsv([[...sheet.headers, t('csv.reasonColumn')], ...lines], delimiterFor(i18n.language)))
+    download(name, csvBlob(toCsv([[...sheet.headers, t('csv.reasonColumn')], ...lines], delimiterFor(i18n.language))))
   }
 
   const whyDropped = ({ problems }: Dropped) => problems.map((p) => t(`csv.dropped.${p.reason}`)).join('; ')
@@ -365,7 +366,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
             <Button
               variant="outline"
               onClick={() =>
-                download(
+                downloadRows(
                   'nytka-skipped.csv',
                   file.sheet,
                   run.skipped.map((s) => ({ cells: s.cells, why: t(`csv.reason.${s.reason}`) })),
@@ -380,7 +381,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
             <Button
               variant="outline"
               onClick={() =>
-                download(
+                downloadRows(
                   'nytka-left-out.csv',
                   file.sheet,
                   run.dropped.map((d) => ({ cells: d.cells, why: whyDropped(d) })),

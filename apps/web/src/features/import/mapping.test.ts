@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { delimiterFor, toCsv } from './csv.ts'
+import { delimiterFor, toCsv } from '../../lib/csv-write.ts'
 import { assign, detectMapping, toBatches, toImportRow } from './mapping.ts'
 import { BadQuotes, parseSheet } from './parse.ts'
 
