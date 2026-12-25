@@ -134,3 +134,5 @@ loading state for the cold case.
 - PostgreSQL runs in Docker ([docker-compose.yml](../docker-compose.yml)).
 - A task calendar is in scope. Mockups, including error states and phone layouts, are described in
   [UX.md](UX.md#7-mockups).
+- Quick and active filters are shown as 40 px chips, as described in [UX.md](UX.md#4-interaction-rules).
+  They are in the mockups, not yet in the app.
