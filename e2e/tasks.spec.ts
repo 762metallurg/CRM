@@ -81,48 +81,48 @@ test('moves a task in the calendar by keyboard, menu and drag', async ({ page })
   await signUp(page)
   await call(page, 'tasks.create', {
     title: 'Дзвінок',
-    due: { on: '2027-03-10', at: '2027-03-10T09:00:00.000Z' },
+    due: { on: '2032-03-10', at: '2032-03-10T09:00:00.000Z' },
   })
-  await page.goto('/tasks?view=calendar&day=2027-03-10')
-  await expect(page.getByRole('heading', { name: 'Березень 2027' })).toBeVisible()
-  await expect(item(page, '2027-03-10', 'Дзвінок')).toHaveText('11:00 Дзвінок')
+  await page.goto('/tasks?view=calendar&day=2032-03-10')
+  await expect(page.getByRole('heading', { name: 'Березень 2032' })).toBeVisible()
+  await expect(item(page, '2032-03-10', 'Дзвінок')).toHaveText('11:00 Дзвінок')
   await expectAccessible(page)
 
   // The focus goes with the task.
-  await item(page, '2027-03-10', 'Дзвінок').focus()
+  await item(page, '2032-03-10', 'Дзвінок').focus()
   await page.keyboard.press('Shift+ArrowRight')
-  await expect(item(page, '2027-03-11', 'Дзвінок')).toBeFocused()
+  await expect(item(page, '2032-03-11', 'Дзвінок')).toBeFocused()
   await page.keyboard.press('Shift+ArrowDown')
-  await expect(item(page, '2027-03-18', 'Дзвінок')).toBeFocused()
+  await expect(item(page, '2032-03-18', 'Дзвінок')).toBeFocused()
 
   await page.keyboard.press('m')
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Дата').fill('2027-04-05')
+  await dialog.getByLabel('Дата').fill('2032-04-05')
   await dialog.getByRole('button', { name: 'Перенести' }).click()
-  await expect(page.getByRole('heading', { name: 'Квітень 2027' })).toBeVisible()
-  await expect(item(page, '2027-04-05', 'Дзвінок')).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Квітень 2032' })).toBeVisible()
+  await expect(item(page, '2032-04-05', 'Дзвінок')).toBeFocused()
 
-  await cell(page, '2027-04-05')
+  await cell(page, '2032-04-05')
     .getByRole('button', { name: /Перенести та інші дії/ })
     .click()
   await expectAccessible(page)
   await page.getByRole('menuitem', { name: 'На тиждень пізніше' }).click()
-  await expect(item(page, '2027-04-12', 'Дзвінок')).toHaveText('11:00 Дзвінок')
+  await expect(item(page, '2032-04-12', 'Дзвінок')).toHaveText('11:00 Дзвінок')
   await page.getByRole('button', { name: 'Скасувати' }).first().click()
-  await expect(item(page, '2027-04-05', 'Дзвінок')).toBeVisible()
+  await expect(item(page, '2032-04-05', 'Дзвінок')).toBeVisible()
 
-  const from = await item(page, '2027-04-05', 'Дзвінок').boundingBox()
-  const to = await cell(page, '2027-04-14').boundingBox()
+  const from = await item(page, '2032-04-05', 'Дзвінок').boundingBox()
+  const to = await cell(page, '2032-04-14').boundingBox()
   if (!from || !to) throw new Error('nothing to drag')
   await page.mouse.move(from.x + 20, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(to.x + 40, to.y + 80, { steps: 8 })
   await page.mouse.up()
-  await expect(item(page, '2027-04-14', 'Дзвінок')).toHaveText('11:00 Дзвінок')
+  await expect(item(page, '2032-04-14', 'Дзвінок')).toHaveText('11:00 Дзвінок')
   await expect(page.getByRole('dialog')).toBeHidden()
 
   await page.reload()
-  await expect(item(page, '2027-04-14', 'Дзвінок')).toBeVisible()
+  await expect(item(page, '2032-04-14', 'Дзвінок')).toBeVisible()
 })
 
 test('lists a full day and lays out an overlapping week', async ({ page }) => {
@@ -134,10 +134,10 @@ test('lists a full day and lays out an overlapping week', async ({ page }) => {
     ['Четвертий', '12:00'],
     ['Без години', null],
   ]) {
-    await call(page, 'tasks.create', { title, due: { on: '2027-03-10', at: at && `2027-03-10T${at}:00.000Z` } })
+    await call(page, 'tasks.create', { title, due: { on: '2032-03-10', at: at && `2032-03-10T${at}:00.000Z` } })
   }
-  await page.goto('/tasks?view=calendar&day=2027-03-10')
-  await cell(page, '2027-03-10').getByRole('button', { name: '+2 ще' }).click()
+  await page.goto('/tasks?view=calendar&day=2032-03-10')
+  await cell(page, '2032-03-10').getByRole('button', { name: '+2 ще' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Середа, 10 березня' })).toBeVisible()
   await expect(dialog.locator('[data-task]')).toHaveCount(5)
@@ -152,13 +152,13 @@ test('lists a full day and lays out an overlapping week', async ({ page }) => {
 
   // Onto the untimed row, which takes the time away.
   const from = await page.getByRole('button', { name: /14:00 Четвертий/ }).boundingBox()
-  const to = await cell(page, '2027-03-11').first().boundingBox()
+  const to = await cell(page, '2032-03-11').first().boundingBox()
   if (!from || !to) throw new Error('nothing to drag')
   await page.mouse.move(from.x + 20, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(to.x + 40, to.y + 10, { steps: 8 })
   await page.mouse.up()
-  await expect(item(page, '2027-03-11', 'Четвертий')).toHaveText('Четвертий')
+  await expect(item(page, '2032-03-11', 'Четвертий')).toHaveText('Четвертий')
 })
 
 test('adds and completes a task from a contact panel', async ({ page }) => {
@@ -204,16 +204,16 @@ test('adds and completes a task from a contact panel', async ({ page }) => {
 test('works on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signUp(page)
-  await call(page, 'tasks.create', { title: 'Підготувати кошторис для клієнта', due: { on: '2027-03-10' } })
+  await call(page, 'tasks.create', { title: 'Підготувати кошторис для клієнта', due: { on: '2032-03-10' } })
   await page.goto('/tasks')
   await expect(page.getByRole('button', { name: 'Підготувати кошторис для клієнта', exact: true })).toBeVisible()
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   expect(await fits()).toBe(true)
   await expectAccessible(page)
 
-  await page.goto('/tasks?view=calendar&day=2027-03-09')
+  await page.goto('/tasks?view=calendar&day=2032-03-09')
   await page.getByRole('button', { name: /10 березня, 1 завдання/ }).click()
-  await expect(page).toHaveURL(/day=2027-03-10/)
+  await expect(page).toHaveURL(/day=2032-03-10/)
   const list = page.getByRole('region', { name: 'Середа, 10 березня' })
   await expect(list.getByRole('button', { name: 'Підготувати кошторис для клієнта', exact: true })).toBeVisible()
   expect(await fits()).toBe(true)
@@ -221,6 +221,6 @@ test('works on a phone', async ({ page }) => {
 
   await list.getByRole('button', { name: /Перенести та інші дії/ }).click()
   await page.getByRole('menuitem', { name: 'На тиждень пізніше' }).click()
-  await expect(page).toHaveURL(/day=2027-03-17/)
+  await expect(page).toHaveURL(/day=2032-03-17/)
   await expect(page.getByRole('button', { name: /17 березня, 1 завдання/ })).toBeVisible()
 })
