@@ -35,7 +35,12 @@ export function Unanswered({ chats, labelledBy }: { chats: Chat[]; labelledBy: s
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium break-words">{name}</span>
                 <span className="block truncate text-xs text-muted">
-                  {[chat.provider === 'telegram' ? 'Telegram' : t('agenda.testChat'), kind, chat.preview]
+                  {[
+                    chat.provider === 'telegram' ? 'Telegram' : t('agenda.testChat'),
+                    kind,
+                    // After a reply that failed, the preview is our own text and must not read as theirs.
+                    chat.lastFailed ? t('inbox.list.notSent', { text: chat.preview }) : chat.preview,
+                  ]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>

@@ -50,7 +50,7 @@ export const conversationsRouter = router({
   messages: workspaceProcedure.input(messageListSchema).query(({ ctx, input }) => listMessages(ctx.service, input)),
   send: workspaceProcedure
     .input(messageSendSchema)
-    .mutation(({ ctx, input }) => sendMessage(ctx.service, ctx.messaging, input.conversationId, input.text)),
+    .mutation(({ ctx, input }) => sendMessage(ctx.service, ctx.messaging, input)),
   retry: workspaceProcedure
     .input(idSchema)
     .mutation(({ ctx, input }) => retryMessage(ctx.service, ctx.messaging, input.id)),

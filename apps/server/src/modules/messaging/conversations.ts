@@ -3,6 +3,7 @@ import type {
   conversationContactSchema,
   conversationListSchema,
   messageListSchema,
+  messageSendSchema,
   simulateSchema,
 } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
@@ -28,8 +29,17 @@ const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', messag
 const sendTimeout = sql`interval '2 minutes'`
 const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
 
-/** The last message is theirs, and the account is still connected, so it can be answered. */
-const unanswered = sql`${conversation.lastDirection} = 'in' and ${integrationAccount.disconnectedAt} is null`
+/**
+ * The account is still connected, so the chat can be answered, and no reply has reached them since they last wrote:
+ * leaving aside replies that failed, the newest message is theirs. The test of the direction spares most chats the
+ * search.
+ */
+const unanswered = sql<boolean>`${integrationAccount.disconnectedAt} is null and (${conversation.lastDirection} = 'in' or coalesce((
+  select ${message.direction} = 'in' from ${message}
+  where ${message.workspaceId} = ${conversation.workspaceId} and ${message.conversationId} = ${conversation.id}
+    and not (${message.status} = 'failed' or (${stuck}))
+  order by ${message.id} desc limit 1
+), false))`
 
 const columns = {
   id: conversation.id,
@@ -47,6 +57,12 @@ const columns = {
   lastDirection: conversation.lastDirection,
   lastMessageAt: conversation.lastMessageAt,
   unread: conversation.unread,
+  /** The last thing said is a reply that did not reach them. */
+  lastFailed: sql<boolean>`${conversation.lastDirection} = 'out' and coalesce((
+    select ${message.status} = 'failed' or (${stuck}) from ${message}
+    where ${message.workspaceId} = ${conversation.workspaceId} and ${message.conversationId} = ${conversation.id}
+    order by ${message.id} desc limit 1
+  ), false)`,
 }
 
 const selectConversations = (ctx: ServiceContext) =>
@@ -158,9 +174,27 @@ async function activeContact(tx: Tx, contactId: string | null) {
   return row
 }
 
-export async function sendMessage(ctx: ServiceContext, messaging: Messaging, conversationId: string, text: string) {
+export async function sendMessage(
+  ctx: ServiceContext,
+  messaging: Messaging,
+  { conversationId, text, clientKey }: z.infer<typeof messageSendSchema>,
+) {
   const sent = await ctx.db.transaction(async (tx) => {
+    // The lock also makes attempts with the same key take turns, so the later one finds the earlier's message.
     const chat = await lockConversation(tx, ctx, conversationId)
+    if (clientKey) {
+      const [saved] = await tx
+        .select({ id: message.id })
+        .from(message)
+        .where(
+          and(
+            eq(message.workspaceId, ctx.workspaceId),
+            eq(message.conversationId, conversationId),
+            eq(message.clientKey, clientKey),
+          ),
+        )
+      if (saved) return saved
+    }
     await assertConnected(tx, chat.accountId)
     const [row] = await tx
       .insert(message)
@@ -170,6 +204,7 @@ export async function sendMessage(ctx: ServiceContext, messaging: Messaging, con
         direction: 'out',
         status: 'pending',
         body: text,
+        clientKey,
         authorId: ctx.userId,
       })
       .returning({ id: message.id })
