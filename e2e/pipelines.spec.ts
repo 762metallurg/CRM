@@ -77,6 +77,9 @@ test('stages are reordered with the keyboard and from the menu', async ({ page }
   await handle.focus()
   await page.keyboard.press('Space')
   await expect(live).toContainText('Взято етап «Нові»')
+  // dnd-kit starts listening for the arrows in a timer set on pickup, after the announcement can already be
+  // read. A timer of our own, set later, runs after it.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
   await page.keyboard.press('ArrowDown')
   await expect(live).toContainText('на позиції 2 з 4')
   const dragged = saved(page, 'reorderStages')
@@ -105,6 +108,8 @@ test('stages are dragged with the mouse', async ({ page }) => {
   await page.mouse.down()
   const moved = saved(page, 'reorderStages')
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+  // Dropped only once the first place is the target; a busy machine gets there after the pointer does.
+  await expect(page.locator('[id^="DndLiveRegion"]')).toContainText('на позиції 1 з 4')
   await page.mouse.up()
   await moved
   await expect.poll(() => stageNames(page)).toEqual(['Перемовини', 'Нові', 'Кваліфіковані', 'Пропозиція'])
@@ -174,6 +179,8 @@ test('pipelines are added, renamed and deleted with undo', async ({ page }) => {
   await expect(picker.locator('option')).toHaveText(['Основна воронка'])
   await page.getByRole('button', { name: 'Повернути' }).click()
   await expect(picker.locator('option:checked')).toHaveText('Дилери')
+  // The message hands the focus back as it goes, which would take it from the picker below.
+  await expect(page.getByText('Воронку «Дилери» видалено')).toBeHidden()
 
   // Choosing with the keyboard keeps the focus on the picker.
   await picker.focus()
