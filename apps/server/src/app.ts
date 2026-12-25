@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static'
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
 import { fromNodeHeaders } from 'better-auth/node'
 import Fastify, { type FastifyRequest } from 'fastify'
+import { createGoogle, type Google, googleRoutes } from './modules/google/index.ts'
 import { clientIpHeader, createAuth, ensureMembership } from './modules/identity/index.ts'
 import { createMessaging, type Messaging, messagingRoutes } from './modules/messaging/index.ts'
 import type { Config } from './platform/config.ts'
@@ -31,14 +32,28 @@ interface AppOptions {
   logStream?: { write(line: string): void }
   /** Without it nothing is queued, which is enough for tests that send no messages. */
   messaging?: Messaging
+  google?: Google
 }
 
 export async function buildApp(db: Db, config: Config, options: AppOptions = {}) {
   const { webRoot = defaultWebRoot, logStream, messaging = createMessaging(config) } = options
+  const google = options.google ?? createGoogle(db, config, messaging)
   // Behind the host's proxy the client address is in X-Forwarded-For.
   const app = Fastify({
     // Outside production only errors, so failures show up without request noise.
-    logger: { level: config.production ? 'info' : 'error', ...(logStream && { stream: logStream }) },
+    logger: {
+      level: config.production ? 'info' : 'error',
+      ...(logStream && { stream: logStream }),
+      serializers: {
+        // Google sends the authorization code in the address it redirects to, which must not be logged.
+        req: (request) => ({
+          method: request.method,
+          url: request.url.startsWith('/oauth/') ? request.url.replace(/\?.*/, '') : request.url,
+          host: request.host,
+          remoteAddress: request.ip,
+        }),
+      },
+    },
     trustProxy: (_address, hop) => hop < config.trustProxyHops,
   })
   const auth = createAuth(db, config)
@@ -79,6 +94,19 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
     return session ? (await ensureMembership(db, session.user)).workspaceId : null
   })
 
+  googleRoutes(app, {
+    db,
+    config,
+    google,
+    messaging,
+    async sessionOf(request) {
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
+      if (!session) return null
+      const { workspaceId, role } = await ensureMembership(db, session.user)
+      return { userId: session.user.id, workspaceId, role }
+    },
+  })
+
   // Its own scope, so that the origin check covers exactly the tRPC routes.
   await app.register(async (scope) => {
     scope.addHook('onRequest', sameOrigin(config))
@@ -95,7 +123,7 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
           const cookies = headers.getSetCookie()
           if (cookies.length > 0) res.header('set-cookie', cookies)
           const user = session?.user ?? null
-          return { db, messaging, user, membership: user ? await ensureMembership(db, user) : null }
+          return { db, messaging, google, user, membership: user ? await ensureMembership(db, user) : null }
         },
         onError({ error, path }) {
           if (error.code === 'INTERNAL_SERVER_ERROR') app.log.error({ err: error, path })
@@ -117,7 +145,7 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
     })
     app.setNotFoundHandler((request, reply) => {
       // A missing file must not turn into index.html, or the browser runs HTML as a script.
-      const isPage = request.method === 'GET' && !/^\/(api|trpc|assets|webhooks)\//.test(request.url)
+      const isPage = request.method === 'GET' && !/^\/(api|trpc|assets|webhooks|oauth)\//.test(request.url)
       return isPage ? reply.sendFile('index.html') : reply.status(404).send({ error: 'Not found' })
     })
   }

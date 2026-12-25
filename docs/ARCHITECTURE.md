@@ -25,13 +25,14 @@ apps/server/src
     deals/        pipelines, stages, deals, stage history
     tasks/
     timeline/     activities and notes
-    messaging/    conversations, messages
-    calendar/
+    messaging/    conversations, messages (chats and email), connected accounts
+    google/       connecting a Google account, its tokens and the sync job
+    calendar/     meetings
     automation/   rules, runs
     reports/      read-only queries
     search/
   integrations/
-    telegram/  gmail/  google-calendar/  simulator/
+    telegram/  google/  gmail/  google-calendar/  simulator/
   platform/       db, jobs, auth, config, crypto, logging
 ```
 
@@ -47,7 +48,7 @@ record and calls `timeline` in the same transaction. Two read-only joins are als
 a company's note and to hide the notes of deleted ones. The same goes for deals and tasks: `deals` joins `contact`
 and `company` for names and `task` for each deal's next step, `tasks` joins `contact`, `company` and `deal` for
 what a task is about, `messaging` joins `contact`, `company` and `user` to say who a chat is with, and `timeline`
-joins `deal` and `message`. Writes and checks, such as whether someone is a member
+joins `deal`, `message` and `calendar_event`. Writes and checks, such as whether someone is a member
 of the workspace, go through the other module's `index.ts`.
 
 On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
@@ -83,8 +84,10 @@ apps/web/src
 | `activity` | the timeline: type, actor, record links, source id, occurred at |
 | `note` | |
 | `conversation`, `message` | a chat on an account, linked to a contact when known; direction and delivery state |
-| `calendar_event` | |
-| `integration_account` | encrypted tokens, status, sync cursor |
+| `calendar_event`, `calendar_event_contact` | copied meetings and who they are with |
+| `integration_account` | a bot or a Google account: sealed token, status |
+| `google_account` | granted scopes, sync cursors and errors of a Google account |
+| `mail_synced_address` | contact addresses whose earlier mail has been copied |
 | `automation_rule`, `automation_run` | run has a unique idempotency key |
 | `saved_view` | |
 
@@ -120,11 +123,29 @@ own interfaces; do not force them into the chat one.
 | --- | --- |
 | Telegram bot | Long polling locally, webhook in production |
 | Telegram Business | A normal bot connected to the account; receives `business_message`; replies limited to chats with incoming messages in the last 24 hours |
-| Gmail | Store `historyId`; on 404 do a full resync. Poll first; push later needs Pub/Sub and renewing `watch` at least every 7 days |
+| Gmail | Ask only for mail from or to contact addresses (`messages.list` with `q`); `history.list` would mean reading everyone else's headers to filter them. Poll; push later needs Pub/Sub |
 | Google Calendar | Store `syncToken`; on 410 wipe and resync. Push channels expire and are not renewed automatically |
 | WhatsApp Cloud API | Free-form messages only within a 24-hour window, templates otherwise; needs a public webhook |
 
 Expose the reply window in the UI before the user types, not as a send error.
+
+### Google (email and calendar)
+
+- One account per workspace, connected by the owner at `/oauth/google/start`; Google returns to
+  `/oauth/google/callback`. State and the PKCE verifier travel in a sealed, HttpOnly cookie tied to the person
+  and workspace that started. Only a verified address listed in `GOOGLE_ALLOWED_EMAILS` is kept; for any other
+  the grant is revoked and nothing is stored. The feature is off without the client id, secret and list.
+- The refresh token is sealed in `integration_account`; access tokens stay in memory. `invalid_grant` drops the
+  token and marks the account to be connected again. Disconnecting revokes, and deletes upcoming meetings.
+- A person may grant some scopes and refuse others; `google_account.scopes` says what works.
+- Email and calendar have interfaces of their own (`integrations/email.ts`, `integrations/calendar.ts`).
+  Emails are conversations and messages, one conversation per thread; bodies are plain text only.
+- **Sync:** a scheduled job queues one `google.sync` job per account every two minutes, and "sync now" queues
+  the same. The queue's `exclusive` policy allows one per account, waiting or running. `syncMail` and
+  `syncCalendar` get their cursor and return the next, so a failed run is repeated from the same place.
+- Google's answers are checked with Zod (`integrations/google/http.ts`). Request logs drop the query of
+  `/oauth/` addresses, which holds the authorization code.
+- Tests use `test/fake-google.ts`, which `GOOGLE_API_URL` points the app at.
 
 ## 6. Events and automation
 

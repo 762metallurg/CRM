@@ -1,5 +1,7 @@
+import { googleSyncMinutes } from '@nytka/shared'
 import { buildApp } from './app.ts'
-import { createMessaging, deliver, startPolling } from './modules/messaging/index.ts'
+import { createGoogle, syncAccount } from './modules/google/index.ts'
+import { createMessaging, deliver, liveGoogleAccounts, startPolling } from './modules/messaging/index.ts'
 import { loadConfig } from './platform/config.ts'
 import { createDb } from './platform/db.ts'
 import { startJobs } from './platform/jobs.ts'
@@ -10,8 +12,18 @@ const db = createDb(config.databaseUrl)
 await runMigrations(db)
 
 const messaging = createMessaging(config)
-const queue = await startJobs(config.databaseUrl, (messageId) => deliver(db, messaging, messageId))
+const google = createGoogle(db, config, messaging)
+const queue = await startJobs(
+  config.databaseUrl,
+  (messageId) => deliver(db, messaging, messageId),
+  google.setup && {
+    everyMinutes: googleSyncMinutes,
+    accounts: async () => (await liveGoogleAccounts(db)).filter((a) => a.sealedToken).map((a) => a.id),
+    run: (accountId) => syncAccount(db, { google, messaging }, accountId),
+  },
+)
 messaging.jobs = queue.jobs
+google.requestSync = queue.requestSync
 
 const polling = messaging.webhookBase ? null : startPolling(db, messaging)
 if (polling) {
@@ -19,7 +31,7 @@ if (polling) {
   await polling.refresh()
 }
 
-const app = await buildApp(db, config, { messaging })
+const app = await buildApp(db, config, { messaging, google })
 await app.listen({ port: config.port, host: config.production ? '0.0.0.0' : '127.0.0.1' })
 console.log(`Server listening on port ${config.port}`)
 

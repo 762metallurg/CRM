@@ -1,9 +1,9 @@
 import type { ChannelKind } from '@nytka/shared'
 import { normalizeEmail, normalizePhone, normalizeText } from '@nytka/shared'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
-import { contactChannel } from './schema.ts'
+import { contact, contactChannel } from './schema.ts'
 
 export interface ChannelInput {
   kind: ChannelKind
@@ -38,3 +38,14 @@ export const channelsOf = (db: Db | Tx, ctx: ServiceContext, contactId: string) 
     .from(contactChannel)
     .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), eq(contactChannel.contactId, contactId)))
     .orderBy(contactChannel.kind, sql`${contactChannel.isPrimary} desc`, contactChannel.id)
+
+/** Every saved email address of the workspace's contacts: what mail and meetings are matched by. */
+export const listEmailAddresses = (db: Db | Tx, workspaceId: string) =>
+  db
+    .select({ address: contactChannel.normalized, contactId: contact.id, companyId: contact.companyId })
+    .from(contactChannel)
+    .innerJoin(contact, eq(contact.id, contactChannel.contactId))
+    .where(
+      and(eq(contactChannel.workspaceId, workspaceId), eq(contactChannel.kind, 'email'), isNull(contact.deletedAt)),
+    )
+    .orderBy(contactChannel.id)

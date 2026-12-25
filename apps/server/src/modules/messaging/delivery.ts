@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { ProviderError } from '../../integrations/channel.ts'
 import type { Db } from '../../platform/db.ts'
+import { sendEmail } from './email-delivery.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
 
@@ -46,6 +47,9 @@ export async function deliver(db: Db, messaging: Messaging, messageId: string) {
   try {
     if (!to || to.disconnectedAt) {
       result = { status: 'failed', error: 'DISCONNECTED' }
+    } else if (to.provider === 'google') {
+      const sent = await sendEmail(db, messaging, { messageId, accountId: to.accountId })
+      result = { status: 'sent', externalId: sent.externalId }
     } else {
       const externalId = await messaging.adapters[to.provider].send(openToken(messaging, to), to.chatId, taken.body)
       result = { status: 'sent', externalId }

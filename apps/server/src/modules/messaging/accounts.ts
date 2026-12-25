@@ -119,7 +119,8 @@ export async function disconnect(ctx: ServiceContext, messaging: Messaging, id: 
     .select()
     .from(integrationAccount)
     .where(and(eq(integrationAccount.workspaceId, ctx.workspaceId), eq(integrationAccount.id, id), live))
-  if (!account) throw new TRPCError({ code: 'NOT_FOUND' })
+  // A Google account is disconnected by its own module, which also revokes the grant.
+  if (!account || account.provider === 'google') throw new TRPCError({ code: 'NOT_FOUND' })
   if (account.sealedToken) {
     // Tidy but not needed: without the secret its deliveries are refused. A token sealed with another key cannot
     // even be opened, and the account still has to go.

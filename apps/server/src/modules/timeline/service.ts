@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
+import { calendarEvent } from '../calendar/schema.ts'
 import { contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
@@ -41,6 +42,17 @@ export async function recordMessage(
   },
 ) {
   await tx.insert(activity).values({ ...entry, type: 'message' })
+}
+
+/** A synced meeting with a contact. Safe to repeat: the contact gets one entry for it. */
+export async function recordMeeting(
+  tx: Tx,
+  entry: { workspaceId: string; calendarEventId: string; contactId: string; companyId: string | null },
+) {
+  await tx
+    .insert(activity)
+    .values({ ...entry, type: 'meeting', actorId: null })
+    .onConflictDoNothing()
 }
 
 /** Moves a chat's messages to another contact's timeline, or to nobody's. */
@@ -104,6 +116,10 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       messageKind: message.kind,
       messageDirection: message.direction,
       conversationId: message.conversationId,
+      messageSubject: message.subject,
+      meetingTitle: calendarEvent.title,
+      meetingStartsAt: calendarEvent.startsAt,
+      meetingAllDay: calendarEvent.allDay,
       noteBody: note.body,
     })
     .from(activity)
@@ -112,6 +128,7 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
     .leftJoin(contact, eq(contact.id, activity.contactId))
     .leftJoin(deal, eq(deal.id, activity.dealId))
     .leftJoin(message, eq(message.id, activity.messageId))
+    .leftJoin(calendarEvent, eq(calendarEvent.id, activity.calendarEventId))
     .where(
       and(
         eq(activity.workspaceId, ctx.workspaceId),
@@ -119,7 +136,10 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
         // A deleted note leaves the timeline with it.
         or(isNull(activity.noteId), isNull(note.deletedAt)),
         // So do the notes about a deleted contact, from the company's timeline too.
-        or(and(isNull(activity.noteId), isNull(activity.messageId)), isNull(contact.deletedAt)),
+        or(
+          and(isNull(activity.noteId), isNull(activity.messageId), isNull(activity.calendarEventId)),
+          isNull(contact.deletedAt),
+        ),
         // A deleted deal takes its entries off the company and contact timelines.
         or(isNull(activity.dealId), isNull(deal.deletedAt)),
         cursor ? lt(activity.id, decodeCursor(cursor)[1]) : undefined,

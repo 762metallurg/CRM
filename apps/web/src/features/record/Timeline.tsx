@@ -3,6 +3,7 @@ import type { Locale } from '@nytka/shared/constants'
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowRight,
+  CalendarDays,
   Check,
   MessageCircle,
   Pencil,
@@ -46,6 +47,7 @@ const icons = {
   deal_reopened: RotateCcw,
   task_done: Check,
   message: MessageCircle,
+  meeting: CalendarDays,
 }
 
 /** Newest first, drawn as one continuous thread. */
@@ -206,6 +208,7 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
     deal_reopened: () => t('record.timeline.dealReopened'),
     task_done: () => t('record.timeline.taskDone', { title: data.title }),
     message: () => t(item.messageDirection === 'out' ? 'record.timeline.messageOut' : 'record.timeline.messageIn'),
+    meeting: () => t('record.timeline.meeting', { title: item.meetingTitle }),
   }
   const title = titles[item.type]()
 

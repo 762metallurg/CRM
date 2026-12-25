@@ -1,6 +1,7 @@
-import { foreignKey, index, jsonb, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { foreignKey, index, jsonb, pgEnum, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
 // Schema files may reference other modules' tables, for foreign keys only.
+import { calendarEvent } from '../calendar/schema.ts'
 import { company, contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user, workspace } from '../identity/schema.ts'
@@ -33,6 +34,7 @@ export const activityType = pgEnum('activity_type', [
   'deal_reopened',
   'task_done',
   'message',
+  'meeting',
 ])
 
 export const activity = pgTable(
@@ -47,6 +49,7 @@ export const activity = pgTable(
     dealId: uuid('deal_id'),
     taskId: uuid('task_id'),
     messageId: uuid('message_id'),
+    calendarEventId: uuid('calendar_event_id'),
     noteId: uuid('note_id').references(() => note.id, { onDelete: 'cascade' }),
     data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: createdAt(),
@@ -66,6 +69,12 @@ export const activity = pgTable(
       columns: [t.workspaceId, t.messageId],
       foreignColumns: [message.workspaceId, message.id],
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.workspaceId, t.calendarEventId],
+      foreignColumns: [calendarEvent.workspaceId, calendarEvent.id],
+    }).onDelete('cascade'),
+    // One entry for a meeting on each contact's timeline, however often it is synced.
+    uniqueIndex('activity_meeting_key').on(t.workspaceId, t.calendarEventId, t.contactId),
     index('activity_message_idx').on(t.workspaceId, t.messageId),
     index('activity_deal_idx').on(t.workspaceId, t.dealId, t.id),
     index('activity_task_idx').on(t.workspaceId, t.taskId),
