@@ -1,10 +1,11 @@
-import type { RecordRef } from '@nytka/shared'
+import type { TimelineRecord } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
 import { and, desc, eq, isNull, lt, or } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
-// Read-only joins: which contact an entry is about. Contacts calls into this module, so it cannot call back.
+// Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
 import { contact } from '../contacts/schema.ts'
+import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
 import { activity, note } from './schema.ts'
 
@@ -12,6 +13,8 @@ export interface NewActivity {
   type: (typeof activity.$inferInsert)['type']
   contactId?: string | null
   companyId?: string | null
+  dealId?: string | null
+  taskId?: string
   noteId?: string
   /** Now when not set. Only seed data is backdated: the timeline orders by id, so insert oldest first. */
   occurredAt?: Date
@@ -41,10 +44,19 @@ export async function insertNotes(tx: Tx, ctx: ServiceContext, notes: { id: stri
     .values(notes.map((n) => ({ ...n, updatedAt: n.createdAt, workspaceId: ctx.workspaceId, authorId: ctx.userId })))
 }
 
+/** Removes what a finished task put on the timeline, when it is reopened. */
+export async function removeTaskActivities(tx: Tx, ctx: ServiceContext, taskId: string) {
+  await tx.delete(activity).where(and(eq(activity.workspaceId, ctx.workspaceId), eq(activity.taskId, taskId)))
+}
+
 /** Newest first. Ids are UUIDv7, so they order by time and serve as the cursor. */
-export async function listTimeline(ctx: ServiceContext, record: RecordRef, cursor: string | null, limit: number) {
+export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, cursor: string | null, limit: number) {
   const target =
-    'contactId' in record ? eq(activity.contactId, record.contactId) : eq(activity.companyId, record.companyId)
+    'contactId' in record
+      ? eq(activity.contactId, record.contactId)
+      : 'companyId' in record
+        ? eq(activity.companyId, record.companyId)
+        : eq(activity.dealId, record.dealId)
   const rows = await ctx.db
     .select({
       id: activity.id,
@@ -55,6 +67,8 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
       authorId: note.authorId,
       contactId: activity.contactId,
       contactName: contact.name,
+      dealId: activity.dealId,
+      dealTitle: deal.title,
       noteId: note.id,
       noteBody: note.body,
     })
@@ -62,6 +76,7 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
     .leftJoin(user, eq(user.id, activity.actorId))
     .leftJoin(note, eq(note.id, activity.noteId))
     .leftJoin(contact, eq(contact.id, activity.contactId))
+    .leftJoin(deal, eq(deal.id, activity.dealId))
     .where(
       and(
         eq(activity.workspaceId, ctx.workspaceId),
@@ -70,6 +85,8 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
         or(isNull(activity.noteId), isNull(note.deletedAt)),
         // So do the notes about a deleted contact, from the company's timeline too.
         or(isNull(activity.noteId), isNull(contact.deletedAt)),
+        // A deleted deal takes its entries off the company and contact timelines.
+        or(isNull(activity.dealId), isNull(deal.deletedAt)),
         cursor ? lt(activity.id, decodeCursor(cursor)[1]) : undefined,
       ),
     )

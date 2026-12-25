@@ -59,6 +59,14 @@ export async function getCompany(ctx: ServiceContext, id: string) {
   return row
 }
 
+export async function assertCompany(tx: Tx, ctx: ServiceContext, companyId: string) {
+  const [row] = await tx
+    .select({ id: company.id })
+    .from(company)
+    .where(and(live(ctx), eq(company.id, companyId)))
+  if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_COMPANY' })
+}
+
 async function insertCompany(tx: Tx, ctx: ServiceContext, input: z.infer<typeof companyCreateSchema>) {
   if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
   const [row] = await tx

@@ -21,3 +21,20 @@ export const maxContactChannels = 20
 
 export const contactSorts = ['name', 'recent', 'created'] as const
 export type ContactSort = (typeof contactSorts)[number]
+
+export const currencies = ['UAH', 'USD', 'EUR'] as const
+export type Currency = (typeof currencies)[number]
+
+export const dealStatuses = ['open', 'won', 'lost'] as const
+export type DealStatus = (typeof dealStatuses)[number]
+
+export const dealSorts = ['created', 'title', 'amount', 'close'] as const
+export type DealSort = (typeof dealSorts)[number]
+
+/** In minor units: ten billion in whole money, which still fits a JavaScript number exactly. */
+export const maxDealAmount = 1_000_000_000_000
+export const maxPipelines = 20
+export const maxStages = 20
+export const maxDealContacts = 20
+/** Cards one board column shows; its count and totals cover every deal in the stage. */
+export const boardColumnSize = 100

@@ -2,7 +2,9 @@ import { foreignKey, index, jsonb, pgEnum, pgTable, text, uuid } from 'drizzle-o
 import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
 // Schema files may reference other modules' tables, for foreign keys only.
 import { company, contact } from '../contacts/schema.ts'
+import { deal } from '../deals/schema.ts'
 import { user, workspace } from '../identity/schema.ts'
+import { task } from '../tasks/schema.ts'
 
 const workspaceId = () =>
   uuid('workspace_id')
@@ -19,7 +21,17 @@ export const note = pgTable('note', {
   deletedAt: time('deleted_at'),
 })
 
-export const activityType = pgEnum('activity_type', ['created', 'note', 'imported'])
+export const activityType = pgEnum('activity_type', [
+  'created',
+  'note',
+  'imported',
+  'deal_created',
+  'stage_changed',
+  'deal_won',
+  'deal_lost',
+  'deal_reopened',
+  'task_done',
+])
 
 export const activity = pgTable(
   'activity',
@@ -30,6 +42,8 @@ export const activity = pgTable(
     actorId: uuid('actor_id').references(() => user.id, { onDelete: 'set null' }),
     contactId: uuid('contact_id'),
     companyId: uuid('company_id'),
+    dealId: uuid('deal_id'),
+    taskId: uuid('task_id'),
     noteId: uuid('note_id').references(() => note.id, { onDelete: 'cascade' }),
     data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: createdAt(),
@@ -43,6 +57,10 @@ export const activity = pgTable(
       columns: [t.workspaceId, t.companyId],
       foreignColumns: [company.workspaceId, company.id],
     }).onDelete('cascade'),
+    foreignKey({ columns: [t.workspaceId, t.dealId], foreignColumns: [deal.workspaceId, deal.id] }).onDelete('cascade'),
+    foreignKey({ columns: [t.workspaceId, t.taskId], foreignColumns: [task.workspaceId, task.id] }).onDelete('cascade'),
+    index('activity_deal_idx').on(t.workspaceId, t.dealId, t.id),
+    index('activity_task_idx').on(t.workspaceId, t.taskId),
     index('activity_contact_idx').on(t.workspaceId, t.contactId, t.id),
     index('activity_company_idx').on(t.workspaceId, t.companyId, t.id),
   ],

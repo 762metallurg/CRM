@@ -12,5 +12,7 @@ export const signUpSchema = signInSchema.extend({
   name: z.string().trim().min(1).max(100),
 })
 
+export * from './deals.ts'
 export * from './records.ts'
+export * from './tasks.ts'
 export * from './text.ts'

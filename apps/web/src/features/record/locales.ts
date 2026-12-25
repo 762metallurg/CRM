@@ -59,6 +59,12 @@ export const en = {
     contactCreated: 'Contact created',
     contactAdded: 'Contact added',
     companyCreated: 'Company created',
+    dealCreated: 'Deal created',
+    stageChanged: 'Stage: {{from}} → {{to}}',
+    dealWon: 'Deal won',
+    dealLost: 'Deal lost',
+    dealReopened: 'Deal reopened',
+    taskDone: 'Task done: {{title}}',
   },
 }
 
@@ -122,5 +128,11 @@ export const uk: typeof en = {
     contactCreated: 'Контакт створено',
     contactAdded: 'Додано контакт',
     companyCreated: 'Компанію створено',
+    dealCreated: 'Угоду створено',
+    stageChanged: 'Етап: {{from}} → {{to}}',
+    dealWon: 'Угоду виграно',
+    dealLost: 'Угоду програно',
+    dealReopened: 'Угоду відкрито знову',
+    taskDone: 'Виконано: {{title}}',
   },
 }

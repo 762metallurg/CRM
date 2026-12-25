@@ -1,4 +1,5 @@
-export { createCompany } from './companies.ts'
+export { assertCompany, createCompany, findOrCreateCompany } from './companies.ts'
 export { companiesRouter, contactsRouter } from './router.ts'
+export { matchesSearch } from './search-text.ts'
 export { seedWorkspace } from './seed.ts'
-export { contactFilters, createContact } from './service.ts'
+export { contactFilters, createContact, touchContact } from './service.ts'

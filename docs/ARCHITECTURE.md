@@ -44,7 +44,9 @@ Exceptions to module isolation: `reports` and `search` may read other modules' t
 the database itself rejects a link across workspaces. Notes are added through `contacts`, which owns the
 record and calls `timeline` in the same transaction. Two read-only joins are also allowed, for showing names:
 `contacts` and `timeline` join identity's `user` table, and `timeline` joins `contact` to name the contact of
-a company's note and to hide the notes of deleted ones. Writes and checks, such as whether someone is a member
+a company's note and to hide the notes of deleted ones. The same goes for deals and tasks: `deals` joins `contact`
+and `company` for names and `task` for each deal's next step, `tasks` joins `contact`, `company` and `deal` for
+what a task is about, and `timeline` joins `deal`. Writes and checks, such as whether someone is a member
 of the workspace, go through the other module's `index.ts`.
 
 On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
@@ -75,8 +77,8 @@ apps/web/src
 | `contact_channel` | kind (email, phone, telegram, whatsapp), normalised value; used to match incoming messages |
 | `pipeline`, `stage` | stage has position and win probability |
 | `deal`, `deal_contact` | amount, currency, stage, status, expected close |
-| `deal_stage_history` | needed for conversion and cycle-length reports; record from day one |
-| `task` | due time, assignee, linked record |
+| `deal_stage_history` | a row each time a deal enters a stage or changes status; reports need it |
+| `task` | due day, optional exact time, assignee, linked contact, company or deal |
 | `activity` | the timeline: type, actor, record links, source id, occurred at |
 | `note` | |
 | `conversation`, `message` | provider, external id (unique), direction, delivery state |
@@ -88,7 +90,10 @@ apps/web/src
 - IDs are UUIDv7. Deletes of records are soft (`deleted_at`) so they can be undone; a separate hard delete
   serves privacy requests.
 - Custom fields, when wanted: a `field_definition` table plus a `custom jsonb` column. Not EAV.
-- Reporting across currencies: store the exchange rate used with each deal; never sum mixed currencies.
+- A task's `due_on` is the calendar day where the user is and `due_at` the exact moment, so that a task with no
+  time stays on its day.
+- Pipelines and stages are soft-deleted, because the stage history points at them.
+- Never sum mixed currencies. Reports (Phase 6) will need the exchange rate stored with each deal.
 
 ## 5. Integrations
 
