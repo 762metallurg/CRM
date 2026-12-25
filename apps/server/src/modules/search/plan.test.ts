@@ -1,0 +1,51 @@
+import { sql } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createDb } from '../../platform/db.ts'
+import { testDatabaseUrl } from '../../test/database.ts'
+import { recreateDatabase } from '../../test/global-setup.ts'
+import { testWorkspace } from '../../test/workspace.ts'
+import { seedWorkspace } from '../contacts/index.ts'
+import { companyMatches, contactMatches } from './queries.ts'
+import { tuneForSearch } from './service.ts'
+import { searchWords } from './terms.ts'
+
+// A database of its own: the test depends on what the planner's statistics say.
+const url = testDatabaseUrl(`nytka_plan${process.env.TEST_DB_SUFFIX ?? ''}`)
+const db = createDb(url)
+let ctx: { db: typeof db; workspaceId: string; userId: string }
+
+beforeAll(async () => {
+  await recreateDatabase(url)
+  for (const table of ['contact', 'company']) {
+    await db.$client.query(`alter table ${table} set (autovacuum_enabled = false)`)
+  }
+  const fill = async (count: number, seed: number) => {
+    const { workspaceId, userId } = await testWorkspace(db)
+    await seedWorkspace({ db, workspaceId, userId }, { count, seed })
+    return { db, workspaceId, userId }
+  }
+  // Statistics taken before one workspace grew large, as after a bulk import and before autovacuum.
+  await fill(200, 2)
+  await db.$client.query('analyze')
+  ctx = await fill(5000, 1)
+}, 60_000)
+afterAll(() => db.$client.end())
+
+describe('name search on a large workspace with old statistics', () => {
+  it.each(['коваленко', 'щзшгнек', 'олена коваленко', '24-7 явір'])('asks the trigram index for "%s"', async (q) => {
+    await db.transaction(async (tx) => {
+      await tuneForSearch(tx)
+      for (const [query, index] of [
+        [contactMatches(tx, ctx, searchWords(q)), 'contact_search_idx'],
+        [companyMatches(tx, ctx, searchWords(q)), 'company_search_idx'],
+      ] as const) {
+        // The raw result is node-postgres's own, which drizzle's types do not spell out.
+        const plan = (await tx.execute(sql`explain ${query.getSQL()}`)) as unknown as { rows: object[] }
+        const text = JSON.stringify(plan.rows)
+        expect(text).toContain(index)
+        // No scan of the whole workspace through one of its b-trees.
+        expect(text).not.toMatch(/(contact|company)_(name|recent|company|workspace_id)_(idx|key)/)
+      }
+    })
+  })
+})

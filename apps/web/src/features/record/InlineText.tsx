@@ -14,6 +14,7 @@ interface Props {
   emptyText?: string
   onSave: (value: string) => Promise<unknown>
   required?: boolean
+  disabled?: boolean
   type?: 'text' | 'email' | 'tel'
   list?: string
   className?: string
@@ -29,6 +30,7 @@ export function InlineText({
   emptyText,
   onSave,
   required,
+  disabled,
   type = 'text',
   list,
   className,
@@ -85,6 +87,7 @@ export function InlineText({
       <button
         ref={button}
         type="button"
+        disabled={disabled}
         className={cn(
           '-mx-2 flex min-h-8 max-w-full items-center rounded-lg px-2 text-left text-sm break-all hover:bg-accent-soft',
           !value && 'text-muted',

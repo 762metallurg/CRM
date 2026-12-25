@@ -5,7 +5,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
-import { user } from '../identity/index.ts'
+import { assertMember, user } from '../identity/index.ts'
 import { recordActivities } from '../timeline/index.ts'
 import { company, contact } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
@@ -60,6 +60,7 @@ export async function getCompany(ctx: ServiceContext, id: string) {
 }
 
 async function insertCompany(tx: Tx, ctx: ServiceContext, input: z.infer<typeof companyCreateSchema>) {
+  if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
   const [row] = await tx
     .insert(company)
     .values({
@@ -98,6 +99,7 @@ export async function updateCompany(ctx: ServiceContext, { id, ...changes }: z.i
       .where(and(live(ctx), eq(company.id, id)))
       .for('update')
     if (!current) throw new TRPCError({ code: 'NOT_FOUND' })
+    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
     await tx
       .update(company)
       .set({ ...changes, searchText: companySearchText({ ...current, ...changes }), updatedAt: new Date() })

@@ -83,8 +83,8 @@ describe('import', () => {
       { index: 6, reason: 'duplicateEmail' },
     ])
     expect(result.dropped).toEqual([
-      { index: 2, reason: 'invalidEmail', values: ['not-an-email'] },
-      { index: 3, reason: 'invalidPhone', values: ['12'] },
+      { index: 2, problems: [{ reason: 'invalidEmail', values: ['not-an-email'] }] },
+      { index: 3, problems: [{ reason: 'invalidPhone', values: ['12'] }] },
     ])
     // A second run of the same batch adds nothing that can be recognised.
     const again = await api.contacts.import({ rows: [row('Новий', { emails: ['new@x.ua'] })] })
@@ -107,7 +107,7 @@ describe('import', () => {
     expect(result).toEqual({
       imported: 1,
       skipped: [{ index: 1, reason: 'noteTooLong' }],
-      dropped: [{ index: 0, reason: 'invalidEmail', values: ['bad'] }],
+      dropped: [{ index: 0, problems: [{ reason: 'invalidEmail', values: ['bad'] }] }],
     })
     const [contact] = (await api.contacts.list({})).items
     expect(contact).toMatchObject({ email: 'ok@x.ua', phone: '067 123 45 67' })
@@ -115,6 +115,23 @@ describe('import', () => {
     expect(items.map((a) => [a.type, a.noteBody])).toEqual([
       ['note', 'З виставки\nдзвонити зранку'],
       ['imported', null],
+    ])
+  })
+
+  it('reports a row once, whatever was left out of it', async () => {
+    const { api } = await testWorkspace(db)
+    const { dropped } = await api.contacts.import({
+      rows: [{ name: 'Олена', emails: ['bad'], phones: ['3,80671E+11', '1'], telegram: 'a b' }],
+    })
+    expect(dropped).toEqual([
+      {
+        index: 0,
+        problems: [
+          { reason: 'invalidEmail', values: ['bad'] },
+          { reason: 'invalidPhone', values: ['3,80671E+11', '1'] },
+          { reason: 'invalidTelegram', values: ['a b'] },
+        ],
+      },
     ])
   })
 

@@ -1,5 +1,5 @@
 import type { ImportDropReason, ImportRow, ImportSkipReason } from '@nytka/shared'
-import { normalizeText } from '@nytka/shared'
+import { isEmail, isPhone, isTelegram, normalizeText } from '@nytka/shared'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { insertNotes, recordActivities } from '../timeline/index.ts'
@@ -9,7 +9,11 @@ import { company, contact, contactChannel } from './schema.ts'
 
 const maxLength = 200
 const maxNoteLength = 10_000
-const emailPattern = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
+
+interface Dropped {
+  reason: ImportDropReason
+  values: string[]
+}
 
 interface Candidate {
   index: number
@@ -20,7 +24,7 @@ interface Candidate {
   keys: string[]
   note: string
   /** Values that are not an address or number, so the contact is created without them. */
-  dropped: { reason: ImportDropReason; values: string[] }[]
+  dropped: Dropped[]
 }
 
 /** The row as a contact to create, or why it cannot be one. */
@@ -36,7 +40,7 @@ function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
   const note = (row.note ?? '').replace(/\r\n?/g, '\n').trim()
 
   if (!name) return 'noName'
-  if ([name, companyName, telegram].some((value) => value.length > maxLength)) return 'tooLong'
+  if ([name, companyName].some((value) => value.length > maxLength)) return 'tooLong'
   if (note.length > maxNoteLength) return 'noteTooLong'
 
   const dropped: Candidate['dropped'] = []
@@ -46,9 +50,9 @@ function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
     if (bad.length) dropped.push({ reason, values: bad })
     return values.filter(ok)
   }
-  const goodEmails = usable(emails, 'invalidEmail', (value) => emailPattern.test(value))
-  // Letters are allowed for extensions ("доб. 12"), but a number needs digits.
-  const goodPhones = usable(phones, 'invalidPhone', (value) => value.replace(/\D/g, '').length >= 5)
+  const goodEmails = usable(emails, 'invalidEmail', isEmail)
+  const goodPhones = usable(phones, 'invalidPhone', isPhone)
+  const [goodTelegram] = usable(telegram ? [telegram] : [], 'invalidTelegram', isTelegram)
 
   const channels: ChannelInput[] = []
   const keys = new Set<string>()
@@ -60,7 +64,7 @@ function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
   }
   for (const value of goodEmails) add({ kind: 'email', value })
   for (const value of goodPhones) add({ kind: 'phone', value })
-  if (telegram) add({ kind: 'telegram', value: telegram })
+  if (goodTelegram) add({ kind: 'telegram', value: goodTelegram })
 
   return {
     index,
@@ -170,7 +174,7 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
     else candidates.push(read)
   })
 
-  const dropped: ({ index: number } & Candidate['dropped'][number])[] = []
+  const dropped: { index: number; problems: Dropped[] }[] = []
   const imported = await ctx.db.transaction(async (tx) => {
     // One import at a time per workspace, or two could both pass the duplicate check.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`import:${ctx.workspaceId}`}, 0))`)
@@ -190,7 +194,7 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
       for (const key of candidate.keys) taken.add(key)
       return true
     })
-    for (const { index, dropped: left } of accepted) dropped.push(...left.map((value) => ({ index, ...value })))
+    for (const { index, dropped: problems } of accepted) if (problems.length) dropped.push({ index, problems })
     if (accepted.length === 0) return 0
 
     const companies = await findOrCreateCompanies(

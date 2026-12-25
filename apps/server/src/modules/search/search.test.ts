@@ -1,12 +1,8 @@
-import { sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createDb } from '../../platform/db.ts'
 import { testDatabaseUrl } from '../../test/database.ts'
 import { testWorkspace } from '../../test/workspace.ts'
-import { company, contact } from '../contacts/schema.ts'
-import { companyMatches, contactMatches } from './queries.ts'
-import { tuneForSearch } from './service.ts'
-import { searchWords, snippet } from './terms.ts'
+import { snippet } from './terms.ts'
 
 const db = createDb(testDatabaseUrl())
 afterAll(() => db.$client.end())
@@ -96,6 +92,24 @@ describe('global search', () => {
     expect(new Set(found).size).toBe(5)
   })
 
+  it('finds words of digits and dashes as typed, and phones however they are typed', async () => {
+    const { api } = await testWorkspace(db)
+    await api.companies.create({ name: 'Shop 24-7' })
+    const { id } = await api.contacts.create({ name: 'Виставка 2024-2025' })
+    await api.contacts.addNote({ record: { contactId: id }, body: 'Працюють 24-7' })
+    await api.contacts.create({ name: 'Олена', channels: [{ kind: 'phone', value: '067 123 45 67' }] })
+
+    expect(names((await api.search.global({ q: '24-7' })).companies)).toEqual(['Shop 24-7'])
+    expect((await api.search.global({ q: '24-7' })).notes).toHaveLength(1)
+    expect(names((await api.search.global({ q: '2024-2025' })).contacts)).toEqual(['Виставка 2024-2025'])
+    expect(names((await api.companies.list({ q: 'shop 24-7' })).items)).toEqual(['Shop 24-7'])
+    expect(names((await api.contacts.list({ q: '2024-2025' })).items)).toEqual(['Виставка 2024-2025'])
+    for (const q of ['(067) 123-45', '067-123']) {
+      expect(names((await api.search.global({ q })).contacts), q).toEqual(['Олена'])
+      expect(names((await api.contacts.list({ q })).items), q).toEqual(['Олена'])
+    }
+  })
+
   it('ignores deleted records and notes', async () => {
     const { api } = await testWorkspace(db)
     const { id: companyId } = await api.companies.create({ name: 'Смерека' })
@@ -127,32 +141,6 @@ describe('global search', () => {
       expect(await mine.api.search.global({ q }), q).toEqual({ contacts: [], companies: [], notes: [] })
     }
     expect((await theirs.api.search.global({ q: 'таєм' })).contacts).toHaveLength(1)
-  })
-
-  it('is answered from the trigram indexes', async () => {
-    const { workspaceId, userId } = await testWorkspace(db)
-    const ctx = { db, workspaceId, userId }
-    const rows = Array.from({ length: 5000 }, (_, i) => {
-      const name = `${crypto.randomUUID().slice(0, 13)} ${i}`
-      return { workspaceId, name, searchText: name }
-    })
-    await db.insert(contact).values(rows)
-    await db.insert(company).values(rows)
-    // Vacuum too: rows still waiting to be merged into a GIN index make it look expensive.
-    await db.execute(sql`vacuum analyze contact, company`)
-
-    const words = searchWords('Бондаренко Мар')
-    await db.transaction(async (tx) => {
-      await tuneForSearch(tx)
-      for (const [query, index] of [
-        [contactMatches(tx, ctx, words), 'contact_search_idx'],
-        [companyMatches(tx, ctx, words), 'company_search_idx'],
-      ] as const) {
-        // The raw result is node-postgres's own, which drizzle's types do not spell out.
-        const plan = (await tx.execute(sql`explain ${query.getSQL()}`)) as unknown as { rows: object[] }
-        expect(JSON.stringify(plan.rows)).toContain(index)
-      }
-    })
   })
 })
 

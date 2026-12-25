@@ -128,6 +128,16 @@ export const assign = (mapping: Target[], column: number, target: Target): Targe
 
 export const hasName = (mapping: Target[]) => mapping.some((t) => ['name', 'firstName', 'lastName'].includes(t))
 
+/** "3,80671E+11": what a spreadsheet makes of a long number. Its comma does not separate two values. */
+const scientific = /\d+,\d+E\+\d+/gi
+
+/** Several values in one cell. A number in scientific notation stays whole, to be reported as it is. */
+const split = (cell: string) =>
+  cell
+    .replace(scientific, (number) => number.replace(',', '\0'))
+    .split(/:::|[;,\n|]| \/ /)
+    .map((value) => value.replace('\0', ','))
+
 // One over the server's limit, so an overlong value is still reported rather than silently cut.
 const cap = (value: string) => value.slice(0, 201)
 
@@ -135,7 +145,7 @@ export function toImportRow(cells: string[], mapping: Target[]) {
   const values = (target: Target) => mapping.flatMap((t, i) => (t === target && cells[i] ? [cells[i]] : []))
   const list = (target: Target) =>
     values(target)
-      .flatMap((cell) => cell.split(/:::|[;,\n|]| \/ /))
+      .flatMap(split)
       .map((value) => cap(value.trim()))
       .filter(Boolean)
       .slice(0, maxImportChannels)

@@ -2,7 +2,7 @@ import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 // Keyset cursors: the sort value and id of the last row on the page.
-const cursorSchema = z.tuple([z.string(), z.uuid()])
+const cursorSchema = z.tuple([z.string().regex(/^[^\0]*$/), z.uuid()])
 export type Cursor = z.infer<typeof cursorSchema>
 
 export const encodeCursor = (value: string, id: string) =>

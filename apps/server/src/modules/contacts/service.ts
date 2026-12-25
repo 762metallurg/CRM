@@ -5,9 +5,9 @@ import { and, eq, gte, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-or
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
-import { membership, user } from '../identity/index.ts'
+import { assertMember, user } from '../identity/index.ts'
 import { insertNote, recordActivities } from '../timeline/index.ts'
-import { type ChannelInput, channelRows, contactSearchText } from './channels.ts'
+import { channelRows, channelsOf, contactSearchText } from './channels.ts'
 import { findOrCreateCompany } from './companies.ts'
 import { company, contact, contactChannel } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
@@ -105,21 +105,7 @@ export async function countContacts(ctx: ServiceContext, input: Partial<z.infer<
 export async function getContact(ctx: ServiceContext, id: string) {
   const [row] = await selectContacts(ctx).where(and(live(ctx), eq(contact.id, id)))
   if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
-  const channels = await ctx.db
-    .select({ kind: contactChannel.kind, value: contactChannel.value })
-    .from(contactChannel)
-    .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), eq(contactChannel.contactId, id)))
-    .orderBy(contactChannel.kind, sql`${contactChannel.isPrimary} desc`, contactChannel.id)
-  return { ...row, channels }
-}
-
-/** Ids arrive from the client, so check they belong to this workspace before storing them. */
-async function assertMember(tx: Tx, ctx: ServiceContext, userId: string) {
-  const [row] = await tx
-    .select({ id: membership.id })
-    .from(membership)
-    .where(and(eq(membership.workspaceId, ctx.workspaceId), eq(membership.userId, userId)))
-  if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_OWNER' })
+  return { ...row, channels: await channelsOf(ctx.db, ctx, id) }
 }
 
 async function assertCompany(tx: Tx, ctx: ServiceContext, companyId: string) {
@@ -132,7 +118,7 @@ async function assertCompany(tx: Tx, ctx: ServiceContext, companyId: string) {
 
 export async function createContact(ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) {
   return ctx.db.transaction(async (tx) => {
-    if (input.ownerId) await assertMember(tx, ctx, input.ownerId)
+    if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
     if (input.companyId) await assertCompany(tx, ctx, input.companyId)
     const companyId =
       input.companyId ?? (input.companyName ? await findOrCreateCompany(tx, ctx, input.companyName) : null)
@@ -156,7 +142,7 @@ export async function createContact(ctx: ServiceContext, input: z.infer<typeof c
 }
 
 export async function updateContact(ctx: ServiceContext, input: z.infer<typeof contactUpdateSchema>) {
-  const { id, channels, ...changes } = input
+  const { id, companyName, ...changes } = input
   await ctx.db.transaction(async (tx) => {
     const [current] = await tx
       .select({ name: contact.name })
@@ -164,25 +150,15 @@ export async function updateContact(ctx: ServiceContext, input: z.infer<typeof c
       .where(and(live(ctx), eq(contact.id, id)))
       .for('update')
     if (!current) throw new TRPCError({ code: 'NOT_FOUND' })
-    if (changes.ownerId) await assertMember(tx, ctx, changes.ownerId)
+    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
     if (changes.companyId) await assertCompany(tx, ctx, changes.companyId)
+    if (companyName !== undefined)
+      changes.companyId = companyName ? await findOrCreateCompany(tx, ctx, companyName) : null
 
-    const all: ChannelInput[] =
-      channels ??
-      (await tx
-        .select({ kind: contactChannel.kind, value: contactChannel.value })
-        .from(contactChannel)
-        .where(eq(contactChannel.contactId, id)))
-
-    if (channels) {
-      await tx
-        .delete(contactChannel)
-        .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), eq(contactChannel.contactId, id)))
-      if (channels.length) await tx.insert(contactChannel).values(channelRows(ctx.workspaceId, id, channels))
-    }
+    const channels = await channelsOf(tx, ctx, id)
     await tx
       .update(contact)
-      .set({ ...changes, searchText: contactSearchText(changes.name ?? current.name, all), updatedAt: new Date() })
+      .set({ ...changes, searchText: contactSearchText(changes.name ?? current.name, channels), updatedAt: new Date() })
       .where(and(live(ctx), eq(contact.id, id)))
   })
 }
@@ -196,7 +172,7 @@ export async function setContactsDeleted(ctx: ServiceContext, ids: string[], del
 
 export async function assignContacts(ctx: ServiceContext, ids: string[], ownerId: string | null) {
   await ctx.db.transaction(async (tx) => {
-    if (ownerId) await assertMember(tx, ctx, ownerId)
+    if (ownerId) await assertMember(tx, ctx.workspaceId, ownerId)
     await tx
       .update(contact)
       .set({ ownerId, updatedAt: new Date() })

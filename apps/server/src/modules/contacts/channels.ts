@@ -1,4 +1,9 @@
-import { type ChannelKind, normalizeEmail, normalizePhone, normalizeText } from '@nytka/shared'
+import type { ChannelKind } from '@nytka/shared'
+import { normalizeEmail, normalizePhone, normalizeText } from '@nytka/shared'
+import { and, eq, sql } from 'drizzle-orm'
+import type { ServiceContext, Tx } from '../../platform/context.ts'
+import type { Db } from '../../platform/db.ts'
+import { contactChannel } from './schema.ts'
 
 export interface ChannelInput {
   kind: ChannelKind
@@ -25,3 +30,11 @@ export function channelRows(workspaceId: string, contactId: string, channels: Ch
 
 export const contactSearchText = (name: string, channels: ChannelInput[]) =>
   normalizeText([name, ...channels.map(normalizeChannel)].join(' '))
+
+/** A contact's channels: by kind, the primary one first, then in the order they were added. */
+export const channelsOf = (db: Db | Tx, ctx: ServiceContext, contactId: string) =>
+  db
+    .select({ id: contactChannel.id, kind: contactChannel.kind, value: contactChannel.value })
+    .from(contactChannel)
+    .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), eq(contactChannel.contactId, contactId)))
+    .orderBy(contactChannel.kind, sql`${contactChannel.isPrimary} desc`, contactChannel.id)

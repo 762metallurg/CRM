@@ -17,6 +17,7 @@ export const maxBulkIds = 500
 export const maxImportRows = 500
 /** Emails, and separately phones, one imported row may carry. */
 export const maxImportChannels = 5
+export const maxContactChannels = 20
 
 export const contactSorts = ['name', 'recent', 'created'] as const
 export type ContactSort = (typeof contactSorts)[number]

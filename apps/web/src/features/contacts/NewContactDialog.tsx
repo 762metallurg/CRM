@@ -1,3 +1,4 @@
+import { isEmail, isPhone } from '@nytka/shared/text'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -11,7 +12,6 @@ import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
 
 const blank = { name: '', phone: '', email: '', company: '' }
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function useDebounced<T>(value: T, delay = 300) {
   const [settled, setSettled] = useState(value)
@@ -68,9 +68,9 @@ export function NewContactDialog({ open, onOpenChange, suggestedName }: Props) {
 
   const nameError = submitted && !draft.name.trim() ? t('contacts.form.nameRequired') : undefined
   const emailError =
-    submitted && draft.email.trim() && !emailPattern.test(draft.email.trim())
-      ? t('contacts.form.emailInvalid')
-      : undefined
+    submitted && draft.email.trim() && !isEmail(draft.email.trim()) ? t('contacts.form.emailInvalid') : undefined
+  const phoneError =
+    submitted && draft.phone.trim() && !isPhone(draft.phone.trim()) ? t('contacts.form.phoneInvalid') : undefined
 
   function duplicate(match: { id: string; name: string } | undefined, typed: string, message: string) {
     return (
@@ -105,7 +105,8 @@ export function NewContactDialog({ open, onOpenChange, suggestedName }: Props) {
       .filter((channel) => channel.value)
     const name = draft.name.trim()
     const email = draft.email.trim()
-    if (!name || (email && !emailPattern.test(email))) return
+    const phone = draft.phone.trim()
+    if (!name || (email && !isEmail(email)) || (phone && !isPhone(phone))) return
     create.mutate(
       { name, companyName: draft.company.trim() || undefined, channels },
       {
@@ -134,7 +135,11 @@ export function NewContactDialog({ open, onOpenChange, suggestedName }: Props) {
       onSubmit={submit}
       busy={create.isPending}
       error={
-        nameError || emailError ? t('contacts.form.invalid') : create.isError ? t('contacts.form.failed') : undefined
+        nameError || emailError || phoneError
+          ? t('contacts.form.invalid')
+          : create.isError
+            ? t('contacts.form.failed')
+            : undefined
       }
     >
       <Field label={t('contacts.form.name')} {...field('name')} error={nameError} required autoComplete="off" />
@@ -142,6 +147,7 @@ export function NewContactDialog({ open, onOpenChange, suggestedName }: Props) {
         label={t('contacts.form.phone')}
         type="tel"
         {...field('phone')}
+        error={phoneError}
         data-warning={samePhone && phone ? true : undefined}
         autoComplete="off"
       />

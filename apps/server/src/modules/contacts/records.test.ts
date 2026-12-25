@@ -69,10 +69,113 @@ describe('contacts', () => {
     await api.contacts.update({ id, name: 'New Name' })
     expect(names(await api.contacts.list({ q: 'new keep@' }))).toEqual(['New Name'])
 
-    await api.contacts.update({ id, channels: [phone('0501112233')] })
+    const [kept] = (await api.contacts.get({ id })).channels
+    await api.contacts.removeChannel({ contactId: id, channelId: kept?.id as string })
+    await api.contacts.addChannel({ contactId: id, kind: 'phone', value: '0501112233' })
     expect(names(await api.contacts.list({ q: 'keep@' }))).toEqual([])
     expect(await api.contacts.duplicates({ phone: '+38 (050) 111-22-33' })).toEqual([{ id, name: 'New Name' }])
     expect(await api.contacts.duplicates({ phone: '+380501112233', excludeId: id })).toEqual([])
+  })
+
+  it('changes one channel without touching what someone else changed', async () => {
+    const { api } = await testWorkspace(db)
+    const { id: contactId } = await api.contacts.create({ name: 'Олена', channels: [phone('0671111111')] })
+    const channels = async () => (await api.contacts.get({ id: contactId })).channels
+    // Two editors both saw only the first phone.
+    const [first] = await channels()
+    const channelId = first?.id as string
+    await api.contacts.addChannel({ contactId, kind: 'phone', value: '0672222222' })
+    await api.contacts.updateChannel({ contactId, channelId, value: '0673333333' })
+    expect((await channels()).map((c) => c.value)).toEqual(['0673333333', '0672222222'])
+
+    // Removing the primary promotes the next one; Undo puts it back in front, once.
+    const removed = await api.contacts.removeChannel({ contactId, channelId })
+    expect(removed).toEqual({ kind: 'phone', value: '0673333333', primary: true })
+    if (!removed) return
+    expect((await api.contacts.list({})).items[0]?.phone).toBe('0672222222')
+    expect(await api.contacts.removeChannel({ contactId, channelId })).toBeNull()
+    for (let i = 0; i < 2; i++) await api.contacts.restoreChannel({ contactId, channelId, ...removed })
+    expect((await channels()).map((c) => c.value)).toEqual(['0673333333', '0672222222'])
+    expect((await api.contacts.list({})).items[0]?.phone).toBe('0673333333')
+
+    await expect(api.contacts.updateChannel({ contactId, channelId: crypto.randomUUID(), value: 'x' })).rejects.toThrow(
+      'NOT_FOUND',
+    )
+    const stranger = await testWorkspace(db)
+    await expect(stranger.api.contacts.removeChannel({ contactId, channelId })).rejects.toThrow('NOT_FOUND')
+  })
+
+  it('accepts a repeated Undo on a contact with no room for another channel', async () => {
+    const { api } = await testWorkspace(db)
+    const channels = Array.from({ length: 20 }, (_, i) => phone(`06700000${String(i).padStart(2, '0')}`))
+    const { id: contactId } = await api.contacts.create({ name: 'Олена', channels })
+    const channelId = (await api.contacts.get({ id: contactId })).channels[0]?.id as string
+    const removed = await api.contacts.removeChannel({ contactId, channelId })
+    if (!removed) throw new Error('nothing was removed')
+    for (let i = 0; i < 2; i++) await api.contacts.restoreChannel({ contactId, channelId, ...removed })
+    expect((await api.contacts.get({ id: contactId })).channels).toHaveLength(20)
+  })
+
+  it('refuses a value that is not what its kind says', async () => {
+    const { api } = await testWorkspace(db)
+    const { id: contactId } = await api.contacts.create({ name: 'Олена', channels: [email('a@x.ua')] })
+    const bad = [email('не пошта'), phone('12'), phone('3,80671E+11'), { kind: 'telegram' as const, value: 'a b' }]
+    for (const channel of bad) {
+      await expect(api.contacts.create({ name: 'x', channels: [channel] }), channel.value).rejects.toThrow()
+      await expect(api.contacts.addChannel({ contactId, ...channel }), channel.value).rejects.toThrow()
+    }
+    const [current] = (await api.contacts.get({ id: contactId })).channels
+    await expect(
+      api.contacts.updateChannel({ contactId, channelId: current?.id as string, value: 'не пошта' }),
+    ).rejects.toThrow('INVALID_CHANNEL')
+    await expect(api.companies.create({ name: 'a\u0000b' })).rejects.toThrow('invalid_format')
+    await expect(api.contacts.list({ q: '\u0000' })).rejects.toThrow('invalid_format')
+  })
+
+  it('gives a company only to a member of its workspace', async () => {
+    const mine = await testWorkspace(db)
+    const theirs = await testWorkspace(db, 'Чужий')
+    const { id } = await mine.api.companies.create({ name: 'Явір' })
+    for (const ownerId of [theirs.userId, crypto.randomUUID()]) {
+      await expect(mine.api.companies.create({ name: 'X', ownerId })).rejects.toThrow('UNKNOWN_OWNER')
+      await expect(mine.api.companies.update({ id, ownerId })).rejects.toThrow('UNKNOWN_OWNER')
+    }
+    expect((await mine.api.companies.get({ id })).ownerName).toBe('Олексій')
+    expect((await mine.api.companies.list({})).items).toHaveLength(1)
+    await mine.api.companies.update({ id, ownerId: null })
+  })
+
+  it('finds "@name" in the list as it does in global search', async () => {
+    const { api } = await testWorkspace(db)
+    await api.contacts.create({ name: 'Олена', channels: [{ kind: 'telegram', value: '@olenka' }] })
+    expect(names(await api.contacts.list({ q: '@olenka' }))).toEqual(['Олена'])
+  })
+
+  it('reuses a typed company on update', async () => {
+    const { api } = await testWorkspace(db)
+    const { id: companyId } = await api.companies.create({ name: 'Явір' })
+    const { id } = await api.contacts.create({ name: 'Олена' })
+    await api.contacts.update({ id, companyName: ' явір ' })
+    expect((await api.contacts.get({ id })).companyId).toBe(companyId)
+    expect((await api.companies.list({})).items).toHaveLength(1)
+    await api.contacts.update({ id, companyName: null })
+    expect((await api.contacts.get({ id })).companyName).toBeNull()
+  })
+
+  it('takes a deleted contact’s notes off the company timeline', async () => {
+    const { api } = await testWorkspace(db)
+    const { id } = await api.contacts.create({ name: 'Олена', companyName: 'Явір' })
+    const companyId = (await api.contacts.get({ id })).companyId as string
+    await api.contacts.addNote({ record: { contactId: id }, body: 'приватне' })
+    await api.contacts.addNote({ record: { companyId }, body: 'загальне' })
+    const entries = async () => (await api.timeline.list({ record: { companyId } })).items
+    const notes = async () => (await entries()).flatMap((a) => a.noteBody ?? [])
+    expect((await entries())[1]).toMatchObject({ noteBody: 'приватне', contactName: 'Олена' })
+
+    await api.contacts.delete({ ids: [id] })
+    expect(await notes()).toEqual(['загальне'])
+    await api.contacts.restore({ ids: [id] })
+    expect(await notes()).toEqual(['загальне', 'приватне'])
   })
 
   it('soft deletes and restores', async () => {

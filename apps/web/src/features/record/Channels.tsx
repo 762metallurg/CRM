@@ -1,4 +1,4 @@
-import type { ChannelKind } from '@nytka/shared/constants'
+import { type ChannelKind, maxContactChannels } from '@nytka/shared/constants'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -7,90 +7,78 @@ import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
-import { queryClient, trpc } from '../../lib/trpc.ts'
+import { trpc } from '../../lib/trpc.ts'
 import { type Contact, toasterId, undoDuration } from './data.ts'
 import { InlineText } from './InlineText.tsx'
-
-type Channel = Contact['channels'][number]
+import { type Channel, isPending, useChannels } from './useChannels.ts'
 
 const kinds = ['phone', 'email', 'telegram'] as const satisfies readonly ChannelKind[]
 const inputTypes = { phone: 'tel', email: 'email', telegram: 'text' } as const
-const maxChannels = 20
 
-export function Channels({ contact, save }: { contact: Contact; save: (channels: Channel[]) => Promise<unknown> }) {
+export function Channels({ contact }: { contact: Contact }) {
   const { t } = useTranslation()
+  const channels = useChannels(contact.id)
   const mounted = useMounted()
   // The panel's toaster is gone with the panel.
   const failed = () => toast.error(t('record.saveFailed'), { toasterId: mounted.current ? toasterId : undefined })
 
+  const remove = (channel: Channel) =>
+    void channels.remove(channel.id).then(
+      (removed) =>
+        removed &&
+        toast(t('record.channelRemoved'), {
+          toasterId,
+          duration: undoDuration,
+          action: { label: t('record.undo'), onClick: () => void channels.restore(channel.id, removed).catch(failed) },
+        }),
+      failed,
+    )
+
   return kinds.map((kind) => {
-    const values = contact.channels.filter((c) => c.kind === kind).map((c) => c.value)
-    const others = contact.channels.filter((c) => c.kind !== kind)
-    const saveKind = (next: string[]) => save([...others, ...next.filter(Boolean).map((value) => ({ kind, value }))])
     const label = t(`record.channel.${kind}`)
-
-    // Reads the list again: it may have changed since the removal. Saving replaces the whole list,
-    // so without the current one there is nothing safe to add to.
-    const putBack = async (channel: Channel, index: number) => {
-      const { channels: current } = await queryClient.fetchQuery({
-        ...trpc.contacts.get.queryOptions({ id: contact.id }),
-        staleTime: 0,
-        retry: false,
-      })
-      const same = current.filter((c) => c.kind === kind)
-      await save([...current.filter((c) => c.kind !== kind), ...same.toSpliced(index, 0, channel)])
-    }
-
-    const remove = (index: number) => {
-      const removed = { kind, value: values[index] as string }
-      void saveKind(values.toSpliced(index, 1)).then(
-        () =>
-          toast(t('record.channelRemoved'), {
-            toasterId,
-            duration: undoDuration,
-            action: { label: t('record.undo'), onClick: () => void putBack(removed, index).catch(failed) },
-          }),
-        failed,
-      )
-    }
 
     return (
       <fieldset key={kind} className="min-w-0">
         <legend className="text-xs text-muted">{label}</legend>
         <ul>
-          {values.map((value, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: an editor belongs to its position, also while the value changes.
-            <li key={index} className="flex items-start gap-1">
-              <div className="min-w-0 flex-1">
-                <InlineText
-                  label={label}
-                  value={value}
-                  type={inputTypes[kind]}
-                  onSave={(next) => saveKind(values.toSpliced(index, 1, next))}
+          {contact.channels
+            .filter((channel) => channel.kind === kind)
+            .map((channel) => (
+              <li key={channel.id} className="flex items-start gap-1">
+                <div className="min-w-0 flex-1">
+                  <InlineText
+                    label={label}
+                    value={channel.value}
+                    type={inputTypes[kind]}
+                    // It has no id to be changed by until the server answers.
+                    disabled={isPending(channel)}
+                    // Emptying a value removes it.
+                    onSave={(next) => (next ? channels.update(channel.id, next) : channels.remove(channel.id))}
+                  >
+                    {(draft) => <Duplicates kind={kind} value={draft} contactId={contact.id} />}
+                  </InlineText>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 shrink-0"
+                  aria-label={t('record.removeValue', { value: channel.value })}
+                  disabled={isPending(channel)}
+                  onClick={() => remove(channel)}
                 >
-                  {(draft) => <Duplicates kind={kind} value={draft} contactId={contact.id} />}
-                </InlineText>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 shrink-0"
-                aria-label={t('record.removeValue', { value })}
-                onClick={() => remove(index)}
-              >
-                <X size={14} aria-hidden />
-              </Button>
-            </li>
-          ))}
+                  <X size={14} aria-hidden />
+                </Button>
+              </li>
+            ))}
         </ul>
-        {contact.channels.length < maxChannels && (
+        {contact.channels.length < maxContactChannels && (
           <InlineText
             key="add"
             label={t(`record.add.${kind}`)}
             value=""
             emptyText={t(`record.add.${kind}`)}
             type={inputTypes[kind]}
-            onSave={(next) => saveKind([...values, next])}
+            onSave={(next) => (next ? channels.add(kind, next) : Promise.resolve())}
           >
             {(draft) => <Duplicates kind={kind} value={draft} contactId={contact.id} />}
           </InlineText>

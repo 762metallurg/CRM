@@ -38,6 +38,7 @@ export function Composer({ record }: { record: RecordRef }) {
           actorName: null,
           authorId: null,
           contactId: null,
+          contactName: null,
           noteId: null,
           noteBody: input.body,
         }

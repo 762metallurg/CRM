@@ -1,10 +1,11 @@
 // Search may read other modules' tables, read-only.
+import { searchForms } from '@nytka/shared'
 import { and, type Column, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import { company, contact, contactChannel } from '../contacts/schema.ts'
 import { activity, note } from '../timeline/schema.ts'
-import { allowsTypos, likeContains } from './terms.ts'
+import { allowsTypos, likeContains, usesTrigrams } from './terms.ts'
 
 type Executor = Db | Tx
 
@@ -12,7 +13,16 @@ const contactLimit = 5
 const companyLimit = 5
 const noteLimit = 3
 
-const contains = (column: Column, word: string) => sql`${column} like ${likeContains(word)}`
+const contains = (column: Column, word: string) =>
+  or(...searchForms(word).map((form) => sql`${column} like ${likeContains(form)}`)) as SQL
+
+/**
+ * The workspace condition of a name search. With statistics that have not caught up with a bulk load, the planner
+ * takes a `workspace_id` b-tree and compares every row of the workspace, which is many times slower than asking
+ * the trigram index. Casting the column puts those b-trees out of its reach and keeps the same rows.
+ */
+const inWorkspace = (column: Column, ctx: ServiceContext, words: string[]) =>
+  usesTrigrams(words) ? sql`${column}::text = ${ctx.workspaceId}` : eq(column, ctx.workspaceId)
 
 /**
  * Every word must be found, in any order, as a substring or as a near miss.
@@ -56,11 +66,11 @@ const selectContacts = (db: Executor) =>
     .from(contact)
     .leftJoin(company, and(eq(company.id, contact.companyId), isNull(company.deletedAt)))
 
-const liveContact = (ctx: ServiceContext) => and(eq(contact.workspaceId, ctx.workspaceId), isNull(contact.deletedAt))
-
 export const contactMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
   selectContacts(db)
-    .where(and(liveContact(ctx), matches(contact.searchText, words)))
+    .where(
+      and(inWorkspace(contact.workspaceId, ctx, words), isNull(contact.deletedAt), matches(contact.searchText, words)),
+    )
     .orderBy(...ranking(contact.searchText, words), desc(contact.lastActivityAt), contact.id)
     .limit(contactLimit)
 
@@ -70,7 +80,8 @@ export function colleagueMatches(db: Executor, ctx: ServiceContext, companyIds: 
   return selectContacts(db)
     .where(
       and(
-        liveContact(ctx),
+        eq(contact.workspaceId, ctx.workspaceId),
+        isNull(contact.deletedAt),
         inArray(contact.companyId, companyIds),
         found.length ? notInArray(contact.id, found) : undefined,
       ),
@@ -83,7 +94,9 @@ export const companyMatches = (db: Executor, ctx: ServiceContext, words: string[
   db
     .select({ id: company.id, name: company.name, domain: company.domain })
     .from(company)
-    .where(and(eq(company.workspaceId, ctx.workspaceId), isNull(company.deletedAt), matches(company.searchText, words)))
+    .where(
+      and(inWorkspace(company.workspaceId, ctx, words), isNull(company.deletedAt), matches(company.searchText, words)),
+    )
     .orderBy(...ranking(company.searchText, words), sql`${company.name} collate "uk-x-icu"`, company.id)
     .limit(companyLimit)
 
@@ -96,7 +109,7 @@ const noteContains = (word: string) => {
   const text = word.includes("'")
     ? sql`translate(${note.body}, ${apostrophes}, ${"'".repeat(apostrophes.length)})`
     : note.body
-  return sql`${text} ilike ${likeContains(word)}`
+  return or(...searchForms(word).map((form) => sql`${text} ilike ${likeContains(form)}`))
 }
 
 /**
