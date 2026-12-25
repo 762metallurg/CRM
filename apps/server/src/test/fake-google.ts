@@ -13,6 +13,9 @@ export interface Consent {
   verified?: boolean
   /** What the person allows of what was asked. Everything when not given. */
   scopes?: string[]
+  /** Faults: an ID token that does not check out, and no refresh token. */
+  badIdToken?: boolean
+  noRefreshToken?: boolean
 }
 
 interface Grant {
@@ -20,6 +23,8 @@ interface Grant {
   verified: boolean
   scope: string
   revoked: boolean
+  badIdToken?: boolean
+  noRefreshToken?: boolean
 }
 
 export function createFakeGoogle() {
@@ -51,6 +56,8 @@ export function createFakeGoogle() {
       verified: consent.verified ?? true,
       scope: ['openid', ...(consent.scopes ?? (asked.get('scope') ?? '').split(' ').slice(1))].join(' '),
       revoked: false,
+      badIdToken: consent.badIdToken,
+      noRefreshToken: consent.noRefreshToken,
       challenge: asked.get('code_challenge') ?? '',
       redirectUri,
     })
@@ -69,11 +76,11 @@ export function createFakeGoogle() {
   function tokens(grant: Grant, withRefresh: boolean) {
     const access = `access-${randomUUID()}`
     accessTokens.set(access, grant)
-    const refresh = withRefresh ? `refresh-${randomUUID()}` : undefined
+    const refresh = withRefresh && !grant.noRefreshToken ? `refresh-${randomUUID()}` : undefined
     if (refresh) refreshTokens.set(refresh, grant)
     const claims = {
       iss: 'https://accounts.google.com',
-      aud: fakeClient.id,
+      aud: grant.badIdToken ? 'another-app' : fakeClient.id,
       exp: Math.floor(Date.now() / 1000) + 3600,
       sub: grant.email,
       email: grant.email,

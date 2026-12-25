@@ -74,16 +74,21 @@ export async function connectGoogle(
   const { config } = google.setup
   const tokens = await exchangeCode(config, grant.code, grant.verifier, grant.redirectUri)
   const granted = tokens.refresh_token ?? tokens.access_token
-  const refuse = async (result: GoogleConnectResult) => {
-    await endGrant(google, granted)
-    return result
-  }
-
   let email: string | null
   try {
     email = verifiedEmail(config, tokens.id_token)
   } catch {
-    return refuse('failed')
+    // Whose grant this is cannot be told, so it is only forgotten: it may be one that is in use.
+    return 'failed'
+  }
+  const connected = await googleAccountOf(ctx.db, ctx.workspaceId)
+  /**
+   * Revoking ends the whole grant, the stored token included. So not for the address already connected here,
+   * nor, while one is connected, for an address that was not verified and may be it.
+   */
+  const refuse = async (result: GoogleConnectResult) => {
+    if (!connected || (email && email !== connected.email)) await endGrant(google, granted)
+    return result
   }
   if (!email || !config.allowedEmails.has(email)) return refuse('not_allowed')
   // Before anything that revokes: that would cut the other workspace off.
@@ -122,7 +127,12 @@ export async function connectGoogle(
     if (old) await endGrant(google, old)
     await forgetUpcoming(ctx.db, ctx.workspaceId, saved.replaced.id)
   }
-  await google.requestSync(saved.id)
+  try {
+    await google.requestSync(saved.id)
+  } catch (error) {
+    // The account is connected, and the next scheduled run syncs it.
+    console.error('Could not queue the first Google sync:', error instanceof Error ? error.message : error)
+  }
   return 'connected'
 }
 

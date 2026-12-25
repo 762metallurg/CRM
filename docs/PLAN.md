@@ -68,12 +68,18 @@ its exit check.
 | **2. Pipeline** | Deals, kanban, stage history, tasks, task calendar, Today screen, command palette | A full lead-to-won flow using only the keyboard |
 | **3. Telegram** | Adapter, simulator adapter, inbox, lead capture, live updates | A message to the bot appears in the inbox within seconds |
 | **4. Google** | OAuth, Gmail sync and send, Calendar sync, timeline and task calendar merge | Email and meeting show on the right contact |
+| **4b. Team** | Sign in with Google; the owner invites employees, who work in the same CRM | A second person signs in with Google, joins the workspace and sees the same records |
 | **5. Automation** | Rules, scheduler, run log | An idle deal creates exactly one task |
 | **6. Reports** | Dashboard | Figures match hand-checked seed data |
 | **7. Showcase** | Public demo, accessibility pass, performance numbers, README with screenshots | A stranger can understand it in two minutes |
 
 Phases 0–2 alone are already a presentable portfolio piece. If time runs short, finish Telegram and
 reports, and leave Google for last.
+
+**Phase 4b**, added on 2026-12-26, to be settled when it starts: how invitations reach people (no email service is
+set up, so an invite link is the simple way), what a member may not do, what happens to a member's records when
+they are removed, and filtering lists by several owners. Google sign-in adds a second redirect URI to the Google
+client. Check then whether people who only sign in count towards the unverified app's 100-user cap.
 
 **Phase 0 status:** done. Live at https://nytka.onrender.com (Render, database on Neon, Frankfurt), where
 sign-in and the uk/en switch were checked.
