@@ -82,3 +82,5 @@ export const timelineListSchema = z.object({
   cursor: z.string().max(1000).nullish(),
   limit: z.number().int().min(1).max(maxPageSize).default(pageSize),
 })
+
+export const searchSchema = z.object({ q: z.string().trim().max(200) })

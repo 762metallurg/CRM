@@ -17,7 +17,7 @@ import { Dialog } from 'radix-ui'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toaster } from 'sonner'
-import { GlobalSearch } from '../features/search/GlobalSearch.tsx'
+import { GlobalSearch, SearchButton } from '../features/search/GlobalSearch.tsx'
 import { queryClient } from '../lib/trpc.ts'
 import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
 import { Button } from './ui/button.tsx'
@@ -122,6 +122,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <header className="flex items-center justify-between border-b border-line bg-surface p-2 md:hidden">
         <Brand />
+        <div className="ml-auto">
+          <SearchButton />
+        </div>
         <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
           <Dialog.Trigger asChild>
             <Button variant="ghost" size="icon" aria-label={t('nav.open')}>
