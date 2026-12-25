@@ -55,6 +55,8 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
       },
     },
     trustProxy: (_address, hop) => hop < config.trustProxyHops,
+    // A batch of tRPC calls names every procedure in its path, well past the default of 100 characters.
+    routerOptions: { maxParamLength: 5000 },
   })
   const auth = createAuth(db, config)
 

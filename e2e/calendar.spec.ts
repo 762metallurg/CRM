@@ -35,16 +35,17 @@ test('a meeting from the calendar appears on the right contact, on Today and in 
   await page.goto('/oauth/google/start')
   await expect(page).toHaveURL(/google=connected/)
 
-  // The sync runs as a job, a moment after connecting.
+  // The sync runs as a job, a moment after connecting. The panel may ask for one list before it has finished
+  // and for the next one after, so both are looked for on the same load.
   await expect(async () => {
     await page.goto(`/contacts?contact=${olha}`)
-    await expect(page.getByRole('region', { name: 'Upcoming meetings' })).toContainText('Contract review', {
+    const panel = page.getByRole('dialog')
+    await expect(panel.getByRole('region', { name: 'Upcoming meetings' })).toContainText('Contract review', {
       timeout: 1000,
     })
+    const entry = panel.getByRole('paragraph').filter({ hasText: 'Meeting: Product demo' })
+    await expect(entry).toHaveCount(1, { timeout: 1000 })
   }).toPass()
-  await expect(
-    page.getByRole('dialog').getByRole('paragraph').filter({ hasText: 'Meeting: Product demo' }),
-  ).toHaveCount(1)
   await expectAccessible(page)
 
   await page.goto(`/contacts?contact=${other}`)
