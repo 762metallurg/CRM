@@ -1,0 +1,114 @@
+// Search may read other modules' tables, read-only.
+import { and, type Column, desc, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm'
+import type { ServiceContext, Tx } from '../../platform/context.ts'
+import type { Db } from '../../platform/db.ts'
+import { company, contact, contactChannel } from '../contacts/schema.ts'
+import { activity, note } from '../timeline/schema.ts'
+import { allowsTypos, likeContains } from './terms.ts'
+
+type Executor = Db | Tx
+
+const contactLimit = 5
+const companyLimit = 5
+const noteLimit = 3
+
+const contains = (column: Column, word: string) => sql`${column} like ${likeContains(word)}`
+
+/**
+ * Every word must be found, in any order, as a substring or as a near miss.
+ * Both `like` and `<%` are served by the trigram index.
+ */
+function matches(column: Column, words: string[]) {
+  return and(
+    ...words.map((word) =>
+      allowsTypos(word) ? or(contains(column, word), sql`${word} <% ${column}`) : contains(column, word),
+    ),
+  )
+}
+
+/** Exact hits first, then the closest. */
+function ranking(column: Column, words: string[]): SQL[] {
+  const exact = and(...words.map((word) => contains(column, word)))
+  const closeness = sql.join(
+    words.map((word) => sql`word_similarity(${word}, ${column}) + (${contains(column, word)})::int`),
+    sql` + `,
+  )
+  // Search keys start with the name, so this favours names that begin with what was typed.
+  const prefix = sql`${column} like ${likeContains(words.join(' ')).slice(1)}`
+  return [sql`(${exact}) desc`, sql`(${prefix}) desc`, sql`${closeness} desc`]
+}
+
+const primary = (kind: 'email' | 'phone') =>
+  sql<
+    string | null
+  >`(select ${contactChannel.value} from ${contactChannel} where ${contactChannel.contactId} = ${contact.id}
+    and ${contactChannel.kind} = ${kind} and ${contactChannel.isPrimary} limit 1)`
+
+export const contactMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+  db
+    .select({
+      id: contact.id,
+      name: contact.name,
+      companyName: company.name,
+      email: primary('email'),
+      phone: primary('phone'),
+    })
+    .from(contact)
+    .leftJoin(company, and(eq(company.id, contact.companyId), isNull(company.deletedAt)))
+    .where(and(eq(contact.workspaceId, ctx.workspaceId), isNull(contact.deletedAt), matches(contact.searchText, words)))
+    .orderBy(...ranking(contact.searchText, words), desc(contact.lastActivityAt), contact.id)
+    .limit(contactLimit)
+
+export const companyMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+  db
+    .select({ id: company.id, name: company.name, domain: company.domain })
+    .from(company)
+    .where(and(eq(company.workspaceId, ctx.workspaceId), isNull(company.deletedAt), matches(company.searchText, words)))
+    .orderBy(...ranking(company.searchText, words), sql`${company.name} collate "uk-x-icu"`, company.id)
+    .limit(companyLimit)
+
+/** The ones `normalizeText` turns into a plain apostrophe. */
+const apostrophes = '’ʼ‘`´'
+
+/** Case-insensitive, and any apostrophe matches the one a normalised query carries. */
+const noteContains = (word: string) => {
+  // Rewriting every note is the slow part, so it happens only when there is an apostrophe to find.
+  const text = word.includes("'")
+    ? sql`translate(${note.body}, ${apostrophes}, ${"'".repeat(apostrophes.length)})`
+    : note.body
+  return sql`${text} ilike ${likeContains(word)}`
+}
+
+/**
+ * Newest notes containing every word, on a record that still exists. There is no text index on notes:
+ * the scan is limited to this workspace's timeline through its index.
+ */
+export const noteMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+  db
+    .select({
+      id: note.id,
+      body: note.body,
+      contactId: contact.id,
+      contactName: contact.name,
+      companyId: company.id,
+      companyName: company.name,
+    })
+    .from(activity)
+    .innerJoin(note, eq(note.id, activity.noteId))
+    .leftJoin(contact, eq(contact.id, activity.contactId))
+    .leftJoin(company, eq(company.id, activity.companyId))
+    .where(
+      and(
+        eq(activity.workspaceId, ctx.workspaceId),
+        eq(activity.type, 'note'),
+        isNull(note.deletedAt),
+        // A contact's note also carries the company; it lives and dies with the contact.
+        or(
+          and(isNotNull(activity.contactId), isNull(contact.deletedAt)),
+          and(isNull(activity.contactId), isNull(company.deletedAt)),
+        ),
+        ...words.map(noteContains),
+      ),
+    )
+    .orderBy(desc(activity.id))
+    .limit(noteLimit)
