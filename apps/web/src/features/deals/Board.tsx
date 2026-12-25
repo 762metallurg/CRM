@@ -48,6 +48,7 @@ function DropColumn({ id, label, children }: { id: string; label: string; childr
   return (
     <section
       ref={setNodeRef}
+      data-stage={id}
       aria-label={label}
       className={cn('flex w-68 shrink-0 flex-col gap-2 rounded-xl p-1', isOver && 'bg-accent-soft')}
     >
@@ -81,7 +82,8 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
   const titleOf = (id: string) => `[data-card="${id}"] [data-row-open]`
 
   function choose(card: Card, choice: MoveChoice) {
-    if ('stage' in choice) focusNext.current = titleOf(card.id)
+    // Only in the new column: a render before the move lands would focus the card that is about to go.
+    if ('stage' in choice) focusNext.current = `[data-stage="${choice.stage.id}"] ${titleOf(card.id)}`
     else if (choice.status === 'won') {
       // The card leaves the board: go to its neighbour, or to the column.
       const own = stages.find((s) => s.id === card.stageId)?.items ?? []

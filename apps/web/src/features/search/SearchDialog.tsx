@@ -223,7 +223,8 @@ function Menu({ mode, onSelect }: { mode: 'all' | 'create'; onSelect: (run: () =
   const failed = searching && query.isError && !stale
   const loading = searching && !data && !failed
   // "Nothing found" stays while the next term is on its way, so that it does not blink with each letter.
-  const empty = searching && !loading && !failed && options.length === 0
+  // The create menu has nothing to wait for: no match is the answer at once.
+  const empty = (searching || mode === 'create') && !loading && !failed && options.length === 0
   const slow = useLasting(loading, skeletonDelayMs)
   let status = ''
   if (!searching) status = options.length > 0 ? '' : t('search.hint')

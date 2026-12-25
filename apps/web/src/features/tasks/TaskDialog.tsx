@@ -1,4 +1,5 @@
 import type { TimelineRecord } from '@nytka/shared'
+import { isDayInRange } from '@nytka/shared/constants'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -105,6 +106,8 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
       ? [...members, { id: task.assigneeId, name: task.assigneeName ?? '…' }]
       : members
   const titleError = submitted && !draft.title.trim() ? t('tasks.form.titleRequired') : undefined
+  const badDay = draft.day !== '' && !isDayInRange(draft.day)
+  const dateError = submitted && badDay ? t('tasks.form.dateRange') : undefined
 
   function done(message: string) {
     setState({ target: '', draft: draftOf(), submitted: false })
@@ -116,7 +119,7 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
   function submit() {
     setState((s) => ({ ...s, submitted: true }))
     const title = draft.title.trim()
-    if (!title) return
+    if (!title || badDay) return
     const due = draft.day ? { on: draft.day, at: draft.time ? toInstant(draft.day, draft.time) : null } : null
     // A link that was not touched is not sent, so it stays as it is.
     const changed = task ? draft.links : links
@@ -154,7 +157,7 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
       }}
       onSubmit={submit}
       busy={create.isPending || update.isPending}
-      error={titleError ?? (create.isError || update.isError ? t('tasks.form.failed') : undefined)}
+      error={titleError ?? dateError ?? (create.isError || update.isError ? t('tasks.form.failed') : undefined)}
     >
       <Field
         label={t('tasks.form.title')}
@@ -170,6 +173,7 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
           label={t('tasks.form.date')}
           type="date"
           value={draft.day}
+          error={dateError}
           onChange={(event) => edit({ day: event.target.value })}
         />
         <Field

@@ -1,4 +1,4 @@
-import type { Locale } from '@nytka/shared/constants'
+import { isDayInRange, type Locale } from '@nytka/shared/constants'
 import { Plus, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useState } from 'react'
@@ -64,6 +64,8 @@ export function PickDayDialog({
 }) {
   const { t } = useTranslation()
   const [day, setDay] = useState(task.dueOn ?? '')
+  const [submitted, setSubmitted] = useState(false)
+  const error = submitted && day && !isDayInRange(day) ? t('tasks.form.dateRange') : undefined
   return (
     <FormDialog
       open
@@ -73,10 +75,20 @@ export function PickDayDialog({
       cancel={t('tasks.form.cancel')}
       close={t('tasks.form.close')}
       onCancel={onClose}
-      onSubmit={() => day && onPick(day)}
+      onSubmit={() => {
+        setSubmitted(true)
+        if (isDayInRange(day)) onPick(day)
+      }}
       busy={false}
+      error={error}
     >
-      <Field label={t('tasks.form.date')} type="date" value={day} onChange={(event) => setDay(event.target.value)} />
+      <Field
+        label={t('tasks.form.date')}
+        type="date"
+        value={day}
+        error={error}
+        onChange={(event) => setDay(event.target.value)}
+      />
     </FormDialog>
   )
 }

@@ -61,9 +61,9 @@ export function useDealActions(toasterId?: string) {
       move.mutateAsync({ id: card.id, stageId: stage.id }),
     )
 
-  const statusChange = (card: Card, next: DealStatus, lostReason?: string) =>
+  const statusChange = (card: Card, next: DealStatus, lostReason?: string, restore?: boolean) =>
     run(card, { stageId: card.stageId, stageName: card.stageName, status: next, lostReason }, () =>
-      status.mutateAsync({ id: card.id, status: next, lostReason }),
+      status.mutateAsync({ id: card.id, status: next, lostReason, restore }),
     )
 
   const offerUndo = (message: string, undo: () => Promise<unknown>) =>
@@ -82,7 +82,7 @@ export function useDealActions(toasterId?: string) {
       void statusChange(card, next, lostReason)
       const message = { won: 'deals.markedWon', lost: 'deals.markedLost', open: 'deals.reopened' } as const
       offerUndo(t(message[next], { title: card.title }), () =>
-        statusChange({ ...card, status: next }, card.status, reasonBefore),
+        statusChange({ ...card, status: next }, card.status, reasonBefore, true),
       )
     },
   }

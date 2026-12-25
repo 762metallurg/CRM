@@ -1,15 +1,16 @@
 import { z } from 'zod'
-import { maxPageSize, pageSize } from './constants.ts'
+import { isDayInRange, maxPageSize, pageSize } from './constants.ts'
 import { uuid as id, string } from './records.ts'
 
 const title = string().trim().min(1).max(200)
 const day = z.iso.date()
+const enteredDay = day.refine(isDayInRange, 'DAY_OUT_OF_RANGE')
 
 /**
  * A task is due on a calendar day, and optionally at a moment of it. `on` is that day where the user is, so a
  * task stays on its day in the calendar; `at` is the exact time in UTC.
  */
-export const dueSchema = z.object({ on: day, at: z.iso.datetime().nullable().default(null) })
+export const dueSchema = z.object({ on: enteredDay, at: z.iso.datetime().nullable().default(null) })
 export type Due = z.input<typeof dueSchema>
 
 const links = { contactId: id.nullish(), companyId: id.nullish(), dealId: id.nullish() }

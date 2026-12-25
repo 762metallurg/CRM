@@ -49,11 +49,23 @@ describe('pipelines', () => {
 
   it('deletes a stage with deals only when told where they go', async () => {
     const { api, first, second } = await workspaceWithPipeline()
-    const { id } = await api.deals.create({ title: 'CRM', stageId: first.id })
+    const contact = await api.contacts.create({ name: 'Олена' })
+    const { id } = await api.deals.create({ title: 'CRM', stageId: first.id, contactIds: [contact.id] })
+    const gone = await api.deals.create({ title: 'Видалена', stageId: first.id })
+    await api.deals.delete({ ids: [gone.id] })
     await expect(api.pipelines.deleteStage({ id: first.id })).rejects.toThrow('STAGE_HAS_DEALS')
     await expect(api.pipelines.deleteStage({ id: first.id, moveToStageId: first.id })).rejects.toThrow('UNKNOWN_STAGE')
     await api.pipelines.deleteStage({ id: first.id, moveToStageId: second.id })
     expect((await api.deals.get({ id })).stageId).toBe(second.id)
+    // The move is on the timeline of the deal and of its contact; a deleted deal gets no entry.
+    for (const record of [{ dealId: id }, { contactId: contact.id }]) {
+      const entry = (await api.timeline.list({ record })).items.find((i) => i.type === 'stage_changed')
+      expect(entry?.data).toEqual({ from: 'Нові', to: 'Пропозиція' })
+    }
+    const moves = await db.execute<{ id: string }>(
+      sql`select id from activity where deal_id = ${gone.id} and type = 'stage_changed'`,
+    )
+    expect(moves.rows).toHaveLength(0)
     expect((await api.pipelines.list())[0]?.stages).toHaveLength(1)
     await expect(api.pipelines.deleteStage({ id: second.id })).rejects.toThrow('LAST_STAGE')
   })
@@ -213,6 +225,64 @@ describe('deals', () => {
     await api.contacts.delete({ ids: [contact.id] })
     expect((await api.deals.get({ id })).nextStep).toBeNull()
     expect((await api.deals.list({ noNextStep: true })).items).toHaveLength(2)
+  })
+
+  it('keeps a company the user cleared off a new deal', async () => {
+    const { api, first } = await workspaceWithPipeline()
+    const contact = await api.contacts.create({ name: 'Олена', companyName: 'Явір' })
+    const base = { title: 'Сайт', stageId: first.id, contactIds: [contact.id] }
+    const taken = await api.deals.create(base)
+    const cleared = await api.deals.create({ ...base, companyId: null })
+    expect((await api.deals.get(taken)).companyName).toBe('Явір')
+    expect((await api.deals.get(cleared)).companyName).toBeNull()
+  })
+
+  it('refuses a close date with a slip in the year', async () => {
+    const { api, first } = await workspaceWithPipeline()
+    const base = { title: 'Сайт', stageId: first.id }
+    await expect(api.deals.create({ ...base, expectedCloseOn: '0026-05-01' })).rejects.toThrow('DAY_OUT_OF_RANGE')
+    const { id } = await api.deals.create(base)
+    await expect(api.deals.update({ id, expectedCloseOn: '2101-01-01' })).rejects.toThrow('DAY_OUT_OF_RANGE')
+    await expect(api.tasks.create({ title: 'x', due: { on: '0026-05-01' } })).rejects.toThrow('DAY_OUT_OF_RANGE')
+  })
+
+  it('gives a deal its first close date back on Undo, and a new one when closed again', async () => {
+    const { api, first, second } = await workspaceWithPipeline()
+    const { id } = await api.deals.create({ title: 'Сайт', stageId: first.id })
+    const closedAt = async () => (await api.deals.get({ id })).closedAt?.getTime() ?? 0
+    await api.deals.setStatus({ id, status: 'won' })
+    const original = await closedAt()
+    // A move while closed is history too, and is not the closing.
+    await api.deals.move({ id, stageId: second.id })
+    await api.deals.setStatus({ id, status: 'open' })
+    await api.deals.setStatus({ id, status: 'won', restore: true })
+    expect(await closedAt()).toBe(original)
+    await api.deals.setStatus({ id, status: 'open' })
+    await api.deals.setStatus({ id, status: 'won' })
+    expect(await closedAt()).not.toBe(original)
+    // Nothing to restore for another status.
+    await api.deals.setStatus({ id, status: 'open' })
+    await api.deals.setStatus({ id, status: 'lost', restore: true })
+    expect(await closedAt()).toBeGreaterThan(original)
+  })
+
+  it('lists the longest untouched deals first, across pages', async () => {
+    const { api, first } = await workspaceWithPipeline()
+    const ids = []
+    for (const title of ['а', 'б', 'в']) ids.push((await api.deals.create({ title, stageId: first.id })).id)
+    // The oldest deal is touched last, so creation order and activity order differ.
+    await api.deals.addNote({ dealId: ids[0] as string, body: 'x' })
+    const page = await api.deals.list({ sort: 'idle', limit: 2 })
+    const rest = await api.deals.list({ sort: 'idle', limit: 2, cursor: page.nextCursor })
+    expect([...page.items, ...rest.items].map((d) => d.title)).toEqual(['б', 'в', 'а'])
+  })
+
+  it('takes the old stage name only from its own workspace', async () => {
+    const { api, first, second } = await workspaceWithPipeline()
+    const { id } = await api.deals.create({ title: 'Сайт', stageId: first.id })
+    await api.deals.move({ id, stageId: second.id })
+    const moved = (await api.timeline.list({ record: { dealId: id } })).items.find((i) => i.type === 'stage_changed')
+    expect(moved?.data).toEqual({ from: 'Нові', to: 'Пропозиція' })
   })
 
   it('does not let one workspace see or use what belongs to another', async () => {

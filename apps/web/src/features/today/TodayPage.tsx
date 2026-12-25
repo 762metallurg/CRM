@@ -49,7 +49,7 @@ export function TodayPage() {
   )
   const unplanned = useQuery(
     trpc.deals.list.queryOptions(
-      { noNextStep: true, ownerIds: mine ? [mine] : undefined, limit: maxPageSize },
+      { noNextStep: true, sort: 'idle', ownerIds: mine ? [mine] : undefined, limit: maxPageSize },
       { enabled },
     ),
   )

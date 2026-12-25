@@ -23,11 +23,10 @@ interface Props {
 export function Unplanned({ deals, labelledBy, onPlan }: Props) {
   const { t, i18n } = useTranslation()
   const openRecord = useOpenRecord()
-  const sorted = [...deals].sort((a, b) => a.lastActivityAt.localeCompare(b.lastActivityAt))
 
   return (
     <ul aria-labelledby={labelledBy}>
-      {sorted.map((deal) => {
+      {deals.map((deal) => {
         const idle = daysSince(deal.lastActivityAt)
         return (
           <li key={deal.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">

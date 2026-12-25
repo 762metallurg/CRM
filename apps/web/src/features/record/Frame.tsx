@@ -47,7 +47,9 @@ export function Frame(props: {
           {initials(props.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <Dialog.Title className="text-xl font-semibold tracking-tight break-words">{props.name}</Dialog.Title>
+          <Dialog.Title className="text-base font-semibold tracking-tight break-words sm:text-xl">
+            {props.name}
+          </Dialog.Title>
           <p className="text-sm break-words text-muted">{props.subtitle.filter(Boolean).join(' · ')}</p>
         </div>
         <Button

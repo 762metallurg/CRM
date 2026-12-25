@@ -1,5 +1,4 @@
 import type {
-  DealSort,
   dealBoardSchema,
   dealCreateSchema,
   dealListSchema,
@@ -8,7 +7,7 @@ import type {
 } from '@nytka/shared'
 import { boardColumnSize, maxDealContacts, normalizeText } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, asc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
 import type { SelectedFields } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
@@ -136,7 +135,10 @@ export async function getBoard(ctx: ServiceContext, input: z.infer<typeof dealBo
 }
 
 // Sort values go into cursors as text; `after` casts them back.
-const sorts: Record<DealSort, { order: SQL[]; value: SQL<string>; after: (v: string, id: string) => SQL }> = {
+const sorts: Record<
+  z.infer<typeof dealListSchema>['sort'],
+  { order: SQL[]; value: SQL<string>; after: (v: string, id: string) => SQL }
+> = {
   created: {
     order: [sql`${deal.id} desc`],
     value: sql<string>`''`,
@@ -151,6 +153,11 @@ const sorts: Record<DealSort, { order: SQL[]; value: SQL<string>; after: (v: str
     order: [sql`${deal.amount} desc`, sql`${deal.id} desc`],
     value: sql<string>`${deal.amount}::text`,
     after: (v, id) => sql`(${deal.amount}, ${deal.id}) < (${v}::bigint, ${id})`,
+  },
+  idle: {
+    order: [sql`${deal.lastActivityAt}`, sql`${deal.id}`],
+    value: sql<string>`${deal.lastActivityAt}::text`,
+    after: (v, id) => sql`(${deal.lastActivityAt}, ${deal.id}) > (${v}::timestamptz, ${id})`,
   },
   close: {
     order: [sql`coalesce(${deal.expectedCloseOn}, 'infinity')`, sql`${deal.id}`],
@@ -214,6 +221,44 @@ const about = async (tx: Tx, ctx: ServiceContext, row: { id: string; companyId: 
   companyId: row.companyId,
   contactId: (await contactsOf(tx, ctx, row.id).limit(1))[0]?.id ?? null,
 })
+
+/** The timeline entries for deals moved together, when their stage is deleted. The caller has locked them. */
+export async function recordStageMoves(
+  tx: Tx,
+  ctx: ServiceContext,
+  moved: { id: string; companyId: string | null }[],
+  data: { from: string; to: string },
+) {
+  if (moved.length === 0) return
+  // The same contact `about` picks, for every deal at once.
+  const first = await tx
+    .selectDistinctOn([dealContact.dealId], { dealId: dealContact.dealId, contactId: contact.id })
+    .from(dealContact)
+    .innerJoin(contact, eq(contact.id, dealContact.contactId))
+    .where(
+      and(
+        eq(dealContact.workspaceId, ctx.workspaceId),
+        inArray(
+          dealContact.dealId,
+          moved.map((d) => d.id),
+        ),
+        isNull(contact.deletedAt),
+      ),
+    )
+    .orderBy(dealContact.dealId, asc(dealContact.createdAt), asc(contact.id))
+  const contacts = new Map(first.map((row) => [row.dealId, row.contactId]))
+  await recordActivities(
+    tx,
+    ctx,
+    moved.map((d) => ({
+      type: 'stage_changed',
+      dealId: d.id,
+      companyId: d.companyId,
+      contactId: contacts.get(d.id) ?? null,
+      data,
+    })),
+  )
+}
 
 /** Locks a live deal of this workspace for a change. */
 async function lockDeal(tx: Tx, ctx: ServiceContext, id: string) {
@@ -324,7 +369,10 @@ export async function moveDeal(ctx: ServiceContext, id: string, stageId: string)
     const current = await lockDeal(tx, ctx, id)
     if (current.stageId === stageId) return
     const target = await openStage(tx, ctx, stageId)
-    const [from] = await tx.select({ name: stage.name }).from(stage).where(eq(stage.id, current.stageId))
+    const [from] = await tx
+      .select({ name: stage.name })
+      .from(stage)
+      .where(and(eq(stage.workspaceId, ctx.workspaceId), eq(stage.id, current.stageId)))
     const now = new Date()
     await tx
       .update(deal)
@@ -342,6 +390,22 @@ const statusActivity = { won: 'deal_won', lost: 'deal_lost', open: 'deal_reopene
   NewActivity['type']
 >
 
+/** When the deal was last closed this way, looking back over the time it has been open since. */
+async function closedBefore(tx: Tx, ctx: ServiceContext, dealId: string, status: 'won' | 'lost') {
+  const history = await tx
+    .select({ status: dealStageHistory.status, changedAt: dealStageHistory.changedAt })
+    .from(dealStageHistory)
+    .where(and(eq(dealStageHistory.workspaceId, ctx.workspaceId), eq(dealStageHistory.dealId, dealId)))
+    .orderBy(desc(dealStageHistory.id))
+  // Stage moves of a closed deal are in the history too, so the closing is the oldest row of its run.
+  let closed: Date | undefined
+  for (const row of history) {
+    if (row.status === status) closed = row.changedAt
+    else if (closed || row.status !== 'open') break
+  }
+  return closed
+}
+
 export async function setDealStatus(ctx: ServiceContext, input: z.infer<typeof dealStatusSchema>) {
   const { id, status } = input
   await ctx.db.transaction(async (tx) => {
@@ -349,11 +413,18 @@ export async function setDealStatus(ctx: ServiceContext, input: z.infer<typeof d
     if (current.status === status) return
     const lostReason = status === 'lost' ? input.lostReason || null : null
     const now = new Date()
+    const closedAt = status === 'open' ? null : (input.restore && (await closedBefore(tx, ctx, id, status))) || now
     await tx
       .update(deal)
-      .set({ status, lostReason, closedAt: status === 'open' ? null : now, lastActivityAt: now, updatedAt: now })
+      .set({ status, lostReason, closedAt, lastActivityAt: now, updatedAt: now })
       .where(and(live(ctx), eq(deal.id, id)))
-    await recordHistory(tx, ctx, { dealId: id, pipelineId: current.pipelineId, stageId: current.stageId, status })
+    await recordHistory(tx, ctx, {
+      dealId: id,
+      pipelineId: current.pipelineId,
+      stageId: current.stageId,
+      status,
+      changedAt: now,
+    })
     await recordActivities(tx, ctx, [
       {
         type: statusActivity[status],

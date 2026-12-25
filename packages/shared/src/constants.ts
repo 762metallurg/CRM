@@ -22,6 +22,12 @@ export const maxContactChannels = 20
 export const contactSorts = ['name', 'recent', 'created'] as const
 export type ContactSort = (typeof contactSorts)[number]
 
+/** Dates a person can enter. Outside these is a slip of the keyboard, such as the year 0026. */
+export const minDay = '2000-01-01'
+export const maxDay = '2100-12-31'
+/** For a "2026-12-25"; the length keeps out five-digit years. */
+export const isDayInRange = (day: string) => day.length === 10 && day >= minDay && day <= maxDay
+
 export const currencies = ['UAH', 'USD', 'EUR'] as const
 export type Currency = (typeof currencies)[number]
 

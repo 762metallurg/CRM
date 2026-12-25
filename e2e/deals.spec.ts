@@ -33,7 +33,10 @@ test('creates a deal, edits it in the panel and finds it in the table', async ({
   await dialog.getByLabel('Назва').fill('Редизайн сайту')
   await dialog.getByLabel('Сума').fill('48 000')
   await dialog.getByLabel('Контакт').fill('Олена')
-  await expect(dialog.getByRole('button', { name: 'Вибрати Олена Коваль' })).toBeVisible()
+  // The answer for the whole name, not for its first letters.
+  await expect(
+    dialog.locator('ul[aria-busy="false"]').getByRole('button', { name: 'Вибрати Олена Коваль' }),
+  ).toBeVisible()
   await dialog.getByLabel('Контакт').press('Enter')
   await expect(dialog.getByRole('button', { name: 'Прибрати Олена Коваль' })).toBeVisible()
   await expectAccessible(page)
@@ -181,4 +184,62 @@ test('shows one stage at a time on a phone, and deals inside a company', async (
   await dialog.getByRole('button', { name: 'Створити' }).click()
   await expect(company.getByRole('button', { name: 'Друга угода' })).toBeVisible()
   await expectAccessible(page)
+})
+
+test('takes a new deal and its contact from what is on screen, and refuses a slipped year', async ({ page }) => {
+  await signUp(page)
+  await addDeal(page, { title: 'Лендинг' })
+  await post(page, '/trpc/contacts.create', { name: 'Олена Коваль', companyName: 'Явір' })
+  await post(page, '/trpc/contacts.create', { name: 'Петро Бондар' })
+  const second = await post(page, '/trpc/pipelines.create', {
+    name: 'Партнери',
+    stages: [{ name: 'Знайомство', probability: 10 }],
+  })
+  const { id } = (await second.json()).result.data
+  await page.goto(`/deals?pipeline=${id}`)
+  await expect(column(page, 'Знайомство')).toBeVisible()
+
+  // C on a chosen pipeline starts the deal there.
+  await page.keyboard.press('c')
+  await expect(page.getByRole('dialog', { name: 'Створити' })).toBeVisible()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Нова угода' })
+  await expect(dialog.getByLabel('Етап').locator('option:checked')).toHaveText('Знайомство')
+
+  // Enter before the answer arrives must not take a match for the earlier text.
+  const contact = dialog.getByLabel('Контакт')
+  await contact.fill('Олена')
+  // The answer for the whole name, not for its first letters.
+  await expect(
+    dialog.locator('ul[aria-busy="false"]').getByRole('button', { name: 'Вибрати Олена Коваль' }),
+  ).toBeVisible()
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route('**/trpc/contacts.list**', async (route) => {
+    await held
+    await route.continue()
+  })
+  await contact.fill('Петро')
+  await contact.press('Enter')
+  await expect(dialog.getByRole('button', { name: /^Прибрати/ })).toHaveCount(0)
+  answer()
+  await expect(dialog.getByRole('button', { name: 'Вибрати Петро Бондар' })).toBeVisible()
+  await contact.press('Enter')
+  await expect(dialog.getByRole('button', { name: 'Прибрати Петро Бондар' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await page.goto('/tasks')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.keyboard.press('c')
+  await expect(page.getByRole('dialog', { name: 'Створити' })).toBeVisible()
+  await page.keyboard.press('Enter')
+  const task = page.getByRole('dialog', { name: 'Нове завдання' })
+  await task.getByLabel('Що зробити').fill('Подзвонити')
+  await task.getByLabel('Дата').fill('0026-05-01')
+  await task.getByLabel('Час').fill('10:00')
+  await task.getByLabel('Час').press('Enter')
+  await expect(task.getByRole('alert')).toHaveText('Вкажіть дату з 2000 по 2100 рік.')
 })

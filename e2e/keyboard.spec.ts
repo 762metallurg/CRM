@@ -55,9 +55,16 @@ test('takes a lead to a won deal with the keyboard alone', async ({ page }) => {
   await page.keyboard.type('48000')
   await tabTo(page, dealForm.getByLabel('Контакт'))
   await page.keyboard.type('Олена')
-  await expect(dealForm.getByRole('button', { name: 'Вибрати Олена Коваль' })).toBeVisible()
+  // The answer for the whole name, not for its first letters.
+  await expect(
+    dealForm.locator('ul[aria-busy="false"]').getByRole('button', { name: 'Вибрати Олена Коваль' }),
+  ).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(dealForm.getByRole('button', { name: 'Прибрати Олена Коваль' })).toBeVisible()
+  // Enter cannot send the form before the stages have arrived.
+  await expect(dealForm.getByRole('button', { name: 'Створити' })).toBeEnabled()
+  // Enter cannot send the form before the stages have arrived.
+  await expect(dealForm.getByRole('button', { name: 'Створити' })).toBeEnabled()
   await page.keyboard.press('Enter')
   await expect(dealForm).toBeHidden()
 
@@ -92,7 +99,8 @@ test('takes a lead to a won deal with the keyboard alone', async ({ page }) => {
   await expect(page).toHaveURL('/deals')
   const column = (name: string) => page.getByRole('region', { name, exact: true })
   const card = page.getByRole('button', { name: 'Редизайн сайту', exact: true })
-  await expect(card).toBeVisible()
+  // Today has a row of the same name, which stays up until the board is ready.
+  await expect(column('Нові')).toContainText('Редизайн сайту')
   await page.keyboard.press('j')
   await expect(card).toBeFocused()
   for (const stage of ['Кваліфіковані', 'Пропозиція', 'Перемовини']) {
