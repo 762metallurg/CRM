@@ -1,9 +1,14 @@
+import * as commandText from '../features/command/locales.ts'
 import * as companiesText from '../features/companies/locales.ts'
 import * as contactsText from '../features/contacts/locales.ts'
+import * as dealsText from '../features/deals/locales.ts'
 import * as exportText from '../features/export/locales.ts'
 import * as csvText from '../features/import/locales.ts'
+import * as pipelinesText from '../features/pipelines/locales.ts'
 import * as recordText from '../features/record/locales.ts'
 import * as searchText from '../features/search/locales.ts'
+import * as tasksText from '../features/tasks/locales.ts'
+import * as todayText from '../features/today/locales.ts'
 
 export const en = {
   contacts: contactsText.en,
@@ -12,6 +17,11 @@ export const en = {
   csv: csvText.en,
   export: exportText.en,
   search: searchText.en,
+  deals: dealsText.en,
+  tasks: tasksText.en,
+  pipeline: pipelinesText.en,
+  agenda: todayText.en,
+  command: commandText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

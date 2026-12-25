@@ -1,4 +1,4 @@
-import type { RecordRef } from '@nytka/shared'
+import type { TimelineRecord } from '@nytka/shared'
 import type { Locale } from '@nytka/shared/constants'
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, Pencil, Plus, RotateCcw, StickyNote, Trash2, Trophy, Upload, X } from 'lucide-react'
@@ -11,9 +11,9 @@ import { formatWhen } from '../../lib/format.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { type Activity, optimistic, type TimelinePage, toasterId, undoDuration } from './data.ts'
 
-const input = (record: RecordRef) => ({ record, limit: 20 })
-export const timelineKey = (record: RecordRef) => trpc.timeline.list.infiniteQueryKey(input(record))
-export const timelineOptions = (record: RecordRef) =>
+const input = (record: TimelineRecord) => ({ record, limit: 20 })
+export const timelineKey = (record: TimelineRecord) => trpc.timeline.list.infiniteQueryKey(input(record))
+export const timelineOptions = (record: TimelineRecord) =>
   trpc.timeline.list.infiniteQueryOptions(input(record), { getNextPageParam: (page) => page.nextCursor })
 
 const editItems = (data: InfiniteData<TimelinePage>, edit: (items: Activity[]) => Activity[]) => ({
@@ -34,7 +34,7 @@ const icons = {
 }
 
 /** Newest first, drawn as one continuous thread. */
-export function Timeline({ record }: { record: RecordRef }) {
+export function Timeline({ record }: { record: TimelineRecord }) {
   const { t } = useTranslation()
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -119,6 +119,7 @@ export function Timeline({ record }: { record: RecordRef }) {
             // On a contact's own timeline every entry is about them.
             about={'companyId' in record ? (item.contactName ?? undefined) : undefined}
             onCompany={'companyId' in record}
+            onDeal={'dealId' in record}
             own={item.authorId !== null && item.authorId === me?.user.id}
             owner={me?.role === 'owner'}
             continues={index < items.length - 1 || timeline.hasNextPage}
@@ -147,6 +148,7 @@ interface EntryProps {
   /** The contact an entry on a company timeline is about. */
   about: string | undefined
   onCompany: boolean
+  onDeal: boolean
   own: boolean
   /** A workspace owner may delete anyone's note, though not rewrite it. */
   owner: boolean
@@ -155,7 +157,7 @@ interface EntryProps {
   onDelete: () => void
 }
 
-function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete }: EntryProps) {
+function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, onDelete }: EntryProps) {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -223,7 +225,9 @@ function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="min-w-0 text-sm font-semibold break-words">
-            {[title, item.dealTitle, about, item.type === 'note' && !own && item.actorName].filter(Boolean).join(' · ')}
+            {[title, onDeal ? null : item.dealTitle, about, item.type === 'note' && !own && item.actorName]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
           {(own || owner) && item.noteId && draft === null && (
             <div className="-my-0.5 flex shrink-0">
