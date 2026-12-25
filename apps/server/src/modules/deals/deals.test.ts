@@ -79,6 +79,24 @@ describe('pipelines', () => {
     expect(await api.pipelines.list()).toHaveLength(1)
     await api.pipelines.restore({ id: other.id })
     expect(await api.pipelines.list()).toHaveLength(2)
+
+    // Restoring a deal brings back the pipeline that was deleted after it.
+    await api.pipelines.delete({ id: other.id })
+    await api.deals.restore({ ids: [id] })
+    expect(await api.pipelines.list()).toHaveLength(2)
+  })
+
+  it('never leaves a new deal in a pipeline being deleted', async () => {
+    const { api } = await workspaceWithPipeline()
+    for (let round = 0; round < 5; round++) {
+      const { id } = await api.pipelines.create({ name: 'Тимчасова', stages: pipelineInput.stages })
+      const stageId = (await api.pipelines.list()).find((p) => p.id === id)?.stages[0]?.id as string
+      const [created, deleted] = await Promise.allSettled([
+        api.deals.create({ title: 'CRM', stageId }),
+        api.pipelines.delete({ id }),
+      ])
+      expect([created.status, deleted.status].sort()).toEqual(['fulfilled', 'rejected'])
+    }
   })
 })
 
@@ -187,6 +205,14 @@ describe('deals', () => {
       dueAt: '2027-01-02T09:00:00.000Z',
     })
     expect((await api.deals.list({ noNextStep: true })).items.map((d) => d.title)).toEqual(['Бот'])
+
+    // A task about a deleted contact is out of sight, so it is not a next step.
+    const contact = await api.contacts.create({ name: 'Олена' })
+    for (const task of (await api.tasks.list({ dealId: id })).items)
+      await api.tasks.update({ id: task.id, contactId: contact.id })
+    await api.contacts.delete({ ids: [contact.id] })
+    expect((await api.deals.get({ id })).nextStep).toBeNull()
+    expect((await api.deals.list({ noNextStep: true })).items).toHaveLength(2)
   })
 
   it('does not let one workspace see or use what belongs to another', async () => {

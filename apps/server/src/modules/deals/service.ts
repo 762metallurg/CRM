@@ -33,7 +33,8 @@ export interface NextStep {
 }
 
 const openTaskOfDeal = sql`${task.workspaceId} = ${deal.workspaceId} and ${task.dealId} = ${deal.id}
-  and ${task.doneAt} is null and ${task.deletedAt} is null`
+  and ${task.doneAt} is null and ${task.deletedAt} is null
+  and not exists (select 1 from ${contact} where ${contact.id} = ${task.contactId} and ${contact.deletedAt} is not null)`
 
 const columns = {
   id: deal.id,
@@ -239,7 +240,7 @@ async function openStage(tx: Tx, ctx: ServiceContext, stageId: string) {
         isNull(pipeline.deletedAt),
       ),
     )
-    .for('share', { of: stage })
+    .for('share', { of: [stage, pipeline] })
   if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_STAGE' })
   return row
 }
@@ -386,10 +387,28 @@ export async function removeDealContact(ctx: ServiceContext, dealId: string, con
 }
 
 export async function setDealsDeleted(ctx: ServiceContext, ids: string[], deleted: boolean) {
-  await ctx.db
-    .update(deal)
-    .set({ deletedAt: deleted ? new Date() : null, updatedAt: new Date() })
-    .where(and(eq(deal.workspaceId, ctx.workspaceId), inArray(deal.id, ids)))
+  await ctx.db.transaction(async (tx) => {
+    const rows = await tx
+      .update(deal)
+      .set({ deletedAt: deleted ? new Date() : null, updatedAt: new Date() })
+      .where(and(eq(deal.workspaceId, ctx.workspaceId), inArray(deal.id, ids)))
+      .returning({ pipelineId: deal.pipelineId })
+    // A pipeline can be deleted once its deals are. A deal that comes back brings it along, or it would be in
+    // a pipeline that nothing shows.
+    if (!deleted && rows.length > 0)
+      await tx
+        .update(pipeline)
+        .set({ deletedAt: null })
+        .where(
+          and(
+            eq(pipeline.workspaceId, ctx.workspaceId),
+            inArray(
+              pipeline.id,
+              rows.map((r) => r.pipelineId),
+            ),
+          ),
+        )
+  })
 }
 
 export async function assignDeals(ctx: ServiceContext, ids: string[], ownerId: string | null) {
