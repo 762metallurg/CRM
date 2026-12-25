@@ -156,6 +156,17 @@ Workspace scoping with tests that prove one workspace cannot read another; role 
 tokens encrypted with a key from the environment; webhook signature or secret verification; rate limits on
 auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 
+Rules that hold in every phase:
+
+- **Markup:** stored text is rendered as text. A link built from stored data allows only `http`, `https`, `mailto`
+  and `tel`. `scripts/check-banned.ts` fails lint on `innerHTML` and its relatives, `eval` and `sql.raw`.
+- **SQL:** values reach the database only as parameters, through Drizzle or its `sql` template. Sort and filter
+  fields come from a fixed list.
+- **Headers:** `platform/security.ts` sets them on every response. A new outside resource (font, image, API) has to
+  be added to the content security policy there.
+- **Origins:** no CORS headers. A tRPC request other than GET must carry the app's own `Origin`; better-auth checks
+  its routes itself. A webhook route stays outside that check and verifies a signature or secret instead.
+
 ## 10. Testing
 
 - **Services:** Vitest against a real PostgreSQL (the `nytka_test` database), no database mocks.

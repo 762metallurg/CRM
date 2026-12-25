@@ -9,6 +9,7 @@ import Fastify, { type FastifyRequest } from 'fastify'
 import { clientIpHeader, createAuth, ensureMembership } from './modules/identity/index.ts'
 import type { Config } from './platform/config.ts'
 import type { Db } from './platform/db.ts'
+import { sameOrigin, securityHeaders } from './platform/security.ts'
 import { type AppRouter, appRouter } from './router.ts'
 
 const defaultWebRoot = fileURLToPath(new URL('../../web/dist', import.meta.url))
@@ -37,6 +38,8 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
     trustProxy: (_address, hop) => hop < config.trustProxyHops,
   })
   const auth = createAuth(db, config)
+
+  await securityHeaders(app, config)
 
   // Has to be registered before the routes it compresses. Compressed request bodies are not accepted.
   await app.register(fastifyCompress, { globalDecompression: false })
@@ -67,26 +70,30 @@ export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoo
     },
   })
 
-  await app.register(fastifyTRPCPlugin, {
-    prefix: '/trpc',
-    trpcOptions: {
-      router: appRouter,
-      async createContext({ req, res }) {
-        const { headers, response: session } = await auth.api.getSession({
-          headers: fromNodeHeaders(req.headers),
-          returnHeaders: true,
-        })
-        // Reading a session also extends it, and the browser must get the renewed cookie.
-        const cookies = headers.getSetCookie()
-        if (cookies.length > 0) res.header('set-cookie', cookies)
-        const user = session?.user ?? null
-        return { db, user, membership: user ? await ensureMembership(db, user) : null }
+  // Its own scope, so that the origin check covers exactly the tRPC routes.
+  await app.register(async (scope) => {
+    scope.addHook('onRequest', sameOrigin(config))
+    await scope.register(fastifyTRPCPlugin, {
+      prefix: '/trpc',
+      trpcOptions: {
+        router: appRouter,
+        async createContext({ req, res }) {
+          const { headers, response: session } = await auth.api.getSession({
+            headers: fromNodeHeaders(req.headers),
+            returnHeaders: true,
+          })
+          // Reading a session also extends it, and the browser must get the renewed cookie.
+          const cookies = headers.getSetCookie()
+          if (cookies.length > 0) res.header('set-cookie', cookies)
+          const user = session?.user ?? null
+          return { db, user, membership: user ? await ensureMembership(db, user) : null }
+        },
+        onError({ error, path }) {
+          if (error.code === 'INTERNAL_SERVER_ERROR') app.log.error({ err: error, path })
+        },
       },
-      onError({ error, path }) {
-        if (error.code === 'INTERNAL_SERVER_ERROR') app.log.error({ err: error, path })
-      },
-    },
-  } satisfies FastifyTRPCPluginOptions<AppRouter>)
+    } satisfies FastifyTRPCPluginOptions<AppRouter>)
+  })
 
   // In production one process serves the built SPA too.
   if (existsSync(webRoot)) {

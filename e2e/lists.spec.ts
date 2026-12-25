@@ -1,11 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { expectAccessible, signUp } from './helpers.ts'
+import { expectAccessible, post, signUp } from './helpers.ts'
 
 test.use({ locale: 'uk-UA' })
 
 /** Seeds through the API: the forms have their own test. */
 async function addContact(page: Page, name: string, data: Record<string, unknown> = {}) {
-  const response = await page.request.post('/trpc/contacts.create', { data: { name, ...data } })
+  const response = await post(page, '/trpc/contacts.create', { name, ...data })
   expect(response.ok()).toBe(true)
 }
 

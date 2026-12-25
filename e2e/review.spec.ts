@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
-import { expectAccessible, signUp } from './helpers.ts'
+import { expectAccessible, post, signUp } from './helpers.ts'
 
 test.use({ locale: 'uk-UA' })
 
 async function call<T = { id: string }>(page: Page, procedure: string, data: unknown): Promise<T> {
-  const response = await page.request.post(`/trpc/${procedure}`, { data })
+  const response = await post(page, `/trpc/${procedure}`, data)
   expect(response.ok(), await response.text()).toBe(true)
   return (await response.json()).result.data
 }
