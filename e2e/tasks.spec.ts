@@ -120,10 +120,16 @@ test('moves a task in the calendar by keyboard, menu and drag', async ({ page })
   await page.mouse.move(from.x + 20, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(to.x + 40, to.y + 80, { steps: 8 })
+  // Told apart by the date: the save of the Undo above may still be on its way.
+  const dropped = page.waitForResponse(
+    (response) => response.ok() && !!response.request().postData()?.includes('2032-04-14'),
+  )
   await page.mouse.up()
   await expect(item(page, '2032-04-14', 'Дзвінок')).toHaveText('11:00 Дзвінок')
   await expect(page.getByRole('dialog')).toBeHidden()
 
+  // The task moves at once: a reload before the save is answered would drop it.
+  await dropped
   await page.reload()
   await expect(item(page, '2032-04-14', 'Дзвінок')).toBeVisible()
 })

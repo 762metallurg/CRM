@@ -47,6 +47,11 @@ test('adds a contact, warns about a duplicate, searches and filters', async ({ p
   // Following the link to the existing record keeps the draft for later.
   await dialog.getByRole('button', { name: 'Відкрити: Олена Коваль' }).click()
   await expect(page).toHaveURL(/contact=[0-9a-f-]{36}/)
+  // The panel arrives a moment after the URL, and lies over the list once it has.
+  const panel = page.getByRole('dialog', { name: 'Олена Коваль' })
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
   await page.getByRole('button', { name: 'Контакт', exact: true }).click()
   await expect(dialog.getByLabel('Імʼя')).toHaveValue('Олена К.')
   await dialog.getByRole('button', { name: 'Скасувати' }).click()

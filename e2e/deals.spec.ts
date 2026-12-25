@@ -146,10 +146,18 @@ test('moves and closes deals by keyboard, menu and mouse, with Undo', async ({ p
   await page.mouse.move(to.x + 40, to.y + 40, { steps: 10 })
   // The column lights up once it is the drop target; a busy machine gets there after the pointer does.
   await expect(qualified).toHaveClass(/bg-accent-soft/)
+  // Told apart by the card: saves of the moves above may still be on their way.
+  const id = await page.locator('[data-card]').filter({ hasText: 'Каталог' }).getAttribute('data-card')
+  const dropped = page.waitForResponse(
+    (response) =>
+      response.url().includes('deals.move') && response.ok() && !!response.request().postData()?.includes(`${id}`),
+  )
   await page.mouse.up()
   await expect(qualified).toContainText('Каталог')
   // Dropping is not a click: no panel opens.
   await expect(page).not.toHaveURL(/deal=/)
+  // The card moves at once, while the save waits its turn behind the Undo: a reload before it would drop it.
+  await dropped
   await page.reload()
   await expect(qualified).toContainText('Каталог')
 })

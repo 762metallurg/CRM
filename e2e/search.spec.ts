@@ -70,7 +70,8 @@ test('shows and opens only answers to what is typed now, however late others arr
   // Holds the answers to the terms named here until they are let go.
   const held = new Map<string, () => void>()
   const holding = new Set(['коваль', 'явір'])
-  await page.route('**/trpc/search.global**', async (route) => {
+  // The search can be batched with the queries of the screen under it, which puts its name in the middle.
+  await page.route(/\/trpc\/[^?]*search\.global/, async (route) => {
     const term = [...holding].find((word) => decodeURIComponent(route.request().url()).includes(`"${word}"`))
     if (term) await new Promise<void>((release) => held.set(term, release))
     await route.continue()
