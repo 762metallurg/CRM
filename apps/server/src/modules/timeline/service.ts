@@ -40,6 +40,7 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
       occurredAt: activity.occurredAt,
       data: activity.data,
       actorName: user.name,
+      authorId: note.authorId,
       contactId: activity.contactId,
       noteId: note.id,
       noteBody: note.body,
@@ -64,11 +65,12 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
   return { items, nextCursor: rows.length > limit && last ? encodeCursor('', last.id) : null }
 }
 
+/** Only the author may change a note; to anyone else it is not found. */
 async function changeNote(ctx: ServiceContext, id: string, values: Partial<typeof note.$inferInsert>) {
   const rows = await ctx.db
     .update(note)
     .set({ ...values, updatedAt: new Date() })
-    .where(and(eq(note.workspaceId, ctx.workspaceId), eq(note.id, id)))
+    .where(and(eq(note.workspaceId, ctx.workspaceId), eq(note.authorId, ctx.userId), eq(note.id, id)))
     .returning({ id: note.id })
   if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
 }
