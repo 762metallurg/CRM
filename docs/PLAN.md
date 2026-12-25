@@ -122,7 +122,7 @@ loading state for the cold case.
 | Risk | Response |
 | --- | --- |
 | Scope: four extras is a lot for a portfolio | Phases are independent; cut from the end |
-| Google tokens expire after 7 days while the OAuth app is in "Testing" | Use a Personal-mode project for your own account; verify restricted-scope behaviour before inviting others |
+| Google tokens expire after 7 days while the OAuth app is in "Testing" | Publish the app ("In production"), unverified; fewer than 100 users and only listed addresses (section 11) |
 | Demo visitors cannot connect Gmail | Simulator adapter |
 | WhatsApp needs Meta business setup and charges per message beyond free allowances | Keep it behind the adapter; build later |
 | New major library versions | Phase 0 spike; pin exact versions; fall back to the previous major |
@@ -208,3 +208,49 @@ Left open after Phase 2:
 The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
 own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;
 merge after review and passing CI; free tiers only.
+
+## 11. Phase 4
+
+Started on 2026-12-26. Decided with the owner:
+
+- **Gmail:** only mail to or from an email address saved on a contact is copied, the last 30 days at first.
+  Everything else never leaves Gmail.
+- Only the addresses in `GOOGLE_ALLOWED_EMAILS` may be connected. An empty list means nobody.
+- **Calendar:** read-only meetings from the primary calendar.
+- Each pull request is merged once its review is resolved and CI has passed.
+
+Defaults taken: email bodies are plain text (HTML is converted to text and never rendered, which replaces the
+sandboxed frame in section 9); you can reply in a thread and write a new email to a contact; one Google account
+per workspace, connected by the owner; members see the copied mail; polling, no push.
+
+Order of work: the foundation (connecting, tables, interfaces, sync job), then in parallel Gmail sync and send,
+Calendar sync, and the screens; then a medium review and a test with a real account on the live site.
+
+### Google Cloud setup, once
+
+Done by the owner in [Google Cloud console](https://console.cloud.google.com). It is free.
+
+1. Create a project, for example `nytka`.
+2. **APIs & Services → Library:** enable **Gmail API** and **Google Calendar API**.
+3. **Google Auth Platform → Branding:** app name, support email, developer contact email.
+4. **Audience:** user type **External**. Then **Publish app**, so that the publishing status is
+   **In production**. In "Testing" the access expires after 7 days. Do not submit for verification.
+5. **Data access → Add or remove scopes:** `openid`, `.../auth/userinfo.email`,
+   `https://www.googleapis.com/auth/gmail.readonly`, `https://www.googleapis.com/auth/gmail.send`,
+   `https://www.googleapis.com/auth/calendar.events.readonly`.
+6. **Clients → Create client:** type **Web application**, with these **Authorised redirect URIs**, exactly:
+   - `https://nytka.onrender.com/oauth/google/callback`
+   - `http://localhost:5173/oauth/google/callback`
+
+   No JavaScript origins are needed. Copy the client ID and the client secret; keep the secret out of the
+   repository.
+7. On Render, under the service's **Environment**, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+   `GOOGLE_ALLOWED_EMAILS` (your Google address; several are separated by commas). For local work put the same
+   three in `.env`.
+
+When connecting, Google warns "Google hasn't verified this app": choose **Advanced**, then continue to the app.
+Tick all the permissions; one left unticked switches that part off. This is allowed for an app with fewer than
+100 users. Google can also end the access later (a changed password, six months unused, or removed in the
+Google account); Nytka then asks to connect again. A work account may be blocked by its administrator.
+
+The server polls only while it is awake, and a free host sleeps when idle.

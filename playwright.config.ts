@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 import { testDatabaseUrl } from './apps/server/src/test/database.ts'
+import { fakeClient } from './apps/server/src/test/fake-google.ts'
+import { allowedGoogleEmails } from './e2e/google-emails.ts'
 
 // The same local settings the dev server reads, such as a database on another port.
 const envFile = new URL('.env', import.meta.url)
@@ -12,6 +14,8 @@ const database = `nytka_e2e${process.env.TEST_DB_SUFFIX ?? ''}`
 const url = `http://localhost:${port}`
 const telegramPort = port + 1000
 const telegram = `http://127.0.0.1:${telegramPort}`
+const googlePort = port + 2000
+const google = `http://127.0.0.1:${googlePort}`
 
 export default defineConfig({
   testDir: 'e2e',
@@ -27,9 +31,23 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: `node apps/server/src/test/fake-google.ts ${googlePort}`,
+      url: `${google}/health`,
+      reuseExistingServer: false,
+    },
+    {
       command: `pnpm build && node apps/server/src/test/global-setup.ts ${database} && node apps/server/src/main.ts`,
       url: `${url}/health`,
-      env: { DATABASE_URL: testDatabaseUrl(database), PORT: String(port), APP_URL: url, TELEGRAM_API_URL: telegram },
+      env: {
+        DATABASE_URL: testDatabaseUrl(database),
+        PORT: String(port),
+        APP_URL: url,
+        TELEGRAM_API_URL: telegram,
+        GOOGLE_API_URL: google,
+        GOOGLE_CLIENT_ID: fakeClient.id,
+        GOOGLE_CLIENT_SECRET: fakeClient.secret,
+        GOOGLE_ALLOWED_EMAILS: allowedGoogleEmails.join(','),
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },

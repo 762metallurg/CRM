@@ -1,7 +1,9 @@
+import { calendarRouter } from './modules/calendar/index.ts'
 import { companiesRouter, contactsRouter } from './modules/contacts/index.ts'
 import { dealsRouter, pipelinesRouter } from './modules/deals/index.ts'
+import { googleRouter } from './modules/google/index.ts'
 import { identityRouter } from './modules/identity/index.ts'
-import { conversationsRouter, integrationsRouter } from './modules/messaging/index.ts'
+import { conversationsRouter, emailRouter, integrationsRouter } from './modules/messaging/index.ts'
 import { searchRouter } from './modules/search/index.ts'
 import { tasksRouter } from './modules/tasks/index.ts'
 import { timelineRouter } from './modules/timeline/index.ts'
@@ -18,6 +20,9 @@ export const appRouter = router({
   tasks: tasksRouter,
   integrations: integrationsRouter,
   conversations: conversationsRouter,
+  google: googleRouter,
+  email: emailRouter,
+  calendar: calendarRouter,
 })
 
 export type AppRouter = typeof appRouter

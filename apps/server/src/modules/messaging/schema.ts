@@ -7,6 +7,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   unique,
   uniqueIndex,
@@ -64,6 +65,8 @@ export const conversation = pgTable(
     accountId: uuid('account_id').notNull(),
     externalChatId: text('external_chat_id').notNull(),
     contactId: uuid('contact_id'),
+    /** An email thread's subject. */
+    subject: text('subject'),
     /** The sender's name and handle as the provider gives them. */
     name: text('name').notNull(),
     username: text('username'),
@@ -96,6 +99,14 @@ export const message = pgTable(
     direction: messageDirection('direction').notNull(),
     kind: messageKind('kind').notNull().default('text'),
     body: text('body').notNull(),
+    /** Email only, as is everything down to `ccAddresses`. The headers keep replies in their thread. */
+    subject: text('subject'),
+    rfcMessageId: text('rfc_message_id'),
+    inReplyTo: text('in_reply_to'),
+    rfcReferences: text('rfc_references').array(),
+    fromAddress: text('from_address'),
+    toAddresses: text('to_addresses').array(),
+    ccAddresses: text('cc_addresses').array(),
     /** Null until the provider has accepted an outgoing message. */
     externalId: text('external_id'),
     /** The sender's own key for an outgoing message: see `messageSendSchema`. */
@@ -117,5 +128,23 @@ export const message = pgTable(
       foreignColumns: [conversation.workspaceId, conversation.id],
     }).onDelete('cascade'),
     index('message_conversation_idx').on(t.workspaceId, t.conversationId, t.id),
+  ],
+)
+
+/** Contact addresses whose earlier mail has been copied, so that a new one gets its own first copy. */
+export const mailSyncedAddress = pgTable(
+  'mail_synced_address',
+  {
+    workspaceId: workspaceId(),
+    accountId: uuid('account_id').notNull(),
+    address: text('address').notNull(),
+    syncedAt: time('synced_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.address] }),
+    foreignKey({
+      columns: [t.workspaceId, t.accountId],
+      foreignColumns: [integrationAccount.workspaceId, integrationAccount.id],
+    }).onDelete('cascade'),
   ],
 )

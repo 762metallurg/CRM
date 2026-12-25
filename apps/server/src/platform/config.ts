@@ -2,6 +2,44 @@ import { z } from 'zod'
 
 const devSecret = 'nytka-development-secret-do-not-use-in-production'
 
+export interface GoogleConfig {
+  clientId: string
+  clientSecret: string
+  /** Lower case. Never empty. */
+  allowedEmails: ReadonlySet<string>
+  urls: { auth: string; token: string; revoke: string; gmail: string; calendar: string }
+}
+
+function googleConfig(env: {
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  GOOGLE_ALLOWED_EMAILS?: string
+  GOOGLE_API_URL?: string
+}): GoogleConfig | null {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim()
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim()
+  const allowedEmails = new Set(
+    (env.GOOGLE_ALLOWED_EMAILS ?? '')
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  )
+  if (!clientId || !clientSecret || allowedEmails.size === 0) return null
+  const fake = env.GOOGLE_API_URL?.replace(/\/$/, '') || undefined
+  return {
+    clientId,
+    clientSecret,
+    allowedEmails,
+    urls: {
+      auth: `${fake ?? 'https://accounts.google.com'}/o/oauth2/v2/auth`,
+      token: `${fake ?? 'https://oauth2.googleapis.com'}/token`,
+      revoke: `${fake ?? 'https://oauth2.googleapis.com'}/revoke`,
+      gmail: `${fake ?? 'https://gmail.googleapis.com'}/gmail/v1/users/me`,
+      calendar: `${fake ?? 'https://www.googleapis.com'}/calendar/v3`,
+    },
+  }
+}
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -17,6 +55,13 @@ const schema = z
     ENCRYPTION_KEY: z.string().min(32).optional(),
     // Tests point this at a stand-in.
     TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
+    // Google sign-in for Gmail and Calendar. Without all three the feature is off.
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    // Comma-separated addresses that may be connected. Empty means nobody.
+    GOOGLE_ALLOWED_EMAILS: z.string().optional(),
+    // Tests point this at a stand-in, which then serves every Google host.
+    GOOGLE_API_URL: z.url().optional().or(z.literal('')),
     // A header the platform sets to the visitor's address. Only safe when clients cannot reach the app around it.
     CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   })
@@ -41,6 +86,7 @@ const schema = z
       authSecret: env.BETTER_AUTH_SECRET ?? devSecret,
       encryptionKey: env.ENCRYPTION_KEY ?? env.BETTER_AUTH_SECRET ?? devSecret,
       telegramApiUrl: env.TELEGRAM_API_URL,
+      google: googleConfig(env),
     }
   })
 

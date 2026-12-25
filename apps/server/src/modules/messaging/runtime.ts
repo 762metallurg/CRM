@@ -1,5 +1,6 @@
-import type { IntegrationProvider } from '@nytka/shared'
+import type { ChatProvider } from '@nytka/shared'
 import type { ChannelAdapter } from '../../integrations/channel.ts'
+import type { EmailAdapter } from '../../integrations/email.ts'
 import { simulator } from '../../integrations/simulator/adapter.ts'
 import { type TelegramApi, telegramApi } from '../../integrations/telegram/adapter.ts'
 import type { Config } from '../../platform/config.ts'
@@ -13,7 +14,9 @@ export interface Messaging {
   events: Events
   jobs: Jobs
   telegram: TelegramApi
-  adapters: Record<IntegrationProvider, ChannelAdapter>
+  adapters: Record<ChatProvider, ChannelAdapter>
+  /** For sending email; null when Google is not set up. Filled by `createGoogle`. */
+  email: { adapter: EmailAdapter; accessToken(accountId: string): Promise<string> } | null
   /** Where Telegram delivers to; null where it cannot reach the server, which then asks instead. */
   webhookBase: string | null
   /** Told when accounts are connected or removed, to start and stop polling. */
@@ -28,6 +31,7 @@ export function createMessaging(config: Config, jobs: Jobs = { sendMessage: asyn
     jobs,
     telegram,
     adapters: { telegram, simulator },
+    email: null,
     webhookBase: config.appUrl.startsWith('https://') ? config.appUrl : null,
     accountsChanged: () => {},
   }

@@ -4,6 +4,7 @@ export {
   insertNotes,
   type NewActivity,
   recordActivities,
+  recordMeeting,
   recordMessage,
   relinkMessages,
   removeTaskActivities,

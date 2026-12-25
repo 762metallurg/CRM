@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
+import { loadConfig } from '../../platform/config.ts'
 import { createDb } from '../../platform/db.ts'
 import { createCallerFactory } from '../../platform/trpc.ts'
 import { appRouter } from '../../router.ts'
 import { testDatabaseUrl } from '../../test/database.ts'
 import { testWorkspace } from '../../test/workspace.ts'
+import { createGoogle } from '../google/index.ts'
 import { membership, user } from '../identity/index.ts'
 
 const db = createDb(testDatabaseUrl())
@@ -21,6 +23,7 @@ describe('notes', () => {
     const teammate = createCallerFactory(appRouter)({
       db,
       messaging: author.messaging,
+      google: createGoogle(db, loadConfig({}), author.messaging),
       user: { id: colleague.id, name: 'Софія', email },
       membership: { workspaceId: author.workspaceId, workspaceName: 'Shared', role: 'member' },
     })

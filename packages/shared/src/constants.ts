@@ -45,7 +45,12 @@ export const maxDealContacts = 20
 /** Cards one board column shows; its count and totals cover every deal in the stage. */
 export const boardColumnSize = 100
 
-export const integrationProviders = ['telegram', 'simulator'] as const
+/** Accounts that carry chat messages through a `ChannelAdapter`. */
+export const chatProviders = ['telegram', 'simulator'] as const
+export type ChatProvider = (typeof chatProviders)[number]
+
+/** `google` carries email and the calendar, through interfaces of their own. */
+export const integrationProviders = [...chatProviders, 'google'] as const
 export type IntegrationProvider = (typeof integrationProviders)[number]
 
 export const messageKinds = ['text', 'photo', 'document', 'voice', 'video', 'sticker', 'other'] as const
@@ -57,3 +62,30 @@ export type MessageStatus = (typeof messageStatuses)[number]
 
 /** Telegram's own limit for one text message. */
 export const maxMessageLength = 4096
+
+/** What a Google account may be allowed to do. A person can grant some and refuse others. */
+export const googleScopes = {
+  mailRead: 'https://www.googleapis.com/auth/gmail.readonly',
+  mailSend: 'https://www.googleapis.com/auth/gmail.send',
+  calendar: 'https://www.googleapis.com/auth/calendar.events.readonly',
+} as const
+export type GoogleFeature = keyof typeof googleScopes
+
+/** How a connect attempt ended: the `google` parameter of the settings page it returns to. */
+export const googleConnectResults = [
+  'connected',
+  'denied',
+  'expired',
+  'forbidden',
+  'not_allowed',
+  'in_use',
+  'no_access',
+  'failed',
+] as const
+export type GoogleConnectResult = (typeof googleConnectResults)[number]
+
+/** How far back the first copy of a contact's mail goes. */
+export const mailHistoryDays = 30
+export const googleSyncMinutes = 2
+export const maxEmailSubjectLength = 500
+export const maxEmailLength = 20_000

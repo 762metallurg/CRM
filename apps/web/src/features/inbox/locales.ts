@@ -1,7 +1,7 @@
 // Owned by the inbox feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
 export const en = {
   filters: { label: 'Which chats to show', all: 'All', unanswered: 'Unanswered' },
-  provider: { telegram: 'Telegram', simulator: 'Simulator' },
+  provider: { telegram: 'Telegram', simulator: 'Simulator', google: 'Gmail' },
   kind: {
     photo: 'Photo',
     document: 'File',
@@ -117,7 +117,7 @@ export const uk: Omit<typeof en, Plural> & {
   navUnread_many: string
 } = {
   filters: { label: 'Які чати показати', all: 'Усі', unanswered: 'Без відповіді' },
-  provider: { telegram: 'Telegram', simulator: 'Симулятор' },
+  provider: { telegram: 'Telegram', simulator: 'Симулятор', google: 'Gmail' },
   kind: {
     photo: 'Фото',
     document: 'Файл',

@@ -1,3 +1,4 @@
+export { listEmailAddresses } from './channels.ts'
 export { assertCompany, createCompany, findOrCreateCompany } from './companies.ts'
 export { companiesRouter, contactsRouter } from './router.ts'
 export { matchesSearch } from './search-text.ts'

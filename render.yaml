@@ -11,3 +11,10 @@ services:
         sync: false # paste the connection string from Neon
       - key: BETTER_AUTH_SECRET
         generateValue: true
+      # Gmail and Calendar; optional. See docs/PLAN.md, "Phase 4".
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_ALLOWED_EMAILS
+        sync: false
