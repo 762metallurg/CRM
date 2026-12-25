@@ -114,6 +114,27 @@ describe('contacts', () => {
     ])
   })
 
+  it('finds the exact company when a longer name sharing its start is older', async () => {
+    const { api } = await testWorkspace(db)
+    await api.contacts.create({ name: 'A', companyName: 'Явірник' })
+    await api.contacts.create({ name: 'B', companyName: 'Явір' })
+    await api.contacts.create({ name: 'C', companyName: 'явір' })
+    expect(names(await api.companies.list({}))).toEqual(['Явір', 'Явірник'])
+  })
+
+  it('finds a company by its phone in local or international form', async () => {
+    const { api } = await testWorkspace(db)
+    const local = await api.companies.create({ name: 'Місцева', phone: '067 123-45-67' })
+    await api.companies.create({ name: 'Міжнародна', phone: '+38 (050) 111 22 33' })
+    for (const q of ['+380671234567', '0671234567']) {
+      expect(
+        (await api.companies.list({ q })).items.map((c) => c.id),
+        q,
+      ).toEqual([local.id])
+    }
+    expect(names(await api.companies.list({ q: '0501112233' }))).toEqual(['Міжнародна'])
+  })
+
   it('never lets one workspace read or change another', async () => {
     const mine = await testWorkspace(db)
     const theirs = await testWorkspace(db, 'Софія')

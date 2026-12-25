@@ -88,7 +88,7 @@ test('works on a phone, in the dark theme', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Пошук', exact: true }).click()
   await dialog(page).getByRole('combobox').fill('yavir')
-  const found = dialog(page).getByRole('option', { name: /ТОВ «Явір»/ })
+  const found = dialog(page).getByRole('option', { name: /^ТОВ «Явір»/ })
   await expect(found).toBeVisible()
   await expectAccessible(page)
   await found.click()

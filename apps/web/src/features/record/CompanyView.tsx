@@ -2,6 +2,7 @@ import { useMutation, usePrefetchInfiniteQuery, useQuery } from '@tanstack/react
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
+import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { Composer } from './Composer.tsx'
@@ -23,6 +24,7 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
   usePrefetchInfiniteQuery(timelineOptions(record))
   const openRecord = useOpenRecord()
   const deleteRecord = useDeleteRecord(record, onClose)
+  const mounted = useMounted()
 
   const update = useMutation({
     ...trpc.companies.update.mutationOptions(
@@ -48,7 +50,10 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
   const save = (changes: Changes) => update.mutateAsync({ id, ...changes })
 
   const changeOwner = (owner: Member | null) =>
-    void save({ ownerId: owner?.id ?? null }).catch(() => toast.error(t('record.saveFailed'), { toasterId }))
+    void save({ ownerId: owner?.id ?? null }).catch(() =>
+      // The panel's toaster is gone with the panel.
+      toast.error(t('record.saveFailed'), { toasterId: mounted.current ? toasterId : undefined }),
+    )
 
   return (
     <Frame

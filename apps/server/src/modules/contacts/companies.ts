@@ -1,5 +1,5 @@
 import type { companyCreateSchema, companyListSchema, companyUpdateSchema } from '@nytka/shared'
-import { normalizeText } from '@nytka/shared'
+import { normalizePhone, normalizeText } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
@@ -11,7 +11,7 @@ import { company, contact } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
 
 export const companySearchText = (c: { name: string; domain?: string | null; phone?: string | null }) =>
-  normalizeText([c.name, c.domain, c.phone?.replace(/[^\d+]/g, '')].filter(Boolean).join(' '))
+  normalizeText([c.name, c.domain, c.phone && normalizePhone(c.phone)].filter(Boolean).join(' '))
 
 const live = (ctx: ServiceContext) => and(eq(company.workspaceId, ctx.workspaceId), isNull(company.deletedAt))
 const byName = sql`${company.name} collate "uk-x-icu"`
@@ -79,13 +79,14 @@ export const createCompany = (ctx: ServiceContext, input: z.infer<typeof company
 
 /** The existing company of that name, ignoring case and apostrophe style, or a new one. */
 export async function findOrCreateCompany(tx: Tx, ctx: ServiceContext, name: string) {
-  const [existing] = await tx
+  // The search text starts with the name, so this narrows by index; longer names share the prefix.
+  const candidates = await tx
     .select({ id: company.id, name: company.name })
     .from(company)
     .where(and(live(ctx), sql`${company.searchText} like ${`${normalizeText(name).replace(/[\\%_]/g, '\\$&')}%`}`))
     .orderBy(company.id)
-    .limit(1)
-  if (existing && normalizeText(existing.name) === normalizeText(name)) return existing.id
+  const existing = candidates.find((candidate) => normalizeText(candidate.name) === normalizeText(name))
+  if (existing) return existing.id
   return (await insertCompany(tx, ctx, { name })).id
 }
 

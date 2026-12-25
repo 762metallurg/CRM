@@ -1,13 +1,14 @@
-import type { ImportRow, ImportSkipReason } from '@nytka/shared'
+import type { ImportDropReason, ImportRow, ImportSkipReason } from '@nytka/shared'
 import { normalizeText } from '@nytka/shared'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
-import { recordActivities } from '../timeline/index.ts'
+import { insertNotes, recordActivities } from '../timeline/index.ts'
 import { type ChannelInput, channelRows, contactSearchText, normalizeChannel } from './channels.ts'
 import { companySearchText } from './companies.ts'
 import { company, contact, contactChannel } from './schema.ts'
 
 const maxLength = 200
+const maxNoteLength = 10_000
 const emailPattern = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
 
 interface Candidate {
@@ -17,6 +18,9 @@ interface Candidate {
   channels: ChannelInput[]
   /** Email and phone channels as `kind:normalized`, for duplicate detection. */
   keys: string[]
+  note: string
+  /** Values that are not an address or number, so the contact is created without them. */
+  dropped: { reason: ImportDropReason; values: string[] }[]
 }
 
 /** The row as a contact to create, or why it cannot be one. */
@@ -29,11 +33,22 @@ function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
   const phones = list(row.phones)
   const telegram = clean(row.telegram)
 
+  const note = (row.note ?? '').replace(/\r\n?/g, '\n').trim()
+
   if (!name) return 'noName'
-  if ([name, companyName, telegram, ...emails, ...phones].some((value) => value.length > maxLength)) return 'tooLong'
-  if (!emails.every((value) => emailPattern.test(value))) return 'invalidEmail'
+  if ([name, companyName, telegram].some((value) => value.length > maxLength)) return 'tooLong'
+  if (note.length > maxNoteLength) return 'noteTooLong'
+
+  const dropped: Candidate['dropped'] = []
+  const usable = (values: string[], reason: ImportDropReason, valid: (value: string) => boolean) => {
+    const ok = (value: string) => value.length <= maxLength && valid(value)
+    const bad = values.filter((value) => !ok(value))
+    if (bad.length) dropped.push({ reason, values: bad })
+    return values.filter(ok)
+  }
+  const goodEmails = usable(emails, 'invalidEmail', (value) => emailPattern.test(value))
   // Letters are allowed for extensions ("доб. 12"), but a number needs digits.
-  if (!phones.every((value) => value.replace(/\D/g, '').length >= 5)) return 'invalidPhone'
+  const goodPhones = usable(phones, 'invalidPhone', (value) => value.replace(/\D/g, '').length >= 5)
 
   const channels: ChannelInput[] = []
   const keys = new Set<string>()
@@ -43,11 +58,19 @@ function readRow(row: ImportRow, index: number): Candidate | ImportSkipReason {
     keys.add(key)
     channels.push(channel)
   }
-  for (const value of emails) add({ kind: 'email', value })
-  for (const value of phones) add({ kind: 'phone', value })
+  for (const value of goodEmails) add({ kind: 'email', value })
+  for (const value of goodPhones) add({ kind: 'phone', value })
   if (telegram) add({ kind: 'telegram', value: telegram })
 
-  return { index, name, company: companyName, channels, keys: [...keys].filter((k) => !k.startsWith('telegram:')) }
+  return {
+    index,
+    name,
+    company: companyName,
+    channels,
+    keys: [...keys].filter((k) => !k.startsWith('telegram:')),
+    note,
+    dropped,
+  }
 }
 
 /** The `kind:normalized` keys already used by a live contact of this workspace. */
@@ -112,10 +135,31 @@ export async function findOrCreateCompanies(tx: Tx, ctx: ServiceContext, names: 
   return { ids, created }
 }
 
+/** Puts each row's comment on its new contact's timeline. */
+async function addNotes(
+  tx: Tx,
+  ctx: ServiceContext,
+  rows: { body: string; contactId: string; companyId: string | null }[],
+) {
+  const ids = await newIds(tx, rows.length)
+  const createdAt = new Date()
+  const notes = rows.map((row, i) => ({ ...row, id: ids[i] as string }))
+  await insertNotes(
+    tx,
+    ctx,
+    notes.map(({ id, body }) => ({ id, body, createdAt })),
+  )
+  await recordActivities(
+    tx,
+    ctx,
+    notes.map(({ id, contactId, companyId }) => ({ type: 'note' as const, noteId: id, contactId, companyId })),
+  )
+}
+
 /**
  * Creates one batch of contacts in one transaction. A row is skipped when it is not a valid contact or when
- * its email or phone already belongs to a contact, including an earlier row. `index` is the row's place in
- * the batch.
+ * its email or phone already belongs to a contact, including an earlier row. An email or phone that is not one
+ * is left out and reported in `dropped`. `index` is the row's place in the batch.
  */
 export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
   const skipped: { index: number; reason: ImportSkipReason }[] = []
@@ -126,6 +170,7 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
     else candidates.push(read)
   })
 
+  const dropped: ({ index: number } & Candidate['dropped'][number])[] = []
   const imported = await ctx.db.transaction(async (tx) => {
     // One import at a time per workspace, or two could both pass the duplicate check.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`import:${ctx.workspaceId}`}, 0))`)
@@ -145,6 +190,7 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
       for (const key of candidate.keys) taken.add(key)
       return true
     })
+    for (const { index, dropped: left } of accepted) dropped.push(...left.map((value) => ({ index, ...value })))
     if (accepted.length === 0) return 0
 
     const companies = await findOrCreateCompanies(
@@ -170,8 +216,16 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
       ...companies.created.map((companyId) => ({ type: 'imported' as const, companyId })),
       ...contacts.map((c) => ({ type: 'imported' as const, contactId: c.id, companyId: c.companyId })),
     ])
+    await addNotes(
+      tx,
+      ctx,
+      contacts.flatMap((c, i) => {
+        const body = accepted[i]?.note
+        return body ? [{ body, contactId: c.id, companyId: c.companyId }] : []
+      }),
+    )
     return contacts.length
   })
 
-  return { imported, skipped: skipped.sort((a, b) => a.index - b.index) }
+  return { imported, skipped: skipped.sort((a, b) => a.index - b.index), dropped }
 }

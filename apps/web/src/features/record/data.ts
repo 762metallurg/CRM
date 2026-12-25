@@ -13,6 +13,8 @@ export type Activity = TimelinePage['items'][number]
 /** Messages raised from inside the open panel go to its own toaster. */
 export const toasterId = 'record'
 export const undoDuration = 10_000
+/** A failure nobody is looking at stays long enough to be read and copied from. */
+export const lostDuration = 20_000
 
 export const isNotFound = (error: unknown) => error instanceof TRPCClientError && error.data?.code === 'NOT_FOUND'
 export const retryUnlessNotFound = (failures: number, error: unknown) => !isNotFound(error) && failures < 2

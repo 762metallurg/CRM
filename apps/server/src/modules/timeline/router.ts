@@ -12,8 +12,8 @@ export const timelineRouter = router({
     .mutation(({ ctx, input }) => updateNote(ctx.service, input.id, input.body)),
   deleteNote: workspaceProcedure
     .input(idSchema)
-    .mutation(({ ctx, input }) => setNoteDeleted(ctx.service, input.id, true)),
+    .mutation(({ ctx, input }) => setNoteDeleted(ctx.service, input.id, true, ctx.membership.role === 'owner')),
   restoreNote: workspaceProcedure
     .input(idSchema)
-    .mutation(({ ctx, input }) => setNoteDeleted(ctx.service, input.id, false)),
+    .mutation(({ ctx, input }) => setNoteDeleted(ctx.service, input.id, false, ctx.membership.role === 'owner')),
 })

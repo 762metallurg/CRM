@@ -11,11 +11,12 @@ export const targets = [
   'email',
   'phone',
   'telegram',
+  'comment',
 ] as const
 export type Target = (typeof targets)[number]
 
 /** These may take several columns; any other field takes one. */
-const repeatable = new Set<Target>(['skip', 'email', 'phone'])
+const repeatable = new Set<Target>(['skip', 'email', 'phone', 'comment'])
 
 /** Lower case, one kind of apostrophe, punctuation as spaces. */
 const simplify = (header: string) =>
@@ -69,6 +70,24 @@ const exact: [Target, string[]][] = [
     ],
   ],
   ['telegram', ['telegram', 'telegram username', 'телеграм', 'телеграмм', 'нік telegram', 'tg']],
+  [
+    'comment',
+    [
+      'comment',
+      'comments',
+      'note',
+      'notes',
+      'коментар',
+      'коментарі',
+      'нотатка',
+      'нотатки',
+      'примітка',
+      'примітки',
+      'комментарий',
+      'примечание',
+      'заметки',
+    ],
+  ],
 ]
 
 // Looser, for the many variants: "E-mail 1 - Value", "Робочий телефон", "Phone (mobile)".
@@ -116,11 +135,12 @@ export function toImportRow(cells: string[], mapping: Target[]) {
   const values = (target: Target) => mapping.flatMap((t, i) => (t === target && cells[i] ? [cells[i]] : []))
   const list = (target: Target) =>
     values(target)
-      .flatMap((cell) => cell.split(/[;,\n|]| \/ /))
+      .flatMap((cell) => cell.split(/:::|[;,\n|]| \/ /))
       .map((value) => cap(value.trim()))
       .filter(Boolean)
       .slice(0, maxImportChannels)
-  const first = (target: Target) => cap(values(target)[0] ?? '')
+  // Google Contacts joins several values of one field with " ::: ".
+  const first = (target: Target) => cap(values(target)[0]?.split(':::')[0]?.trim() ?? '')
   const name = first('name') || [first('firstName'), first('middleName'), first('lastName')].filter(Boolean).join(' ')
   return {
     name: cap(name),
@@ -128,6 +148,8 @@ export function toImportRow(cells: string[], mapping: Target[]) {
     emails: list('email'),
     phones: list('phone'),
     telegram: first('telegram'),
+    // Kept as written, line breaks included; one over the server's limit, as above.
+    note: values('comment').join('\n').slice(0, 10_001),
   } satisfies ImportRow
 }
 

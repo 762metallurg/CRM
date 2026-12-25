@@ -85,7 +85,23 @@ it('builds a row from mapped cells', () => {
     emails: ['a@x.ua', 'b@x.ua'],
     phones: ['067', '050', '+1'],
     telegram: '',
+    note: '',
   })
+})
+
+it('takes comment columns as one note, however long', () => {
+  expect(detectMapping(['Name', 'Коментар', 'Notes'])).toEqual(['name', 'comment', 'comment'])
+  const long = 'а'.repeat(500)
+  expect(toImportRow(['A', long, 'b; c'], ['name', 'comment', 'comment']).note).toBe(`${long}\nb; c`)
+})
+
+it('splits the values Google Contacts joins with " ::: "', () => {
+  expect(
+    toImportRow(
+      ['Олена', 'Явір ::: Обрій', 'a@x.ua ::: b@x.ua', '+380 67 111 ::: 050 222'],
+      ['name', 'company', 'email', 'phone'],
+    ),
+  ).toMatchObject({ company: 'Явір', emails: ['a@x.ua', 'b@x.ua'], phones: ['+380 67 111', '050 222'] })
 })
 
 it('splits batches by count and size', () => {

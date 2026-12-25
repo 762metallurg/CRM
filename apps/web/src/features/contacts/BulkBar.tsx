@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { undoToast } from '../../components/undo-toast.ts'
 import { invalidateRecords } from '../../lib/invalidate.ts'
 import { trpc } from '../../lib/trpc.ts'
+import { inChunks } from './chunks.ts'
 
 interface Props {
   selected: { id: string; ownerId: string | null }[]
@@ -16,11 +17,6 @@ interface Props {
   onClear: () => void
 }
 
-/** The server takes a limited number of ids at once, and more can be selected. */
-async function inChunks(ids: string[], run: (chunk: string[]) => Promise<unknown>) {
-  for (let at = 0; at < ids.length; at += maxBulkIds) await run(ids.slice(at, at + maxBulkIds))
-}
-
 export function BulkBar({ selected, members, onDone, onClear }: Props) {
   const { t } = useTranslation()
   const remove = useMutation(trpc.contacts.delete.mutationOptions())
@@ -28,30 +24,44 @@ export function BulkBar({ selected, members, onDone, onClear }: Props) {
   const assign = useMutation(trpc.contacts.assign.mutationOptions())
   const busy = remove.isPending || assign.isPending
 
-  async function apply(action: () => Promise<unknown>, message: string, undo: () => Promise<unknown>) {
-    try {
-      await action()
-    } catch {
+  /** The server takes a limited number of ids at once, and more can be selected. */
+  const chunked = (ids: string[], run: (chunk: string[]) => Promise<unknown>) => inChunks(ids, maxBulkIds, run)
+
+  async function every(ids: string[], run: (chunk: string[]) => Promise<unknown>) {
+    if (!(await chunked(ids, run)).ok) throw new Error('bulk action interrupted')
+  }
+
+  async function apply(
+    ids: string[],
+    action: (chunk: string[]) => Promise<unknown>,
+    message: string,
+    partly: 'contacts.partlyDeleted' | 'contacts.partlyAssigned',
+    undo: (applied: string[]) => Promise<unknown>,
+  ) {
+    const { ok, done, attempted } = await chunked(ids, action)
+    // Also after a failure: earlier chunks may have gone through.
+    void invalidateRecords()
+    if (!ok && done === 0) {
       toast.error(t('contacts.actionFailed'))
       return
-    } finally {
-      // Also after a failure: earlier chunks may have gone through.
-      void invalidateRecords()
     }
-    onDone()
-    undoToast(message, {
+    // After a partial failure the rest stays selected, ready to try again.
+    if (ok) onDone()
+    undoToast(ok ? message : t(partly, { count: ids.length, done }), {
       undo: t('contacts.undo'),
       failed: t('contacts.actionFailed'),
-      run: () => undo().finally(invalidateRecords),
+      run: () => undo(attempted).finally(invalidateRecords),
     })
   }
 
   function deleteSelected() {
     const ids = selected.map((row) => row.id)
     void apply(
-      () => inChunks(ids, (chunk) => remove.mutateAsync({ ids: chunk })),
+      ids,
+      (chunk) => remove.mutateAsync({ ids: chunk }),
       t('contacts.deleted', { count: ids.length }),
-      () => inChunks(ids, (chunk) => restore.mutateAsync({ ids: chunk })),
+      'contacts.partlyDeleted',
+      (applied) => every(applied, (chunk) => restore.mutateAsync({ ids: chunk })),
     )
   }
 
@@ -60,12 +70,15 @@ export function BulkBar({ selected, members, onDone, onClear }: Props) {
     // Undo gives every contact back to whoever had it.
     const previous = Map.groupBy(selected, (row) => row.ownerId)
     void apply(
-      () => inChunks(ids, (chunk) => assign.mutateAsync({ ids: chunk, ownerId })),
+      ids,
+      (chunk) => assign.mutateAsync({ ids: chunk, ownerId }),
       t('contacts.assigned', { count: ids.length }),
-      async () => {
+      'contacts.partlyAssigned',
+      async (applied) => {
+        const changed = new Set(applied)
         for (const [owner, rows] of previous)
-          await inChunks(
-            rows.map((row) => row.id),
+          await every(
+            rows.map((row) => row.id).filter((id) => changed.has(id)),
             (chunk) => assign.mutateAsync({ ids: chunk, ownerId: owner }),
           )
       },

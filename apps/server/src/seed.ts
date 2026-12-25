@@ -1,19 +1,32 @@
 // Fills a user's workspace with sample data: pnpm --filter @nytka/server seed <user-email> [count]
+// Anything but a local development database also needs --allow-remote.
 import { normalizeEmail } from '@nytka/shared'
 import { eq } from 'drizzle-orm'
 import { seedWorkspace } from './modules/contacts/index.ts'
 import { ensureMembership, user } from './modules/identity/index.ts'
 import { loadConfig } from './platform/config.ts'
 import { createDb } from './platform/db.ts'
+import { seedRefusal } from './platform/seed-guard.ts'
 
-const [email, countText = '200'] = process.argv.slice(2)
+const allowFlag = '--allow-remote'
+const args = process.argv.slice(2)
+const [email, countText = '200'] = args.filter((arg) => arg !== allowFlag)
 const count = Number(countText)
 if (!email || !Number.isInteger(count) || count < 1 || count > 100_000) {
   console.error('Usage: pnpm --filter @nytka/server seed <user-email> [count, 1 to 100000]')
   process.exit(1)
 }
 
-const db = createDb(loadConfig().databaseUrl)
+const config = loadConfig()
+const refusal = seedRefusal(config)
+if (refusal && !args.includes(allowFlag)) {
+  console.error(
+    `Not seeding: ${refusal}. Sample records would be mixed into real ones; pass ${allowFlag} to do it anyway.`,
+  )
+  process.exit(1)
+}
+
+const db = createDb(config.databaseUrl)
 const [account] = await db
   .select({ id: user.id, name: user.name })
   .from(user)

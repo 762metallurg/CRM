@@ -12,7 +12,9 @@
 ## 2. Navigation
 
 Sidebar: **Today · Inbox · Deals · Contacts · Companies · Tasks · Reports**, with Automations and Settings
-at the bottom. Global search and the command menu are on `Ctrl/Cmd+K` from anywhere.
+at the bottom. Global search is on `Ctrl/Cmd+F` or `Ctrl/Cmd+K` from anywhere; the button shows `Ctrl F`. It takes the place
+of the browser's find, which stays reachable: pressing `Ctrl/Cmd+F` again while search is open is left to the
+browser, as is pressing it while a form or the import dialog is open. The command menu will share `Ctrl/Cmd+K`.
 
 ## 3. Key screens
 
@@ -74,7 +76,8 @@ Meetings and tasks differ by icon as well as colour.
 | Import | Upload, map columns, preview, report of skipped rows |
 | Small screens | Today, Inbox and record panel must work on a phone; board becomes a stage-switched list |
 
-Suggested shortcuts: `C` create, `/` search, `J/K` move in lists, `Enter` open, `Esc` close, `?` help.
+Shortcuts: `J/K` move in lists, `Enter` open, `Esc` close. `C` create and `/` search come with the command
+menu in Phase 2, as does `?` help.
 Single-key shortcuts must not fire while typing, and must be possible to turn off (WCAG 2.1.4).
 
 ## 5. Ukrainian and English

@@ -129,6 +129,9 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       })),
     },
   ].filter((group) => group.options.length > 0)
+  // People listed only for their company follow it, so that Enter on a company's name opens the company.
+  if (data?.contacts.every((c) => c.viaCompany))
+    groups.sort((a, b) => Number(b.name === 'companies') - Number(a.name === 'companies'))
 
   const options = groups.flatMap((group) => group.options)
   const active = options.find((option) => option.key === pickedKey) ?? options[0]

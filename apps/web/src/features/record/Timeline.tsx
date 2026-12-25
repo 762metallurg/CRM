@@ -29,7 +29,7 @@ export function Timeline({ record, contactNames }: { record: RecordRef; contactN
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const timeline = useInfiniteQuery(timelineOptions(record))
-  const me = useQuery(trpc.identity.me.queryOptions()).data?.user.id
+  const me = useQuery(trpc.identity.me.queryOptions()).data
   const key = timelineKey(record)
   // One queue, so that an Undo can never overtake its own delete.
   const scope = { id: 'record-notes' }
@@ -108,7 +108,8 @@ export function Timeline({ record, contactNames }: { record: RecordRef; contactN
             item={item}
             about={item.contactId ? contactNames?.get(item.contactId) : undefined}
             onCompany={'companyId' in record}
-            own={item.authorId !== null && item.authorId === me}
+            own={item.authorId !== null && item.authorId === me?.user.id}
+            owner={me?.role === 'owner'}
             continues={index < items.length - 1 || timeline.hasNextPage}
             onSave={(body) => update.mutateAsync({ id: item.noteId as string, body })}
             onDelete={() => void deleteNote(item.noteId as string)}
@@ -136,12 +137,14 @@ interface EntryProps {
   about: string | undefined
   onCompany: boolean
   own: boolean
+  /** A workspace owner may delete anyone's note, though not rewrite it. */
+  owner: boolean
   continues: boolean
   onSave: (body: string) => Promise<unknown>
   onDelete: () => void
 }
 
-function Entry({ item, about, onCompany, own, continues, onSave, onDelete }: EntryProps) {
+function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete }: EntryProps) {
   const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -202,21 +205,23 @@ function Entry({ item, about, onCompany, own, continues, onSave, onDelete }: Ent
           <p className="min-w-0 text-sm font-semibold break-words">
             {[title, about, item.type === 'note' && !own && item.actorName].filter(Boolean).join(' · ')}
           </p>
-          {own && item.noteId && draft === null && (
+          {(own || owner) && item.noteId && draft === null && (
             <div className="-my-0.5 flex shrink-0">
-              <Button
-                ref={editButton}
-                variant="ghost"
-                size="icon"
-                className="size-6"
-                aria-label={t('record.note.edit')}
-                onClick={() => {
-                  focusNext.current = 'field'
-                  setDraft(item.noteBody)
-                }}
-              >
-                <Pencil size={13} aria-hidden />
-              </Button>
+              {own && (
+                <Button
+                  ref={editButton}
+                  variant="ghost"
+                  size="icon"
+                  className="size-6"
+                  aria-label={t('record.note.edit')}
+                  onClick={() => {
+                    focusNext.current = 'field'
+                    setDraft(item.noteBody)
+                  }}
+                >
+                  <Pencil size={13} aria-hidden />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"

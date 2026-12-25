@@ -1,6 +1,9 @@
 import { type FocusEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { cn } from '../../lib/cn.ts'
+import { useMounted } from '../../lib/mounted.ts'
+import { lostDuration } from './data.ts'
 
 export const inputClass = 'min-h-9 w-full min-w-0 rounded-lg border border-control bg-surface px-2 text-sm'
 
@@ -39,6 +42,7 @@ export function InlineText({
   const input = useRef<HTMLInputElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const focusNext = useRef<'input' | 'button' | null>(null)
+  const mounted = useMounted()
 
   useEffect(() => {
     if (focusNext.current === 'input') input.current?.select()
@@ -65,6 +69,11 @@ export function InlineText({
     try {
       await onSave(next)
     } catch {
+      // The panel closed or moved to another record: say so app-wide, with the text so it is not lost.
+      if (!mounted.current) {
+        toast.error(t('record.saveLost', { field: label }), { description: next || undefined, duration: lostDuration })
+        return
+      }
       // Bring the typed text back. Focus stays wherever the user has moved to.
       setDraft((current) => current ?? draft)
       setError('failed')

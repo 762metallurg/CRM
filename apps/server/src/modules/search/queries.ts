@@ -1,5 +1,5 @@
 // Search may read other modules' tables, read-only.
-import { and, type Column, desc, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm'
+import { and, type Column, desc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import { company, contact, contactChannel } from '../contacts/schema.ts'
@@ -44,7 +44,7 @@ const primary = (kind: 'email' | 'phone') =>
   >`(select ${contactChannel.value} from ${contactChannel} where ${contactChannel.contactId} = ${contact.id}
     and ${contactChannel.kind} = ${kind} and ${contactChannel.isPrimary} limit 1)`
 
-export const contactMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+const selectContacts = (db: Executor) =>
   db
     .select({
       id: contact.id,
@@ -55,9 +55,29 @@ export const contactMatches = (db: Executor, ctx: ServiceContext, words: string[
     })
     .from(contact)
     .leftJoin(company, and(eq(company.id, contact.companyId), isNull(company.deletedAt)))
-    .where(and(eq(contact.workspaceId, ctx.workspaceId), isNull(contact.deletedAt), matches(contact.searchText, words)))
+
+const liveContact = (ctx: ServiceContext) => and(eq(contact.workspaceId, ctx.workspaceId), isNull(contact.deletedAt))
+
+export const contactMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+  selectContacts(db)
+    .where(and(liveContact(ctx), matches(contact.searchText, words)))
     .orderBy(...ranking(contact.searchText, words), desc(contact.lastActivityAt), contact.id)
     .limit(contactLimit)
+
+/** People of the companies found, to fill the places direct matches left. Served by the company index. */
+export function colleagueMatches(db: Executor, ctx: ServiceContext, companyIds: string[], found: string[]) {
+  if (companyIds.length === 0 || found.length >= contactLimit) return Promise.resolve([])
+  return selectContacts(db)
+    .where(
+      and(
+        liveContact(ctx),
+        inArray(contact.companyId, companyIds),
+        found.length ? notInArray(contact.id, found) : undefined,
+      ),
+    )
+    .orderBy(desc(contact.lastActivityAt), contact.id)
+    .limit(contactLimit - found.length)
+}
 
 export const companyMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
   db
