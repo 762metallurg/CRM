@@ -16,6 +16,8 @@
   --accent-ink: var(--color-white);
   --accent-soft: var(--color-indigo-50);
   --danger: var(--color-red-700);
+  --warning: var(--color-amber-800);
+  --warning-soft: var(--color-amber-50);
 }
 
 .dark {
@@ -30,6 +32,8 @@
   --accent-ink: var(--color-slate-950);
   --accent-soft: var(--color-indigo-950);
   --danger: var(--color-red-400);
+  --warning: var(--color-amber-300);
+  --warning-soft: var(--color-amber-950);
 }
 
 @theme inline {
@@ -43,6 +47,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
