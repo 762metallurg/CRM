@@ -1,6 +1,6 @@
-# CRM
+# Nytka
 
-A small-team sales CRM built as a portfolio project. UI in Ukrainian and English.
+Nytka (Ukrainian "нитка", thread) is a small-team sales CRM built as a portfolio project. UI in Ukrainian and English.
 The goals, in order: excellent UX, fast, clean architecture that can grow without over-engineering.
 
 **Status:** planning is done, no code yet. Next step is Phase 0 in [docs/PLAN.md](docs/PLAN.md).
@@ -52,4 +52,13 @@ Check the current official docs before writing against them; do not rely on memo
 
 ## Commands
 
-None yet. Add `dev`, `test`, `lint`, `typecheck`, `db:migrate` and `db:seed` here when Phase 0 creates them.
+Database (Docker Desktop must be running):
+
+```
+docker compose up -d --wait     # start PostgreSQL on localhost:5432
+docker compose down             # stop, keep data (add -v to erase it)
+```
+
+Copy `.env.example` to `.env` for local settings.
+
+Add `dev`, `test`, `lint`, `typecheck`, `db:migrate` and `db:seed` here when Phase 0 creates them.

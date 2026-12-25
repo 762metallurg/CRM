@@ -1,4 +1,7 @@
-# Product plan
+# Nytka: product plan
+
+**Name:** Nytka (Ukrainian "нитка", thread): every customer has one unbroken thread of history and a next step.
+Working name, chosen for now.
 
 ## 1. What we are building
 
@@ -68,10 +71,14 @@ reports, and leave Google for last.
 
 Plan it from Phase 1, not at the end.
 
+- Public on the internet.
 - One click "Try the demo", no signup, realistic Ukrainian and English seed data.
+- Each visitor gets a private copy of the demo workspace, so one visitor cannot spoil it for another.
+  Copies expire after 24 hours. Creation is rate limited and the seed stays small to fit free database limits.
+- No file uploads and no connecting of real accounts in demo workspaces.
 - A **simulator adapter** produces incoming messages and emails, so reviewers see integrations without
   connecting their own accounts.
-- Real outbound sending is disabled; data resets on a schedule.
+- Real outbound sending is disabled.
 
 ## 6. Quality targets
 
@@ -110,9 +117,9 @@ loading state for the cold case.
 | Telegram before WhatsApp | Free, works locally by long polling |
 | `workspace_id` from day one | Cheap now, expensive to add later |
 
-## 9. Open questions
+## 9. Settled on 2026-12-25
 
-- Product name and visual direction (needed before mockups).
-- Should the demo be public on the internet, or shown locally?
-- Is Viber wanted? It is common in Ukraine; its bot terms have not been researched.
-- Local database: install PostgreSQL natively (recommended) or use a free Neon database?
+- Name: Nytka, until a better one appears. Visual direction is in [UX.md](UX.md).
+- The demo is public.
+- No Viber.
+- PostgreSQL runs in Docker ([docker-compose.yml](../docker-compose.yml)).

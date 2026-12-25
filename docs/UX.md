@@ -76,8 +76,12 @@ Single-key shortcuts must not fire while typing, and must be possible to turn of
 
 ## 6. Visual direction
 
-Calm and dense: neutral surfaces, one accent colour, colour reserved for status. Light and dark themes from
-shared tokens. Never use colour as the only signal.
+Calm and dense: neutral slate surfaces, one indigo accent, other colour reserved for status. Light and dark
+themes from shared tokens. Never use colour as the only signal.
+
+- Typeface: Inter, which covers Ukrainian Cyrillic.
+- Signature element: the timeline is drawn as one continuous thread connecting events, and the next step
+  sits at its top.
 
 ## 7. Mockups to make in Figma
 

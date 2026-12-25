@@ -150,8 +150,10 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 
 ## 11. Local development
 
-This machine has Node 26 and Python, but no Docker and no PostgreSQL.
-
-- Recommended: install PostgreSQL natively (`winget search PostgreSQL` to pick the current package).
+- PostgreSQL 18 runs in Docker through [docker-compose.yml](../docker-compose.yml). The app itself runs
+  directly on Node for fast reloads.
+- Docker Desktop is installed per user; if `docker` is not found, its CLI is in
+  `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`.
+- Verified on this image: `uk-x-icu` collation orders Ukrainian names correctly and `pg_trgm` works on Cyrillic.
 - Install pnpm with `npm install -g pnpm`.
-- PGlite is for tests. It is single-connection and memory hungry, so it is not the main dev database.
+- Tests may use PGlite or a separate database in the same container; decide in Phase 0.
