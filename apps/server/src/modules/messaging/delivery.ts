@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { ProviderError } from '../../integrations/channel.ts'
 import type { Db } from '../../platform/db.ts'
 import { sendEmail } from './email-delivery.ts'
@@ -59,7 +59,7 @@ export async function deliver(db: Db, messaging: Messaging, messageId: string) {
     result = { status: 'failed', error: error instanceof ProviderError ? error.code : 'UNAVAILABLE' }
   }
   // Where Telegram delivers to us, a failed send is the only sign that the token no longer works.
-  if (result.error === 'INVALID_TOKEN' && to?.sealedToken) {
+  if (result.error === 'INVALID_TOKEN' && to?.sealedToken && to.provider !== 'google') {
     await db
       .update(integrationAccount)
       .set({ error: result.error })
@@ -69,7 +69,8 @@ export async function deliver(db: Db, messaging: Messaging, messageId: string) {
   await db
     .update(message)
     .set({ ...result, statusAt: sql`now()` })
-    .where(eq(message.id, messageId))
+    // A sync that found the email in the mailbox has already said it went.
+    .where(and(eq(message.id, messageId), ne(message.status, 'sent')))
   messaging.events.publish(taken.workspaceId, { type: 'conversation', id: taken.conversationId })
 }
 

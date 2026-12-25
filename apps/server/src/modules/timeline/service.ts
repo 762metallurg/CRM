@@ -1,6 +1,6 @@
 import type { TimelineRecord } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
@@ -39,9 +39,16 @@ export async function recordMessage(
     messageId: string
     contactId: string | null
     companyId: string | null
+    /** When it was sent, for mail copied later: the timeline orders by id, which then has to be of that time. */
+    at?: Date
   },
 ) {
-  await tx.insert(activity).values({ ...entry, type: 'message' })
+  const { at, ...values } = entry
+  await tx.insert(activity).values({
+    ...values,
+    type: 'message',
+    ...(at && { id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`, occurredAt: at }),
+  })
 }
 
 /** A synced meeting with a contact. Safe to repeat: the contact gets one entry for it. */

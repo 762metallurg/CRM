@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { maxMessageLength, maxPageSize, pageSize } from './constants.ts'
+import { maxEmailLength, maxMessageLength, maxPageSize, pageSize } from './constants.ts'
 import { uuid as id, string } from './records.ts'
 
 const page = {
@@ -24,7 +24,8 @@ export const conversationListSchema = z.object({
 export const messageListSchema = z.object({ conversationId: id, ...page })
 export const messageSendSchema = z.object({
   conversationId: id,
-  text,
+  /** An email reply may be long; the server holds a chat message to `maxMessageLength`. */
+  text: string().trim().min(1).max(maxEmailLength),
   /** Chosen by the sender and repeated with every attempt, so that one message is not sent twice. */
   clientKey: id.optional(),
 })
