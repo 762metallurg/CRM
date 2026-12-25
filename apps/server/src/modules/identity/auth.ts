@@ -45,7 +45,12 @@ export function createAuth(db: Db, config: Config) {
       maxPasswordLength: passwordMaxLength,
       password: { hash: hashPassword, verify: (input) => verifyAndUpgrade(db, input) },
     },
-    advanced: { database: { generateId: false }, ipAddress: { ipAddressHeaders: [clientIpHeader] } },
+    advanced: {
+      database: { generateId: false },
+      ipAddress: { ipAddressHeaders: [clientIpHeader] },
+      // Off by default under test, which would leave the check untested.
+      disableOriginCheck: false,
+    },
     telemetry: { enabled: false },
     databaseHooks: {
       user: {

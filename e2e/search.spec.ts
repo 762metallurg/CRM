@@ -1,11 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { expectAccessible, signUp } from './helpers.ts'
+import { expectAccessible, post, signUp } from './helpers.ts'
 
 test.use({ locale: 'uk-UA' })
 
 /** Records made through the API of the signed-in page. */
 async function create(page: Page, procedure: string, data: object) {
-  const response = await page.request.post(`/trpc/${procedure}`, { data })
+  const response = await post(page, `/trpc/${procedure}`, data)
   expect(response.ok()).toBe(true)
   return (await response.json()).result.data as { id: string }
 }

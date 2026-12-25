@@ -149,7 +149,7 @@ loading state for the cold case.
 - XSS and SQL injection protection is a requirement. Do the hardening in its own pull request after the Phase 1
   review fixes and before Phase 2; the rules then apply to every later phase.
   - **XSS:** send a Content-Security-Policy that runs only the app's own scripts, with `X-Content-Type-Options`,
-    `Referrer-Policy` and frame blocking (the app sets none of these today). No `dangerouslySetInnerHTML` or
+    `Referrer-Policy` and frame blocking. No `dangerouslySetInnerHTML` or
     `innerHTML`. Links built from stored data allow only `http`, `https`, `mailto` and `tel`. Email HTML
     (Phase 4) is sanitised and shown in a sandboxed frame.
   - **SQL injection:** values reach SQL only as parameters, through Drizzle or its `sql` template. No `sql.raw`
@@ -170,8 +170,8 @@ loading state for the cold case.
 
 ## 10. Next steps
 
-1. Argon2id passwords, then XSS, SQL injection, CORS and header hardening (section 9), each in its own pull
-   request.
+1. Argon2id passwords and the hardening in section 9 are done. The rules that stay are in
+   [ARCHITECTURE.md](ARCHITECTURE.md#9-security).
 2. Ask the owner before starting Phase 2.
 
 The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its

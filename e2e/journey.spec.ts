@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { expectAccessible, signUp } from './helpers.ts'
+import { expectAccessible, post, signUp } from './helpers.ts'
 
 test.use({ locale: 'uk-UA' })
 
@@ -94,7 +94,7 @@ for (const [device, size] of [
 
 test('says so when a save fails after the panel was closed', async ({ page }) => {
   await signUp(page)
-  const response = await page.request.post('/trpc/contacts.create', { data: { name: 'Олена Коваль' } })
+  const response = await post(page, '/trpc/contacts.create', { name: 'Олена Коваль' })
   expect(response.ok()).toBe(true)
   await page.goto('/contacts')
   await row(page).click()
@@ -121,7 +121,7 @@ test('says so when a save fails after the panel was closed', async ({ page }) =>
 
 test('drops a selection for good when the filters change', async ({ page }) => {
   await signUp(page)
-  await page.request.post('/trpc/contacts.create', { data: { name: 'Олена Коваль' } })
+  await post(page, '/trpc/contacts.create', { name: 'Олена Коваль' })
   await page.goto('/contacts')
   await page.getByRole('checkbox', { name: 'Вибрати: Олена Коваль' }).check()
   const sort = page.getByRole('combobox', { name: 'Сортування' })

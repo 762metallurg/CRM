@@ -13,7 +13,7 @@
     "test": "pnpm -r --if-present test",
     "test:e2e": "playwright test",
     "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "biome check .",
+    "lint": "biome check . && node scripts/check-banned.ts",
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @nytka/server db:generate",
     "db:migrate": "pnpm --filter @nytka/server db:migrate",
