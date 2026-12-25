@@ -22,7 +22,8 @@ import { formatWhen } from '../../lib/format.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { ImportExport } from '../import/ImportExport.tsx'
+import { ExportButton } from '../export/ExportButton.tsx'
+import { ImportButton } from '../import/ImportButton.tsx'
 import { BulkBar } from './BulkBar.tsx'
 import { NewContactDialog } from './NewContactDialog.tsx'
 
@@ -186,7 +187,8 @@ export function ContactsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>{t('nav.contacts')}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
-          <ImportExport />
+          <ImportButton />
+          <ExportButton />
           <Button onClick={() => add()}>
             <Plus size={16} aria-hidden />
             <span className="sr-only sm:not-sr-only">{t('contacts.add')}</span>
