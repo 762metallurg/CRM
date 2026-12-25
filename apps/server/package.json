@@ -1,0 +1,36 @@
+{
+  "name": "@nytka/server",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./router": "./src/router.ts"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "test": "node --env-file-if-exists=../../.env ./node_modules/vitest/vitest.mjs run",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=../../.env src/platform/migrate.ts"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.32",
+    "@fastify/compress": "9.4.2",
+    "@fastify/static": "11.0.0",
+    "@nytka/shared": "workspace:*",
+    "@trpc/server": "11.37.2",
+    "better-auth": "1.7.32",
+    "drizzle-orm": "1.0.0-rc.6",
+    "fastify": "5.12.10",
+    "pg": "8.23.1",
+    "pg-boss": "12.43.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "1.0.0-rc.6",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

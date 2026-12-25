@@ -111,7 +111,8 @@ Expose the reply window in the UI before the user types, not as a send error.
 ## 6. Events and automation
 
 - Services enqueue a domain event (`deal.stage_changed`, `message.received`, ...) in the same transaction
-  as the change, so neither is lost. Check how pg-boss joins a Drizzle transaction during Phase 0.
+  as the change, so neither is lost: `boss.send(queue, data, { db: fromDrizzle(tx, sql) })`
+  (proven by `apps/server/src/platform/jobs.test.ts`).
 - A rule is `trigger + conditions + actions`, stored as JSON and validated with Zod. Each trigger and action
   is one file registered in a map: adding one needs no engine changes.
 - Time-based triggers ("idle for N days") run from a scheduled job.
@@ -144,7 +145,7 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 
 ## 10. Testing
 
-- **Services:** Vitest against a real database (PGlite), no database mocks.
+- **Services:** Vitest against a real PostgreSQL (the `nytka_test` database), no database mocks.
 - **Adapters:** recorded provider payloads as fixtures.
 - **End to end:** a few Playwright flows matching the phase exit checks, plus accessibility checks.
 
@@ -156,4 +157,4 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
   `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin`.
 - Verified on this image: `uk-x-icu` collation orders Ukrainian names correctly and `pg_trgm` works on Cyrillic.
 - Install pnpm with `npm install -g pnpm`.
-- Tests may use PGlite or a separate database in the same container; decide in Phase 0.
+- Tests use separate databases in the same container. PGlite is not used.

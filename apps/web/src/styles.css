@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --canvas: var(--color-slate-50);
+  --surface: var(--color-white);
+  --line: var(--color-slate-200);
+  /* Borders that identify a control need 3:1 (WCAG 1.4.11); --line is for decoration. */
+  --control: var(--color-slate-500);
+  --ink: var(--color-slate-900);
+  --muted: var(--color-slate-600);
+  --accent: var(--color-indigo-600);
+  --accent-ink: var(--color-white);
+  --accent-soft: var(--color-indigo-50);
+  --danger: var(--color-red-700);
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: var(--color-slate-950);
+  --surface: var(--color-slate-900);
+  --line: var(--color-slate-800);
+  --control: var(--color-slate-500);
+  --ink: var(--color-slate-100);
+  --muted: var(--color-slate-400);
+  --accent: var(--color-indigo-400);
+  --accent-ink: var(--color-slate-950);
+  --accent-soft: var(--color-indigo-950);
+  --danger: var(--color-red-400);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

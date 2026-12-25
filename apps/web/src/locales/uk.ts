@@ -1,0 +1,75 @@
+import type { en } from './en.ts'
+
+// Ukrainian has its own plural forms, so keys ending in a plural suffix differ from English.
+type Translation<T> = { [K in keyof T]: T[K] extends string ? string : Translation<T[K]> }
+type AuthKeys = Translation<typeof en.auth> & { passwordHint_few: string; passwordHint_many: string }
+
+export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
+  nav: {
+    today: 'Сьогодні',
+    inbox: 'Вхідні',
+    deals: 'Угоди',
+    contacts: 'Контакти',
+    companies: 'Компанії',
+    tasks: 'Завдання',
+    reports: 'Звіти',
+    automations: 'Автоматизації',
+    settings: 'Налаштування',
+    main: 'Головне',
+    open: 'Відкрити меню',
+    close: 'Закрити меню',
+    skip: 'Перейти до вмісту',
+  },
+  auth: {
+    tagline: 'Кожен клієнт — одна нитка і зрозумілий наступний крок.',
+    signInTitle: 'Вхід',
+    signUpTitle: 'Створіть обліковий запис',
+    name: 'Ваше імʼя',
+    email: 'Електронна пошта',
+    password: 'Пароль',
+    passwordHint_one: 'Щонайменше {{count}} символ',
+    passwordHint_few: 'Щонайменше {{count}} символи',
+    passwordHint_many: 'Щонайменше {{count}} символів',
+    passwordHint_other: 'Щонайменше {{count}} символу',
+    signIn: 'Увійти',
+    signUp: 'Зареєструватися',
+    toSignUp: 'Ще немає облікового запису? Створити',
+    toSignIn: 'Вже є обліковий запис? Увійти',
+    signOut: 'Вийти',
+    signOutFailed: 'Не вдалося вийти, ви досі в системі. Перевірте зʼєднання й спробуйте ще раз.',
+    errors: {
+      invalidInput: 'Перевірте імʼя, пошту та пароль.',
+      credentials: 'Неправильна пошта або пароль.',
+      exists: 'Обліковий запис із цією поштою вже є. Спробуйте увійти.',
+      tooMany: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',
+      generic: 'Щось пішло не так. Перевірте зʼєднання й спробуйте ще раз.',
+    },
+  },
+  today: {
+    greeting: 'Вітаємо, {{name}}',
+    workspace: 'Робочий простір: {{name}}',
+    emptyTitle: 'Поки що нічого не потребує вашої уваги',
+    emptyBody: 'Контакти, угоди та завдання зʼявляться в наступних версіях. Тут будуть ваші наступні кроки.',
+  },
+  soon: {
+    title: 'Ще не готово',
+    body: 'Цей розділ є в планах.',
+  },
+  settings: {
+    language: 'Мова',
+    theme: 'Тема',
+    themeLight: 'Світла',
+    themeDark: 'Темна',
+  },
+  notFound: {
+    title: 'Сторінку не знайдено',
+    body: 'Можливо, в адресі помилка або сторінку перемістили.',
+    home: 'На головну',
+  },
+  app: {
+    loading: 'Завантаження…',
+    loadingSlow: 'Сервер прокидається. Це може тривати до хвилини.',
+    failed: 'Не вдалося завантажити сторінку.',
+    retry: 'Спробувати ще раз',
+  },
+}

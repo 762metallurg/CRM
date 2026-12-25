@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: nytka
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # paste the connection string from Neon
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
