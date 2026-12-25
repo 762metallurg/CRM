@@ -78,8 +78,9 @@ reports, and leave Google for last.
 **Phase 0 status:** done. Live at https://nytka.onrender.com (Render, database on Neon, Frankfurt), where
 sign-in and the uk/en switch were checked.
 
-**Phase 1 status:** built and reviewed. Still to do: the live exit test (import 10,000 contacts on the deployed
-app and find one instantly). See [section 10](#10-where-to-resume).
+**Phase 1 status:** done on 2026-12-25. On the live site, 10,000 contacts imported in 9 s. A single contact was
+then found by name, part of a name, a typo, phone or email in 81-93 ms (global search, median, including about
+50 ms of network). The slowest query, a word matching every contact, took 153 ms. Measured through the API.
 
 ## 5. Demo mode
 
@@ -168,23 +169,12 @@ loading state for the cold case.
     `@fastify/helmet` covers all but `Permissions-Policy`.
   - **Checks:** a test that a foreign origin is refused.
 
-## 10. Where to resume
+## 10. Next steps
 
-Delete this section once Phase 1 meets its exit check.
+1. Argon2id passwords, then XSS, SQL injection, CORS and header hardening (section 9), each in its own pull
+   request.
+2. Ask the owner before starting Phase 2.
 
-1. Exit test on the live site: import 10,000 invented contacts into a throwaway account and time global search
-   and list search, warm. A first attempt was stopped before reporting and may have left data behind.
-2. Mark Phase 1 done here and in [CLAUDE.md](../CLAUDE.md).
-3. Argon2id passwords, then XSS and SQL injection hardening (section 9), each in its own pull request.
-4. Ask the owner before starting Phase 2.
-
-Local timings on 2026-12-25 after the review fixes (service calls, no network, median of 30): global search
-10-42 ms at 10k contacts and 14-81 ms at 20k; list search and count under 10 ms. A word that matches every
-contact, such as an email domain, takes global search 133 ms at 10k and 261 ms at 20k.
-
-### How the owner wants the work done
-
-- Ask first when something is unclear.
-- Use several agents in parallel where the work is independent, each in its own worktree and pull request.
-- A light review on each pull request, an agent that resolves findings, and a medium review at the end of a phase.
-- Merge after review and passing CI. Free tiers only.
+The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
+own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;
+merge after review and passing CI; free tiers only.
