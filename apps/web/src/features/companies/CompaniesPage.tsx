@@ -184,7 +184,6 @@ export function CompaniesPage() {
             list.isPending ? null : t(list.hasNextPage ? 'companies.shown' : 'companies.total', { count: rows.length })
           }
           text={{
-            shortcuts: t('companies.shortcuts'),
             loading: t('companies.loading'),
             moreFailed: t('companies.loadFailed'),
             retry: t('companies.retry'),

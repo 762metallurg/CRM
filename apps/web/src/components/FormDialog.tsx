@@ -32,7 +32,15 @@ export function FormDialog(props: Props) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          {...returnFocus}
+          onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+          // Typing starts in the first field, not on the close button above it.
+          onOpenAutoFocus={(event) => {
+            returnFocus.onOpenAutoFocus()
+            const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('input, select, textarea')
+            if (!field) return
+            event.preventDefault()
+            field.focus()
+          }}
           // Esc first closes an open list of suggestions, and only then the form.
           onEscapeKeyDown={(event) => {
             if (document.activeElement?.getAttribute('aria-expanded') === 'true') event.preventDefault()

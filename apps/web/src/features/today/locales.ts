@@ -1,4 +1,46 @@
 // Owned by the today feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
-export const en = {}
+export const en = {
+  who: { label: 'Whose work to show', mine: 'Mine', all: 'Everyone' },
+  addTask: 'Task',
+  addDeal: 'Deal',
+  addContact: 'Contact',
+  overdue: 'Overdue',
+  today: 'Due today',
+  noneToday: 'Nothing else is due today.',
+  unplanned: 'Deals with no next step',
+  idle_one: '{{count}} day without activity',
+  idle_other: '{{count}} days without activity',
+  plan: 'Plan',
+  planFor: 'Plan a next step for “{{title}}”',
+  loading: 'Loading your day…',
+  loadFailed: 'Could not load your day. Check your connection and try again.',
+  retry: 'Try again',
+  startTitle: 'Start with your first customer',
+  startBody: 'Import your contacts, or add a contact or a deal. What needs doing each day then shows up here.',
+  clearTitle: 'All clear',
+  clearBody: 'Nothing is overdue or due today, and every open deal has a next step.',
+}
 
-export const uk: typeof en = {}
+export const uk: typeof en & { idle_few: string; idle_many: string } = {
+  who: { label: 'Чиї справи показати', mine: 'Мої', all: 'Усі' },
+  addTask: 'Завдання',
+  addDeal: 'Угода',
+  addContact: 'Контакт',
+  overdue: 'Прострочені',
+  today: 'На сьогодні',
+  noneToday: 'На сьогодні більше нічого немає.',
+  unplanned: 'Угоди без наступного кроку',
+  idle_one: '{{count}} день без активності',
+  idle_few: '{{count}} дні без активності',
+  idle_many: '{{count}} днів без активності',
+  idle_other: '{{count}} дня без активності',
+  plan: 'Запланувати',
+  planFor: 'Запланувати наступний крок для «{{title}}»',
+  loading: 'Завантажуємо ваш день…',
+  loadFailed: 'Не вдалося завантажити ваш день. Перевірте зʼєднання і спробуйте ще раз.',
+  retry: 'Спробувати ще раз',
+  startTitle: 'Почніть із першого клієнта',
+  startBody: 'Імпортуйте контакти або додайте контакт чи угоду. Тоді тут зʼявиться те, що треба зробити сьогодні.',
+  clearTitle: 'Все зроблено',
+  clearBody: 'Немає ні прострочених, ні сьогоднішніх завдань, і кожна відкрита угода має наступний крок.',
+}

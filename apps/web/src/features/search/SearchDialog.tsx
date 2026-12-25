@@ -1,14 +1,18 @@
-import type { RecordRef } from '@nytka/shared'
+import type { Locale } from '@nytka/shared/constants'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Building2, type LucideIcon, Search, StickyNote, X } from 'lucide-react'
+import { Command } from 'cmdk'
+import { Building2, Kanban, type LucideIcon, Search, StickyNote, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
+import { formatMoney } from '../../lib/money.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { searchOpener, setSearchOpen, useSearchOpen } from './store.ts'
+import { loadCommandDialogs } from '../command/store.ts'
+import { matchingCommands, useCommands } from '../command/useCommands.ts'
+import { searchMode, searchOpener, setSearchOpen, useSearchOpen } from './store.ts'
 
 const minTermLength = 2
 /** Most answers come sooner, and placeholders flashing for a moment feel slower than none. */
@@ -17,28 +21,35 @@ const skeletonDelayMs = 250
 export default function SearchDialog() {
   const { t } = useTranslation()
   const open = useSearchOpen()
-  const openRecord = useOpenRecord()
-  const chosen = useRef<RecordRef | null>(null)
+  const chosen = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    // A failed load is left for the choice that needs it to report.
+    loadCommandDialogs().catch(() => {})
+  }, [])
 
   return (
-    <Dialog.Root open={open} onOpenChange={setSearchOpen}>
+    <Dialog.Root open={open} onOpenChange={(next) => setSearchOpen(next)}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            // Focus returns first, so the record panel knows where to send it when it closes.
+            // Focus returns first, so that what opens next knows where to send it when it closes.
             searchOpener()?.focus()
-            if (chosen.current) void openRecord(chosen.current)
+            chosen.current?.()
             chosen.current = null
           }}
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-surface md:top-[15vh] md:bottom-auto md:left-1/2 md:right-auto md:max-h-[70dvh] md:w-[37.5rem] md:-translate-x-1/2 md:rounded-xl md:border md:border-line md:shadow-2xl"
         >
-          <Dialog.Title className="sr-only">{t('search.title')}</Dialog.Title>
-          <Combobox
-            onSelect={(record) => {
-              chosen.current = record
+          <Dialog.Title className="sr-only">
+            {t(searchMode() === 'create' ? 'command.createTitle' : 'search.title')}
+          </Dialog.Title>
+          <Menu
+            mode={searchMode()}
+            onSelect={(run) => {
+              chosen.current = run
               setSearchOpen(false)
             }}
           />
@@ -72,24 +83,32 @@ function useLasting(active: boolean, ms: number) {
 
 interface Option {
   key: string
-  record: RecordRef
+  run: () => void
   icon?: LucideIcon
   initials?: string
   title: string
-  detail: string
+  detail?: string
+  /** The single key that does the same. */
+  hint?: string
 }
 
 /** Mounted only while the dialog is open, so every search starts empty. */
-function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
-  const { t } = useTranslation()
-  const id = useId()
+function Menu({ mode, onSelect }: { mode: 'all' | 'create'; onSelect: (run: () => void) => void }) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language as Locale
+  const openRecord = useOpenRecord()
+  const commands = useCommands(mode)
+  const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  /** The arrows or the pointer are choosing; until then cmdk's own picks are not taken. */
+  const choosing = useRef(false)
   const [value, setValue] = useState('')
   /** Set by the arrows or the pointer; otherwise the first result is the active one. */
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [enterPending, setEnterPending] = useState(false)
   const term = value.trim()
 
-  const searching = term.length >= minTermLength
+  const searching = mode === 'all' && term.length >= minTermLength
   // Sent on every keystroke. Each term is its own query, so a late answer to an earlier one is never shown
   // in place of a newer one.
   const query = useQuery(
@@ -109,7 +128,7 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       label: t('search.contacts'),
       options: (data?.contacts ?? []).map((c) => ({
         key: `contact-${c.id}`,
-        record: { contactId: c.id },
+        run: () => void openRecord({ contactId: c.id }),
         initials: initials(c.name),
         title: c.name,
         detail: [c.companyName, term.includes('@') ? (c.email ?? c.phone) : (c.phone ?? c.email)]
@@ -122,10 +141,27 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       label: t('search.companies'),
       options: (data?.companies ?? []).map((c) => ({
         key: `company-${c.id}`,
-        record: { companyId: c.id },
+        run: () => void openRecord({ companyId: c.id }),
         icon: Building2,
         title: c.name,
         detail: c.domain ?? '',
+      })),
+    },
+    {
+      name: 'deals',
+      label: t('search.deals'),
+      options: (data?.deals ?? []).map((d) => ({
+        key: `deal-${d.id}`,
+        run: () => void openRecord({ dealId: d.id }),
+        icon: Kanban,
+        title: d.title,
+        detail: [
+          d.companyName,
+          formatMoney(d.amount, d.currency, locale),
+          d.status === 'open' ? d.stageName : t(`deals.status.${d.status}`),
+        ]
+          .filter(Boolean)
+          .join(' · '),
       })),
     },
     {
@@ -133,7 +169,7 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       label: t('search.notes'),
       options: (data?.notes ?? []).map((n) => ({
         key: `note-${n.id}`,
-        record: n.record,
+        run: () => void openRecord(n.record),
         icon: StickyNote,
         title: n.name,
         detail: n.snippet,
@@ -144,35 +180,43 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
   if (data?.contacts.every((c) => c.viaCompany))
     groups.sort((a, b) => Number(b.name === 'companies') - Number(a.name === 'companies'))
 
-  const options = groups.flatMap((group) => group.options)
-  const active = options.find((option) => option.key === pickedKey) ?? options[0]
-  const optionId = (option: Option) => `${id}-${option.key}`
-  const activeId = active && optionId(active)
+  // Commands come first: they are matched at once, so what Enter does never waits for the server.
+  const matching = matchingCommands(commands, term)
+  const commandGroups = (['actions', 'go'] as const).map((group) => ({
+    name: group,
+    label: t(`command.${group}`),
+    options: matching.filter((command) => command.group === group) as Option[],
+  }))
+  groups.unshift(...commandGroups.filter((group) => group.options.length > 0))
 
+  const options = groups.flatMap((group) => group.options)
+  const first = options[0]
+  const active = options.find((option) => option.key === pickedKey) ?? first
+  const activeKey = active?.key
+
+  // cmdk names the active option to screen readers only when it picked the option itself.
   useEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
-  }, [activeId])
+    const selected = activeKey ? list.current?.querySelector('[aria-selected="true"]') : null
+    if (selected) input.current?.setAttribute('aria-activedescendant', selected.id)
+    else input.current?.removeAttribute('aria-activedescendant')
+    selected?.scrollIntoView({ block: 'nearest' })
+  })
 
   // Enter pressed before the answer arrived opens its first result, never one from an earlier term.
-  const first = options[0]
   useEffect(() => {
     if (!enterPending || stale) return
     setEnterPending(false)
-    if (first) onSelect(first.record)
+    if (first) onSelect(first.run)
   }, [enterPending, stale, first, onSelect])
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing) return
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') choosing.current = true
+    // These move the caret in what was typed, not the choice in the list.
+    else if (event.key === 'Home' || event.key === 'End') event.stopPropagation()
+    else if (event.key === 'Enter' && searching && stale && !pickedKey && matching.length === 0) {
       event.preventDefault()
-      if (!active) return
-      const step = event.key === 'ArrowDown' ? 1 : -1
-      const next = options[(options.indexOf(active) + step + options.length) % options.length]
-      setPickedKey(next?.key ?? null)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (stale && !pickedKey && searching) setEnterPending(true)
-      else if (active) onSelect(active.record)
+      setEnterPending(true)
     }
   }
 
@@ -182,32 +226,36 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
   const empty = searching && !loading && !failed && options.length === 0
   const slow = useLasting(loading, skeletonDelayMs)
   let status = ''
-  if (!searching) status = t('search.hint')
+  if (!searching) status = options.length > 0 ? '' : t('search.hint')
   else if (loading) status = slow ? t('search.loading') : ''
   else if (!failed && options.length > 0) status = t('search.count', { count: options.length })
 
   return (
-    <>
+    <Command
+      label={t(mode === 'create' ? 'command.createTitle' : 'search.title')}
+      shouldFilter={false}
+      loop
+      // Ctrl+K closes the dialog; cmdk would take it for "up".
+      vimBindings={false}
+      value={activeKey ?? ''}
+      onValueChange={(key) => {
+        if (choosing.current) setPickedKey(key)
+      }}
+      className="flex min-h-0 flex-col max-md:flex-1"
+    >
       <div className="flex items-center gap-2 p-3 md:border-b md:border-line md:py-2 md:pr-2 md:pl-4">
         <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-control px-3 has-focus-visible:border-accent md:border-0 md:px-0">
           <Search size={18} aria-hidden className="shrink-0 text-muted" />
-          <input
-            role="combobox"
-            aria-label={t('search.title')}
-            aria-autocomplete="list"
-            aria-expanded={options.length > 0}
-            aria-controls={options.length > 0 ? `${id}-listbox` : undefined}
-            aria-activedescendant={activeId}
-            type="text"
+          <Command.Input
+            ref={input}
             inputMode="search"
             enterKeyHint="search"
-            autoComplete="off"
-            spellCheck={false}
             maxLength={200}
             placeholder={t('search.placeholder')}
             value={value}
-            onChange={(event) => {
-              setValue(event.target.value)
+            onValueChange={(next) => {
+              choosing.current = false
+              setValue(next)
               setPickedKey(null)
               setEnterPending(false)
             }}
@@ -216,7 +264,13 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
           />
         </div>
         <Dialog.Close asChild>
-          <Button variant="ghost" size="sm" aria-label={t('search.close')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('search.close')}
+            // Enter on this button closes; it does not choose from the list.
+            onKeyDown={(event) => event.key === 'Enter' && event.stopPropagation()}
+          >
             <X size={18} aria-hidden className="md:hidden" />
             <span className="hidden text-xs md:inline">Esc</span>
           </Button>
@@ -251,67 +305,68 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
           <p role="alert" className="text-sm text-danger">
             {t('search.error')}
           </p>
-          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void query.refetch()}
+            onKeyDown={(event) => event.key === 'Enter' && event.stopPropagation()}
+          >
             {t('search.retry')}
           </Button>
         </div>
       )}
 
-      {options.length > 0 && !failed && (
-        <div
-          id={`${id}-listbox`}
-          role="listbox"
-          aria-label={t('search.results')}
-          // Focus stays in the input; this only lets the scrolling area be reached without a pointer.
-          tabIndex={-1}
-          className="min-h-0 overflow-y-auto p-2"
-        >
-          {groups.map((group) => (
-            // biome-ignore lint/a11y/useSemanticElements: a listbox groups its options with role="group"
-            <div key={group.name} role="group" aria-labelledby={`${id}-${group.name}`}>
-              <div id={`${id}-${group.name}`} role="presentation" className="px-3 py-1.5 text-xs text-muted">
-                {group.label}
-              </div>
-              {group.options.map((option) => (
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are handled by the combobox input
-                <div
-                  key={option.key}
-                  id={optionId(option)}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={option === active}
-                  // Keeps focus in the input.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onPointerMove={() => setPickedKey(option.key)}
-                  onClick={() => onSelect(option.record)}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5',
-                    // Cards on a phone, plain rows where the list is compact.
-                    'border border-line not-last:mb-2 max-md:py-3 md:border-0 md:not-last:mb-0',
-                    // The bar marks the active row without relying on its faint background.
-                    option === active && 'bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]',
-                  )}
-                >
-                  {option.icon ? (
-                    <option.icon size={18} aria-hidden className="mx-1.5 shrink-0 text-muted" />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
-                    >
-                      {option.initials}
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{option.title}</span>
-                    {option.detail && <span className="block truncate text-xs text-muted">{option.detail}</span>}
+      <Command.List
+        ref={list}
+        label={t('search.results')}
+        className={cn('min-h-0 overflow-y-auto', options.length > 0 && 'p-2')}
+      >
+        {groups.map((group) => (
+          <Command.Group
+            key={group.name}
+            heading={group.label}
+            className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted"
+          >
+            {group.options.map((option) => (
+              <Command.Item
+                key={option.key}
+                value={option.key}
+                onPointerMove={() => {
+                  choosing.current = true
+                }}
+                onSelect={() => onSelect(option.run)}
+                className={cn(
+                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5',
+                  // Cards on a phone, plain rows where the list is compact.
+                  'border border-line max-md:mb-2 max-md:py-3 md:border-0',
+                  // The bar marks the active row without relying on its faint background.
+                  'aria-selected:bg-accent-soft aria-selected:shadow-[inset_3px_0_0_var(--accent)]',
+                )}
+              >
+                {option.icon ? (
+                  <option.icon size={18} aria-hidden className="mx-1.5 shrink-0 text-muted" />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
+                  >
+                    {option.initials}
                   </span>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{option.title}</span>
+                  {option.detail && <span className="block truncate text-xs text-muted">{option.detail}</span>}
+                </span>
+                {option.hint && (
+                  <kbd aria-hidden className="font-sans text-xs text-muted max-md:hidden">
+                    {option.hint}
+                  </kbd>
+                )}
+              </Command.Item>
+            ))}
+          </Command.Group>
+        ))}
+      </Command.List>
+    </Command>
   )
 }

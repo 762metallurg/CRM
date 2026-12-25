@@ -8,8 +8,10 @@ import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
 import { formatWhen } from '../../lib/format.ts'
+import { optimistic } from '../../lib/optimistic.ts'
+import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { type Activity, optimistic, type TimelinePage, toasterId, undoDuration } from './data.ts'
+import { type Activity, type TimelinePage, undoDuration } from './data.ts'
 
 const input = (record: TimelineRecord) => ({ record, limit: 20 })
 export const timelineKey = (record: TimelineRecord) => trpc.timeline.list.infiniteQueryKey(input(record))

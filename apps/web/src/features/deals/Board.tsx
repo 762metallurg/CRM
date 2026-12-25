@@ -100,7 +100,7 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
     if (stage) choose(card, { stage })
   }
 
-  const shortcuts = useListKeys((step) => {
+  useListKeys((step) => {
     const cards = [...(root.current?.querySelectorAll<HTMLElement>('[data-row-open]') ?? [])]
     const current = cards.indexOf(document.activeElement as HTMLElement)
     cards[Math.max(0, Math.min(cards.length - 1, current + step))]?.focus()
@@ -173,16 +173,6 @@ export default function Board({ stages, onChoose, onAdd, onShowAll }: Props) {
           </DropColumn>
         ))}
       </div>
-      {/* Single-key shortcuts must be possible to turn off (WCAG 2.1.4). */}
-      <label className="flex min-h-8 w-fit items-center gap-2 text-xs text-muted">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          checked={shortcuts.enabled}
-          onChange={(event) => shortcuts.setEnabled(event.target.checked)}
-        />
-        {t('deals.shortcuts')}
-      </label>
       <DragOverlay dropAnimation={null}>
         {dragged && (
           <div className={cn(cardClass(dragged), 'cursor-grabbing shadow-xl')}>

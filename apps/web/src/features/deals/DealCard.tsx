@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
 import { formatMoney } from '../../lib/money.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { letterOf, singleKeysEnabled } from '../../lib/shortcuts.ts'
 import type { Card, Stage } from './data.ts'
 import { type MoveChoice, MoveMenu } from './MoveMenu.tsx'
 import { NextStep } from './NextStep.tsx'
@@ -83,9 +84,16 @@ export function DealCard({ card, stages, onChoose, wide, className, onKeyDown, .
       onKeyDown={(event) => {
         // Events from the open menu bubble here through React, though it is elsewhere on the page.
         if (event.currentTarget.contains(event.target as Node)) onKeyDown?.(event)
-        const key = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() : event.code.replace('Key', '').toLowerCase()
         const onTitle = (event.target as Element).hasAttribute('data-row-open')
-        if (key !== 'm' || !onTitle || event.ctrlKey || event.metaKey || event.altKey) return
+        if (
+          letterOf(event) !== 'm' ||
+          !singleKeysEnabled() ||
+          !onTitle ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey
+        )
+          return
         event.preventDefault()
         setMenu(true)
       }}

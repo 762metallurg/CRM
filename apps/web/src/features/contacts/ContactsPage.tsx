@@ -333,7 +333,6 @@ export function ContactsPage() {
               : t('contacts.total', { count: count.data, shown: data.length.toLocaleString(locale) })
           }
           text={{
-            shortcuts: t('contacts.shortcuts'),
             loading: t('contacts.loading'),
             moreFailed: t('contacts.loadFailed'),
             retry: t('contacts.retry'),

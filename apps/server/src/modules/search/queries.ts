@@ -4,6 +4,7 @@ import { and, type Column, desc, eq, inArray, isNotNull, isNull, notInArray, or,
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import { company, contact, contactChannel } from '../contacts/schema.ts'
+import { deal, stage } from '../deals/schema.ts'
 import { activity, note } from '../timeline/schema.ts'
 import { allowsTypos, likeContains, usesTrigrams } from './terms.ts'
 
@@ -11,6 +12,7 @@ type Executor = Db | Tx
 
 const contactLimit = 5
 const companyLimit = 5
+const dealLimit = 5
 const noteLimit = 3
 
 const contains = (column: Column, word: string) =>
@@ -100,6 +102,25 @@ export const companyMatches = (db: Executor, ctx: ServiceContext, words: string[
     .orderBy(...ranking(company.searchText, words), sql`${company.name} collate "uk-x-icu"`, company.id)
     .limit(companyLimit)
 
+export const dealMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
+  db
+    .select({
+      id: deal.id,
+      title: deal.title,
+      amount: deal.amount,
+      currency: deal.currency,
+      status: deal.status,
+      // Not a join: the planner would drive the search from the stages instead of the text index.
+      stageName: sql<string>`(select ${stage.name} from ${stage} where ${stage.id} = ${deal.stageId})`,
+      companyName: company.name,
+    })
+    .from(deal)
+    .leftJoin(company, and(eq(company.id, deal.companyId), isNull(company.deletedAt)))
+    .where(and(inWorkspace(deal.workspaceId, ctx, words), isNull(deal.deletedAt), matches(deal.searchText, words)))
+    // Open deals before closed ones, then the latest.
+    .orderBy(...ranking(deal.searchText, words), sql`${deal.status} <> 'open'`, desc(deal.lastActivityAt), deal.id)
+    .limit(dealLimit)
+
 /** The ones `normalizeText` turns into a plain apostrophe. */
 const apostrophes = '’ʼ‘`´'
 
@@ -125,20 +146,25 @@ export const noteMatches = (db: Executor, ctx: ServiceContext, words: string[]) 
       contactName: contact.name,
       companyId: company.id,
       companyName: company.name,
+      dealId: deal.id,
+      dealTitle: deal.title,
     })
     .from(activity)
     .innerJoin(note, eq(note.id, activity.noteId))
     .leftJoin(contact, eq(contact.id, activity.contactId))
     .leftJoin(company, eq(company.id, activity.companyId))
+    .leftJoin(deal, eq(deal.id, activity.dealId))
     .where(
       and(
         eq(activity.workspaceId, ctx.workspaceId),
         eq(activity.type, 'note'),
         isNull(note.deletedAt),
         // A contact's note also carries the company; it lives and dies with the contact.
+        // A deal's note carries its company, which may be none, and lives and dies with the deal.
         or(
-          and(isNotNull(activity.contactId), isNull(contact.deletedAt)),
-          and(isNull(activity.contactId), isNull(company.deletedAt)),
+          and(isNotNull(activity.dealId), isNull(deal.deletedAt)),
+          and(isNull(activity.dealId), isNotNull(activity.contactId), isNull(contact.deletedAt)),
+          and(isNull(activity.dealId), isNull(activity.contactId), isNull(company.deletedAt)),
         ),
         ...words.map(noteContains),
       ),

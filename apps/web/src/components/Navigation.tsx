@@ -1,0 +1,72 @@
+import { Link, useRouter } from '@tanstack/react-router'
+import { LogOut } from 'lucide-react'
+import { type ComponentProps, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { queryClient } from '../lib/trpc.ts'
+import { primarySections, secondarySections } from './nav.ts'
+import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
+import { Button } from './ui/button.tsx'
+
+export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const [signOutFailed, setSignOutFailed] = useState(false)
+
+  async function signOut() {
+    setSignOutFailed(false)
+    try {
+      // Loaded on demand to keep the first screen small.
+      const { authClient } = await import('../lib/auth.ts')
+      const { error } = await authClient.signOut()
+      // The session is still valid, so do not look signed out.
+      if (error) return setSignOutFailed(true)
+    } catch {
+      return setSignOutFailed(true)
+    }
+    queryClient.clear()
+    await router.navigate({ to: '/login' })
+  }
+
+  const items = (list: typeof primarySections | typeof secondarySections) =>
+    list.map(({ to, key, icon: Icon }) => (
+      <li key={to}>
+        <Link
+          to={to}
+          onClick={onNavigate}
+          activeOptions={{ exact: to === '/' }}
+          className="flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-accent-soft hover:text-ink"
+          activeProps={{ className: 'bg-accent-soft font-medium !text-ink' }}
+        >
+          <Icon size={18} aria-hidden />
+          {t(`nav.${key}`)}
+        </Link>
+      </li>
+    ))
+
+  return (
+    <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1">
+      <ul className="flex flex-col gap-0.5">{items(primarySections)}</ul>
+      <ul className="mt-auto flex flex-col gap-0.5">{items(secondarySections)}</ul>
+      <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+      <Button variant="ghost" size="sm" className="justify-start" onClick={() => void signOut()}>
+        <LogOut size={18} aria-hidden />
+        {t('auth.signOut')}
+      </Button>
+      {signOutFailed && (
+        <p role="alert" className="px-3 text-sm text-danger">
+          {t('auth.signOutFailed')}
+        </p>
+      )}
+    </nav>
+  )
+}
+
+// Passes props on: the menu dialog names itself by putting its title id on this element.
+export const Brand = (props: ComponentProps<'span'>) => (
+  <span {...props} className="px-3 text-lg font-semibold tracking-tight">
+    Nytka
+  </span>
+)

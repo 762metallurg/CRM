@@ -74,6 +74,31 @@ describe('global search', () => {
     ])
   })
 
+  it('finds deals by title, open ones first, and their notes under the deal', async () => {
+    const { api } = await testWorkspace(db)
+    await api.pipelines.ensure({ name: 'Воронка', stages: [{ name: 'Нові', probability: 10 }] })
+    const stageId = (await api.pipelines.list())[0]?.stages[0]?.id ?? ''
+    const { id: won } = await api.deals.create({ title: 'Редизайн сайту', stageId, companyName: 'Явір' })
+    await api.deals.setStatus({ id: won, status: 'won' })
+    const { id } = await api.deals.create({ title: 'Редизайн сайту', stageId, amount: 500 })
+    await api.deals.addNote({ dealId: id, body: 'Погодили макет' })
+
+    expect((await api.search.global({ q: 'редзайн' })).deals).toMatchObject([
+      { id, status: 'open', stageName: 'Нові', companyName: null, amount: 500 },
+      { id: won, status: 'won', companyName: 'Явір' },
+    ])
+    expect((await api.search.global({ q: 'макет' })).notes).toMatchObject([
+      { record: { dealId: id }, name: 'Редизайн сайту' },
+    ])
+
+    const other = await testWorkspace(db)
+    expect((await other.api.search.global({ q: 'редизайн' })).deals).toEqual([])
+    await api.deals.delete({ ids: [id, won] })
+    const gone = await api.search.global({ q: 'редизайн' })
+    expect(gone.deals).toEqual([])
+    expect((await api.search.global({ q: 'макет' })).notes).toEqual([])
+  })
+
   it('lists the people of a company found by name, after those found by their own', async () => {
     const { api } = await testWorkspace(db)
     const { id: companyId } = await api.companies.create({ name: 'Смерека' })
@@ -127,7 +152,7 @@ describe('global search', () => {
 
     await api.companies.delete({ ids: [companyId] })
     result = await api.search.global({ q: 'смерека' })
-    expect(result).toEqual({ contacts: [], companies: [], notes: [] })
+    expect(result).toEqual({ contacts: [], companies: [], deals: [], notes: [] })
   })
 
   it('never shows another workspace’s records', async () => {
@@ -138,7 +163,7 @@ describe('global search', () => {
     await theirs.api.contacts.addNote({ record: { contactId }, body: 'таємна домовленість' })
 
     for (const q of ['таєм', 'тамна', 'Клієнт']) {
-      expect(await mine.api.search.global({ q }), q).toEqual({ contacts: [], companies: [], notes: [] })
+      expect(await mine.api.search.global({ q }), q).toEqual({ contacts: [], companies: [], deals: [], notes: [] })
     }
     expect((await theirs.api.search.global({ q: 'таєм' })).contacts).toHaveLength(1)
   })

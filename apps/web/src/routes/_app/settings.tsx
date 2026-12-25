@@ -4,6 +4,9 @@ import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageTitle } from '../../components/Page.tsx'
 import { LanguageSwitcher, ThemeToggle } from '../../components/Preferences.tsx'
+import { Button } from '../../components/ui/button.tsx'
+import { ShortcutsToggle } from '../../features/command/ShortcutsToggle.tsx'
+import { openHelp } from '../../features/command/store.ts'
 import { PipelineSkeleton } from '../../features/pipelines/PipelineSkeleton.tsx'
 import { WorkspaceLinks } from '../../features/pipelines/WorkspaceLinks.tsx'
 import { idParam } from '../../lib/search-params.ts'
@@ -81,6 +84,12 @@ function SettingsPage() {
                   <ThemeToggle />
                 </dd>
               </dl>
+              <div className="mt-4 border-t border-line pt-4">
+                <ShortcutsToggle />
+                <Button variant="link" size="sm" className="mt-1 px-0" onClick={openHelp}>
+                  {t('command.help')}
+                </Button>
+              </div>
             </section>
             <WorkspaceLinks />
           </div>

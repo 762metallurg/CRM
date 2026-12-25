@@ -31,7 +31,7 @@ async function register(page: Page, name: string) {
   await page.getByLabel('Електронна пошта').fill(`e2e-${crypto.randomUUID()}@example.com`)
   await page.getByLabel('Пароль').fill('correct-horse')
   await page.getByRole('button', { name: 'Зареєструватися' }).click()
-  await expect(page.getByRole('heading', { name: `Вітаємо, ${name}` })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Сьогодні' })).toBeVisible()
 }
 
 async function expectAccessible(page: Page) {
@@ -57,15 +57,15 @@ test('sign up, switch language, sign out and back in', async ({ page }) => {
   await page.getByLabel('Пароль').fill(password)
   await page.getByRole('button', { name: 'Зареєструватися' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Вітаємо, Олена' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Сьогодні' })).toBeVisible()
   await expectAccessible(page)
 
   await expect(page).toHaveTitle('Сьогодні · Nytka')
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page).toHaveTitle('Today · Nytka')
-  await expect(page.getByRole('heading', { name: 'Hello, Олена' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Hello, Олена' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 
   await page.getByRole('button', { name: 'Theme: Dark' }).click()
@@ -99,7 +99,7 @@ test('sign up, switch language, sign out and back in', async ({ page }) => {
 
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Hello, Олена' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
 
 test('menu works on a phone', async ({ page }) => {

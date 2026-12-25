@@ -3,7 +3,7 @@ import { expectAccessible, post, signUp } from './helpers.ts'
 
 test.use({ locale: 'uk-UA' })
 
-const search = (page: Page) => page.getByRole('dialog', { name: 'Пошук контактів, компаній і нотаток' })
+const search = (page: Page) => page.getByRole('dialog', { name: 'Пошук і команди' })
 const panel = (page: Page) => page.locator('[data-record-panel]')
 const row = (page: Page) => page.getByRole('button', { name: 'Олена Коваль', exact: true })
 

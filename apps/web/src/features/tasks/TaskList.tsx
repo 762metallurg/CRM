@@ -48,7 +48,7 @@ export function TaskList({ state, assigneeId, ready, onEdit, onAdd }: Props) {
   const done = usePages('done', assigneeId, ready && state !== 'open')
   const queries = [...(state !== 'done' ? [open] : []), ...(state !== 'open' ? [done] : [])]
 
-  const shortcuts = useListKeys((step) => {
+  useListKeys((step) => {
     const rows = [...(container.current?.querySelectorAll<HTMLElement>('[data-row-open]') ?? [])]
     const current = rows.findIndex((row) => row.closest('li')?.contains(document.activeElement))
     rows[Math.max(0, Math.min(rows.length - 1, current + step))]?.focus()
@@ -137,16 +137,6 @@ export function TaskList({ state, assigneeId, ready, onEdit, onAdd }: Props) {
       ))}
       {state !== 'done' && more(open, t('tasks.more'))}
       {state !== 'open' && more(done, t('tasks.moreDone'))}
-      {/* Single-key shortcuts must be possible to turn off (WCAG 2.1.4). */}
-      <label className="hidden min-h-8 items-center gap-2 self-end text-xs text-muted md:flex">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          checked={shortcuts.enabled}
-          onChange={(event) => shortcuts.setEnabled(event.target.checked)}
-        />
-        {t('tasks.shortcuts')}
-      </label>
     </div>
   )
 }

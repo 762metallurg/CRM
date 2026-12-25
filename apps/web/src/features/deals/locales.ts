@@ -3,6 +3,7 @@ export const en = {
   add: 'Deal',
   addTitle: 'New deal',
   pipeline: 'Pipeline',
+  pipelineSettings: 'Pipeline settings',
   view: 'View',
   board: 'Board',
   table: 'Table',
@@ -78,7 +79,6 @@ export const en = {
   shownMore_one: 'Shown: {{count}} deal, scroll for more',
   shownMore_other: 'Shown: {{count}} deals, scroll for more',
   total: 'Total: {{total}}',
-  shortcuts: 'J and K move through the list',
   form: {
     title: 'Name',
     titleRequired: 'Enter a name for the deal.',
@@ -138,6 +138,7 @@ export const uk: typeof en & {
   add: 'Угода',
   addTitle: 'Нова угода',
   pipeline: 'Воронка',
+  pipelineSettings: 'Налаштування воронки',
   view: 'Вигляд',
   board: 'Дошка',
   table: 'Таблиця',
@@ -219,7 +220,6 @@ export const uk: typeof en & {
   shownMore_many: 'Показано: {{count}} угод, гортайте далі',
   shownMore_other: 'Показано: {{count}} угоди, гортайте далі',
   total: 'Разом: {{total}}',
-  shortcuts: 'J та K — рух по списку',
   form: {
     title: 'Назва',
     titleRequired: 'Введіть назву угоди.',

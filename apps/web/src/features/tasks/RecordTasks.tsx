@@ -5,9 +5,8 @@ import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
+import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
-// The panel's messages must go to the panel's own toaster.
-import { toasterId } from '../record/data.ts'
 import { type Task, useTaskActions } from './data.ts'
 import { TaskDialog } from './TaskDialog.tsx'
 import { leaveRow, TaskRow } from './TaskRow.tsx'
@@ -19,6 +18,7 @@ export function RecordTasks({ record }: { record: TimelineRecord }) {
   const { t } = useTranslation()
   const headingId = useId()
   const list = useRef<HTMLUListElement>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
   const [all, setAll] = useState(false)
   const [dialog, setDialog] = useState<{ open: boolean; task?: Task }>({ open: false })
   const actions = useTaskActions(toasterId)
@@ -27,13 +27,19 @@ export function RecordTasks({ record }: { record: TimelineRecord }) {
   const shown = all ? tasks : tasks.slice(0, collapsed)
   const hide = 'contactId' in record ? 'contactId' : 'companyId' in record ? 'companyId' : 'dealId'
 
+  /** Before a row goes: to the one next to it, or to the button that adds one when it was the last. */
+  function leave(id: string) {
+    leaveRow(list.current, id)
+    if (tasks.length === 1 && list.current?.contains(document.activeElement)) addButton.current?.focus()
+  }
+
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h3 id={headingId} className="text-sm font-semibold">
           {t('tasks.record.title')}
         </h3>
-        <Button variant="outline" size="sm" onClick={() => setDialog({ open: true })}>
+        <Button ref={addButton} variant="outline" size="sm" onClick={() => setDialog({ open: true })}>
           <Plus size={16} aria-hidden />
           {t('tasks.add')}
         </Button>
@@ -64,12 +70,12 @@ export function RecordTasks({ record }: { record: TimelineRecord }) {
               hide={hide}
               className={cn('rounded-lg border px-2', index === 0 ? 'border-accent bg-accent-soft' : 'border-line')}
               onToggle={(item) => {
-                leaveRow(list.current, item.id)
+                leave(item.id)
                 actions.toggle(item)
               }}
               onEdit={(item) => setDialog({ open: true, task: item })}
               onDelete={(item) => {
-                leaveRow(list.current, item.id)
+                leave(item.id)
                 actions.remove(item)
               }}
             />

@@ -1,7 +1,8 @@
 import type { ChannelKind } from '@nytka/shared/constants'
 import { useMutation } from '@tanstack/react-query'
+import { optimistic } from '../../lib/optimistic.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { type Contact, optimistic } from './data.ts'
+import type { Contact } from './data.ts'
 
 export type Channel = Contact['channels'][number]
 

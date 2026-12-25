@@ -3,8 +3,8 @@ import { TRPCClientError } from '@trpc/client'
 import type { inferInput, inferOutput } from '@trpc/tanstack-react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { optimistic } from '../../lib/optimistic.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { optimistic } from '../record/data.ts'
 import type { en } from './locales.ts'
 
 export type Pipeline = inferOutput<typeof trpc.pipelines.list>[number]
