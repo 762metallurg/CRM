@@ -105,6 +105,17 @@ describe('contacts', () => {
     await expect(stranger.api.contacts.removeChannel({ contactId, channelId })).rejects.toThrow('NOT_FOUND')
   })
 
+  it('accepts a repeated Undo on a contact with no room for another channel', async () => {
+    const { api } = await testWorkspace(db)
+    const channels = Array.from({ length: 20 }, (_, i) => phone(`06700000${String(i).padStart(2, '0')}`))
+    const { id: contactId } = await api.contacts.create({ name: 'Олена', channels })
+    const channelId = (await api.contacts.get({ id: contactId })).channels[0]?.id as string
+    const removed = await api.contacts.removeChannel({ contactId, channelId })
+    if (!removed) throw new Error('nothing was removed')
+    for (let i = 0; i < 2; i++) await api.contacts.restoreChannel({ contactId, channelId, ...removed })
+    expect((await api.contacts.get({ id: contactId })).channels).toHaveLength(20)
+  })
+
   it('refuses a value that is not what its kind says', async () => {
     const { api } = await testWorkspace(db)
     const { id: contactId } = await api.contacts.create({ name: 'Олена', channels: [email('a@x.ua')] })

@@ -78,6 +78,9 @@ export const removeChannel = (ctx: ServiceContext, input: z.infer<typeof channel
 export const restoreChannel = (ctx: ServiceContext, input: z.infer<typeof channelRestoreSchema>) =>
   changeChannels(ctx, input.contactId, async (tx) => {
     const { contactId, channelId, kind, value, primary } = input
+    // Already back: a second Undo or a retried request changes nothing, even with no room left.
+    const [back] = await tx.select({ id: contactChannel.id }).from(contactChannel).where(one(ctx, input))
+    if (back) return
     await assertRoom(tx, ctx, contactId)
     if (primary)
       await tx

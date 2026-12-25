@@ -50,6 +50,8 @@ export function Channels({ contact }: { contact: Contact }) {
                     label={label}
                     value={channel.value}
                     type={inputTypes[kind]}
+                    // It has no id to be changed by until the server answers.
+                    disabled={isPending(channel)}
                     // Emptying a value removes it.
                     onSave={(next) => (next ? channels.update(channel.id, next) : channels.remove(channel.id))}
                   >
