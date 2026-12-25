@@ -110,3 +110,5 @@ export const contactImportSchema = z.object({ rows: z.array(importRowSchema).min
 
 export type ImportSkipReason =
   'noName' | 'tooLong' | 'invalidEmail' | 'invalidPhone' | 'duplicateEmail' | 'duplicatePhone'
+
+export const searchSchema = z.object({ q: z.string().trim().max(200) })

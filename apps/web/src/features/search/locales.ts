@@ -1,3 +1,40 @@
 // Owned by the search feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
-export const en = {}
-export const uk = {}
+export const en = {
+  open: 'Search',
+  title: 'Search contacts, companies and notes',
+  placeholder: 'Name, company, phone or email…',
+  close: 'Esc, close search',
+  hint: 'Type at least two characters.',
+  loading: 'Searching…',
+  emptyTitle: 'Nothing found',
+  emptyHint: 'Check the spelling or try part of a name.',
+  error: 'Search did not work. Check your connection and try again.',
+  retry: 'Try again',
+  results: 'Search results',
+  contacts: 'Contacts',
+  companies: 'Companies',
+  notes: 'Notes',
+  count_one: '{{count}} result',
+  count_other: '{{count}} results',
+}
+
+export const uk = {
+  open: 'Пошук',
+  title: 'Пошук контактів, компаній і нотаток',
+  placeholder: 'Імʼя, компанія, телефон або пошта…',
+  close: 'Esc, закрити пошук',
+  hint: 'Введіть щонайменше два символи.',
+  loading: 'Шукаємо…',
+  emptyTitle: 'Нічого не знайдено',
+  emptyHint: 'Перевірте написання або введіть частину імені.',
+  error: 'Пошук не спрацював. Перевірте зʼєднання та спробуйте ще раз.',
+  retry: 'Спробувати ще раз',
+  results: 'Результати пошуку',
+  contacts: 'Контакти',
+  companies: 'Компанії',
+  notes: 'Нотатки',
+  count_one: '{{count}} результат',
+  count_few: '{{count}} результати',
+  count_many: '{{count}} результатів',
+  count_other: '{{count}} результату',
+}
