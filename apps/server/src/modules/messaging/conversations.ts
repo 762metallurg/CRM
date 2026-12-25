@@ -28,6 +28,9 @@ const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', messag
 const sendTimeout = sql`interval '2 minutes'`
 const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
 
+/** The last message is theirs, and the account is still connected, so it can be answered. */
+const unanswered = sql`${conversation.lastDirection} = 'in' and ${integrationAccount.disconnectedAt} is null`
+
 const columns = {
   id: conversation.id,
   provider: integrationAccount.provider,
@@ -60,7 +63,7 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
     .where(
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
-        input.filter === 'unanswered' ? eq(conversation.lastDirection, 'in') : undefined,
+        input.filter === 'unanswered' ? unanswered : undefined,
         input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
         after
           ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`
@@ -88,9 +91,10 @@ export async function conversationCounts(ctx: ServiceContext) {
   const [row] = await ctx.db
     .select({
       unread: sql<number>`count(*) filter (where ${conversation.unread} > 0)::int`,
-      unanswered: sql<number>`count(*) filter (where ${conversation.lastDirection} = 'in')::int`,
+      unanswered: sql<number>`count(*) filter (where ${unanswered})::int`,
     })
     .from(conversation)
+    .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
     .where(eq(conversation.workspaceId, ctx.workspaceId))
   return row ?? { unread: 0, unanswered: 0 }
 }

@@ -16,7 +16,7 @@ export const connectTelegramSchema = z.object({
 })
 
 export const conversationListSchema = z.object({
-  /** `unanswered`: the last message is theirs. */
+  /** `unanswered`: the last message is theirs, and the account is still connected. */
   filter: z.enum(['all', 'unanswered']).default('all'),
   contactId: id.optional(),
   ...page,
