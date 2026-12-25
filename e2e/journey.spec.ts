@@ -72,6 +72,8 @@ for (const [device, size] of [
     await search(page).getByRole('option').click()
     await expect(search(page)).toBeHidden()
     await expect(page.getByRole('dialog')).toHaveCount(1)
+    // The panel takes Esc again only once search has handed focus back to it.
+    await expect(panel(page)).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(row(page)).toBeFocused()
 
