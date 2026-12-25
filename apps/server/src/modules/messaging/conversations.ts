@@ -11,11 +11,12 @@ import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
-import { insertContact, touchContact } from '../contacts/index.ts'
+import { insertContact, markContactActive, touchContact } from '../contacts/index.ts'
 // Read-only joins, for showing who a chat is with and who answered.
 import { company, contact } from '../contacts/schema.ts'
 import { user } from '../identity/index.ts'
 import { recordMessage, relinkMessages } from '../timeline/index.ts'
+import { stuck } from './delivery.ts'
 import { receive } from './inbound.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
@@ -24,10 +25,6 @@ const own = (ctx: ServiceContext, id: string) =>
   and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id))
 const notFound = () => new TRPCError({ code: 'NOT_FOUND' })
 const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', message })
-
-/** A send that has not reported back in this long is taken to have failed. */
-const sendTimeout = sql`interval '2 minutes'`
-const stuck = sql`${message.status} in ('pending', 'sending') and ${message.statusAt} < now() - ${sendTimeout}`
 
 /**
  * The account is still connected, so the chat can be answered, and no reply has reached them since they last wrote:
@@ -127,6 +124,8 @@ export async function listMessages(ctx: ServiceContext, input: z.infer<typeof me
         typeof message.$inferSelect.status
       >`case when ${stuck} then 'failed' else ${message.status}::text end`,
       error: message.error,
+      /** Lets the sender's screen recognise its own message when the answer to `send` was lost. */
+      clientKey: message.clientKey,
       authorName: user.name,
       sentAt: message.sentAt,
     })
@@ -161,17 +160,6 @@ async function assertConnected(tx: Tx, accountId: string) {
     .from(integrationAccount)
     .where(and(eq(integrationAccount.id, accountId), isNull(integrationAccount.disconnectedAt)))
   if (!account) throw refused('DISCONNECTED')
-}
-
-/** The linked contact if it is a live one, marked as just active. */
-async function activeContact(tx: Tx, contactId: string | null) {
-  if (!contactId) return undefined
-  const [row] = await tx
-    .update(contact)
-    .set({ lastActivityAt: sql`now()` })
-    .where(and(eq(contact.id, contactId), isNull(contact.deletedAt)))
-    .returning({ companyId: contact.companyId })
-  return row
 }
 
 export async function sendMessage(
@@ -219,7 +207,7 @@ export async function sendMessage(
         unread: 0,
       })
       .where(own(ctx, conversationId))
-    const linked = await activeContact(tx, chat.contactId)
+    const linked = chat.contactId ? await markContactActive(tx, ctx.workspaceId, chat.contactId) : undefined
     await recordMessage(tx, {
       workspaceId: ctx.workspaceId,
       actorId: ctx.userId,

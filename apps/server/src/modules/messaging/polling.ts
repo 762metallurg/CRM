@@ -73,6 +73,7 @@ export function startPolling(db: Db, messaging: Messaging) {
         token = messaging.box.open(account.sealedToken as string, account.id)
       } catch {
         // Sealed with another key, as after copying a database. It has to be connected again.
+        await db.update(integrationAccount).set({ error: 'INVALID_TOKEN' }).where(eq(integrationAccount.id, account.id))
         continue
       }
       void poll({ id: account.id, workspaceId: account.workspaceId, token, offset: account.pollOffset }, abort.signal)

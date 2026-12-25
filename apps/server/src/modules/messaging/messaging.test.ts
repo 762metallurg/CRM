@@ -315,6 +315,52 @@ describe('a reply that fails', () => {
   })
 })
 
+describe('a token that stops working', () => {
+  const reply = async (context: Awaited<ReturnType<typeof connected>>) => {
+    await context.post(update('Привіт'))
+    const [chat] = (await context.api.conversations.list({})).items
+    await context.api.conversations.send({ conversationId: chat?.id as string, text: 'Добрий день' })
+    return { chatId: chat?.id as string, messageId: context.queued.at(-1) as string }
+  }
+  const newestOf = async (context: Awaited<ReturnType<typeof connected>>, conversationId: string) =>
+    (await context.api.conversations.messages({ conversationId })).items[0]
+
+  it('marks the account when a send finds out, and can still be disconnected', async () => {
+    const context = await connected()
+    const { chatId, messageId } = await reply(context)
+    // As after the encryption key has changed: what is stored no longer opens.
+    await db.execute(sql`update integration_account set sealed_token = 'broken' where id = ${context.accountId}`)
+    await deliver(db, context.messaging, messageId)
+    expect(await newestOf(context, chatId)).toMatchObject({ status: 'failed', error: 'INVALID_TOKEN' })
+    expect(await context.api.integrations.list()).toMatchObject([{ error: 'INVALID_TOKEN' }])
+
+    await context.api.integrations.disconnect({ id: context.accountId })
+    expect(await context.api.integrations.list()).toEqual([])
+  })
+
+  it('does not send a message queued so long that it was shown as failed', async () => {
+    const context = await connected()
+    const { chatId, messageId } = await reply(context)
+    await db.execute(sql`update message set status_at = now() - interval '3 minutes' where id = ${messageId}`)
+    const sends = () => calls.filter((c) => c.method === 'sendMessage' && c.token === context.token).length
+    await deliver(db, context.messaging, messageId)
+    expect(sends()).toBe(0)
+    expect(await newestOf(context, chatId)).toMatchObject({ status: 'failed' })
+
+    await context.api.conversations.retry({ id: messageId })
+    await deliver(db, context.messaging, messageId)
+    expect(sends()).toBe(1)
+  })
+
+  it('says a queued message was not sent because the account was disconnected', async () => {
+    const context = await connected()
+    const { chatId, messageId } = await reply(context)
+    await context.api.integrations.disconnect({ id: context.accountId })
+    await deliver(db, context.messaging, messageId)
+    expect(await newestOf(context, chatId)).toMatchObject({ status: 'failed', error: 'DISCONNECTED' })
+  })
+})
+
 describe('the simulator', () => {
   it('makes chats that behave like real ones, only when switched on', async () => {
     const { api, messaging } = await setUp()

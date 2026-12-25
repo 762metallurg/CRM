@@ -11,7 +11,7 @@ import { queryClient, trpc } from '../../lib/trpc.ts'
 import { useNow } from './ConversationList.tsx'
 import { type Message, messagesOptions } from './data.ts'
 import { messageTime } from './format.ts'
-import { discard, resend, useUnsentOf } from './outbox.ts'
+import { discard, resend, type Unsent, useUnsentOf } from './outbox.ts'
 
 interface Props {
   conversationId: string
@@ -31,11 +31,15 @@ export function Messages({ conversationId, name, connected }: Props) {
   const query = useInfiniteQuery(messagesOptions(conversationId))
   const messages = useMemo(() => query.data?.pages.flatMap((page) => page.items).reverse() ?? [], [query.data])
   const unsent = useUnsentOf(conversationId)
-  const waiting = unsent.filter((item) => !messages.some((m) => m.id === item.id))
+  // Matched by key too, for one the server saved although its answer never came.
+  const saved = (item: Unsent) => messages.some((m) => m.id === item.id || m.clientKey === item.key)
+  const waiting = unsent.filter((item) => !saved(item))
 
   // Once a message is among the chat's own, the copy kept here has done its job.
   useEffect(() => {
-    const arrived = unsent.filter((item) => messages.some((m) => m.id === item.id)).map((item) => item.key)
+    const arrived = unsent
+      .filter((item) => messages.some((m) => m.id === item.id || m.clientKey === item.key))
+      .map((item) => item.key)
     if (arrived.length) discard(arrived)
   }, [unsent, messages])
 

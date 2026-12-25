@@ -80,6 +80,8 @@ export default function InboxPage() {
     function onKeyDown(event: KeyboardEvent) {
       // A dialog or menu takes Esc for itself.
       if (event.key !== 'Escape' || event.defaultPrevented) return
+      // In a search field it dismisses the matches, not the chat.
+      if (event.target instanceof HTMLInputElement) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return
       latestClose.current()
     }
