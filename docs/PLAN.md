@@ -82,6 +82,9 @@ sign-in and the uk/en switch were checked.
 then found by name, part of a name, a typo, phone or email in 81-93 ms (global search, median, including about
 50 ms of network). The slowest query, a word matching every contact, took 153 ms. Measured through the API.
 
+**Phase 2 status:** done on 2026-12-25. The keyboard-only flow from lead to won (`e2e/keyboard.spec.ts`) was run
+against the live site and passed. Pipeline settings were included; importing deals and saved views were not.
+
 ## 5. Demo mode
 
 Plan it from Phase 1, not at the end.
@@ -142,7 +145,7 @@ loading state for the cold case.
 - A task calendar is in scope. Mockups, including error states and phone layouts, are described in
   [UX.md](UX.md#7-mockups).
 - Quick and active filters are shown as 40 px chips, as described in [UX.md](UX.md#4-interaction-rules).
-  They are in the mockups, not yet in the app.
+  Deals and tasks use them; the contact and company lists do not yet.
 - Passwords are hashed with Argon2id (a one-way hash, not reversible encryption), using Node's own
   `crypto.argon2` with 19 MiB of memory, 2 passes and 1 lane. Accounts that still hold a better-auth scrypt
   hash are verified against it and rehashed with Argon2id on their next successful sign-in.
@@ -168,21 +171,18 @@ loading state for the cold case.
     `@fastify/helmet` covers all but `Permissions-Policy`.
   - **Checks:** a test that a foreign origin is refused.
 
-## 10. Phase 2
+## 10. Next steps
 
-Started on 2026-12-25. Decided with the owner:
+Ask the owner before starting Phase 3.
 
-- Pipeline settings are part of this phase, as in mockup 28: several pipelines; add, rename, reorder and delete
-  stages, each with a win probability.
-- Each pull request is merged once its review is resolved and CI passes.
-- Importing deals and saved views are not part of this phase.
+Left open after Phase 2:
 
-Order of work:
-
-1. **Foundation:** tables, API and tests for pipelines, deals, stage history and tasks.
-2. **Screens, in parallel:** deals board, table and deal panel; tasks list and calendar; pipeline settings;
-   Today, command menu and shortcuts.
-3. **Close:** a keyboard-only test from lead to won, a medium review and a check of the live site.
+- Some browser tests fail now and then under heavy repeated runs, cause unknown: the mouse drag in
+  `deals.spec.ts`, one case in `tasks.spec.ts` and one on the "Кваліфіковані" column.
+- Not built from the mockups: a day view in the calendar, the phone day sheet, deal import and export, bulk actions
+  in the deals table.
+- Filter chips are on the new screens; the contact and company lists do not use them yet.
+- The command menu has not been tried with a real screen reader.
 
 The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
 own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;

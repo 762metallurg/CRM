@@ -134,7 +134,7 @@ on the author's computer. PNG exports sit next to it in `nytka-mockup-png/`, num
 | 09, 32–35, 48–65 | Phone layouts |
 
 The file's Components page holds the reusable parts and their states, including the filter chips from
-section 4. The app does not have the chip component yet.
+section 4. The app has them as `components/FilterChip.tsx`.
 
 They are drawn in Ukrainian only, so English layouts still need checking. The warning, success and
 soft-danger colours they use are not yet tokens in the app.
