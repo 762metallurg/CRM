@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { invalidateRecords } from '../../lib/invalidate.ts'
-import { formatMoney, parseMoney } from '../../lib/money.ts'
+import { formatMoney, moneyInput, parseMoney } from '../../lib/money.ts'
 import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
@@ -97,8 +97,7 @@ export function DealView({ id, onClose }: { id: string; onClose: () => void }) {
             <Fact label={t('deals.panel.amount')}>
               <InlineText
                 label={t('deals.panel.amount')}
-                // Typed back the way it is written in this language, with no currency sign.
-                value={(deal.amount / 100).toLocaleString(locale, { maximumFractionDigits: 2 })}
+                value={moneyInput(deal.amount, locale)}
                 required
                 onSave={async (text) => {
                   const next = parseMoney(text)
@@ -108,11 +107,7 @@ export function DealView({ id, onClose }: { id: string; onClose: () => void }) {
               />
             </Fact>
             <CurrencyField currency={deal.currency} onChange={(currency) => saveNow({ currency })} />
-            <CloseDateField
-              key={deal.expectedCloseOn}
-              value={deal.expectedCloseOn}
-              onSave={(expectedCloseOn) => saveNow({ expectedCloseOn })}
-            />
+            <CloseDateField value={deal.expectedCloseOn} onSave={(expectedCloseOn) => saveNow({ expectedCloseOn })} />
             <OwnerField ownerId={deal.ownerId} ownerName={deal.ownerName} members={members} onChange={changeOwner} />
             {deal.status === 'lost' && deal.lostReason && (
               <Fact label={t('deals.panel.lostReason')}>
@@ -247,6 +242,12 @@ function CloseDateField({ value, onSave }: { value: string | null; onSave: (valu
   const { t } = useTranslation()
   const id = useId()
   const [draft, setDraft] = useState(value ?? '')
+  // Follow the saved value without remounting, which would drop focus.
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    setDraft(value ?? '')
+  }
   const commit = () => {
     if (draft !== (value ?? '')) onSave(draft || null)
   }

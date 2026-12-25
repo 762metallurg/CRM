@@ -14,3 +14,7 @@ export function parseMoney(text: string) {
   const plain = text.replace(/\s/g, '').replace(',', '.')
   return /^\d+(\.\d{1,2})?$/.test(plain) ? Math.round(Number(plain) * 100) : null
 }
+
+/** An amount as it is typed in an editor: the language's decimal mark, and no grouping, which in English is a comma. */
+export const moneyInput = (amount: number, locale: Locale) =>
+  (amount / 100).toLocaleString(locale, { useGrouping: false, maximumFractionDigits: 2 })

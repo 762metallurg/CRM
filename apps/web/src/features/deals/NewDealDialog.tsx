@@ -54,10 +54,12 @@ export function NewDealDialog(props: Props) {
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) {
     setWasOpen(open)
+    // A stage kept from last time must not put the deal into another pipeline than the one now on screen.
+    const here = pipelines?.find((p) => p.id === props.pipelineId)
     if (open)
       setDraft((d) => ({
         ...d,
-        stageId: stageId ?? d.stageId,
+        stageId: stageId ?? (here && !here.stages.some((s) => s.id === d.stageId) ? '' : d.stageId),
         company: d.company || company?.name || '',
         contacts: d.contacts.length || !contact ? d.contacts : [contact],
       }))

@@ -55,6 +55,11 @@ test('creates a deal, edits it in the panel and finds it in the table', async ({
   await panel.getByRole('textbox', { name: 'Сума' }).fill('52000,50')
   await panel.getByRole('textbox', { name: 'Сума' }).press('Enter')
   await expect(panel).toContainText('52 000,50 ₴')
+  const closing = panel.getByLabel('Очікуване закриття')
+  await closing.fill('2027-01-15')
+  await closing.press('Enter')
+  // Saving leaves the focus where it was.
+  await expect(closing).toBeFocused()
   await panel.getByRole('combobox', { name: 'Етап' }).selectOption({ label: 'Пропозиція' })
   await expect(panel.getByText('Етап: Нові → Пропозиція')).toBeVisible()
   await panel.getByRole('button', { name: 'Прибрати Олена Коваль' }).click()
