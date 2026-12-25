@@ -22,6 +22,9 @@ each run adds another set):
 pnpm --filter @nytka/server seed you@example.com 1000
 ```
 
+The script refuses to run with `NODE_ENV=production` or against a database on another computer, so that sample
+records do not end up among real ones. To do it on purpose, add `--allow-remote`.
+
 ## Check
 
 ```

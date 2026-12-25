@@ -103,12 +103,15 @@ export const importRowSchema = z.object({
   emails: z.array(importCell).max(maxImportChannels).default([]),
   phones: z.array(importCell).max(maxImportChannels).default([]),
   telegram: importCell.optional(),
+  note: z.string().max(20_000).optional(),
 })
 export type ImportRow = z.input<typeof importRowSchema>
 
 export const contactImportSchema = z.object({ rows: z.array(importRowSchema).min(1).max(maxImportRows) })
 
-export type ImportSkipReason =
-  'noName' | 'tooLong' | 'invalidEmail' | 'invalidPhone' | 'duplicateEmail' | 'duplicatePhone'
+/** Why a row was not imported. */
+export type ImportSkipReason = 'noName' | 'tooLong' | 'noteTooLong' | 'duplicateEmail' | 'duplicatePhone'
+/** Why a value was left out of a row that was imported. */
+export type ImportDropReason = 'invalidEmail' | 'invalidPhone'
 
 export const searchSchema = z.object({ q: z.string().trim().max(200) })

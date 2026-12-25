@@ -75,16 +75,26 @@ export async function listTimeline(ctx: ServiceContext, record: RecordRef, curso
   return { items, nextCursor: rows.length > limit && last ? encodeCursor('', last.id) : null }
 }
 
-/** Only the author may change a note; to anyone else it is not found. */
-async function changeNote(ctx: ServiceContext, id: string, values: Partial<typeof note.$inferInsert>) {
+/** To anyone who may not change the note, it is not found. */
+async function changeNote(
+  ctx: ServiceContext,
+  id: string,
+  values: Partial<typeof note.$inferInsert>,
+  byAnyone = false,
+) {
   const rows = await ctx.db
     .update(note)
     .set({ ...values, updatedAt: new Date() })
-    .where(and(eq(note.workspaceId, ctx.workspaceId), eq(note.authorId, ctx.userId), eq(note.id, id)))
+    .where(
+      and(eq(note.workspaceId, ctx.workspaceId), byAnyone ? undefined : eq(note.authorId, ctx.userId), eq(note.id, id)),
+    )
     .returning({ id: note.id })
   if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
 }
 
+/** Only the author may rewrite a note. */
 export const updateNote = (ctx: ServiceContext, id: string, body: string) => changeNote(ctx, id, { body })
-export const setNoteDeleted = (ctx: ServiceContext, id: string, deleted: boolean) =>
-  changeNote(ctx, id, { deletedAt: deleted ? new Date() : null })
+
+/** The author deletes and restores their note; a workspace owner can do that with anyone's. */
+export const setNoteDeleted = (ctx: ServiceContext, id: string, deleted: boolean, asOwner: boolean) =>
+  changeNote(ctx, id, { deletedAt: deleted ? new Date() : null }, asOwner)

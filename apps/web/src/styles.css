@@ -60,3 +60,8 @@
     @apply outline-2 outline-offset-2 outline-accent;
   }
 }
+
+/* An open dialog switches pointer events off outside it; messages with Undo stay usable. */
+[data-sonner-toast] {
+  pointer-events: auto;
+}

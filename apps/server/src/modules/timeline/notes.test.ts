@@ -11,7 +11,7 @@ const db = createDb(testDatabaseUrl())
 afterAll(() => db.$client.end())
 
 describe('notes', () => {
-  it('can be changed by their author only', async () => {
+  it('can be rewritten by their author only, and deleted by them or a workspace owner', async () => {
     const author = await testWorkspace(db)
     // Sign-up gives everyone a workspace of their own, so the second member is added by hand.
     const email = `${randomUUID()}@example.com`
@@ -34,5 +34,20 @@ describe('notes', () => {
     await expect(teammate.timeline.deleteNote({ id: noteId })).rejects.toThrow('NOT_FOUND')
     await author.api.timeline.updateNote({ id: noteId, body: 'Оновлено' })
     expect((await teammate.timeline.list({ record: { contactId: id } })).items[0]?.noteBody).toBe('Оновлено')
+
+    // The author here owns the workspace; the teammate is a member.
+    await teammate.contacts.addNote({ record: { contactId: id }, body: 'Запис колеги' })
+    const theirs = (await author.api.timeline.list({ record: { contactId: id } })).items[0]?.noteId as string
+    const bodies = async () =>
+      (await teammate.timeline.list({ record: { contactId: id } })).items.flatMap((a) => a.noteBody ?? [])
+    await expect(author.api.timeline.updateNote({ id: theirs, body: 'x' })).rejects.toThrow('NOT_FOUND')
+    await author.api.timeline.deleteNote({ id: theirs })
+    expect(await bodies()).toEqual(['Оновлено'])
+    await author.api.timeline.restoreNote({ id: theirs })
+    expect(await bodies()).toEqual(['Запис колеги', 'Оновлено'])
+
+    // Owning another workspace gives no say here.
+    const stranger = await testWorkspace(db)
+    await expect(stranger.api.timeline.deleteNote({ id: theirs })).rejects.toThrow('NOT_FOUND')
   })
 })

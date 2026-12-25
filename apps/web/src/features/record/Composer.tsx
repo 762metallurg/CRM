@@ -2,9 +2,11 @@ import type { RecordRef } from '@nytka/shared'
 import { type InfiniteData, useMutation } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
+import { useMounted } from '../../lib/mounted.ts'
 import { trpc } from '../../lib/trpc.ts'
-import { optimistic, type TimelinePage } from './data.ts'
+import { lostDuration, optimistic, type TimelinePage } from './data.ts'
 import { timelineKey } from './Timeline.tsx'
 
 // What was typed but not saved survives closing the panel.
@@ -16,6 +18,7 @@ export function Composer({ record }: { record: RecordRef }) {
   const draftKey = 'contactId' in record ? record.contactId : record.companyId
   const [body, setBody] = useState(() => drafts.get(draftKey) ?? '')
   const [failed, setFailed] = useState(false)
+  const mounted = useMounted()
 
   const type = (next: string) => {
     drafts.set(draftKey, next)
@@ -56,6 +59,7 @@ export function Composer({ record }: { record: RecordRef }) {
       const typedSince = drafts.get(draftKey)
       type(typedSince ? `${text}\n${typedSince}` : text)
       setFailed(true)
+      if (!mounted.current) toast.error(t('record.note.lost'), { description: text, duration: lostDuration })
     }
   }
 

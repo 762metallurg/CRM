@@ -12,7 +12,7 @@ afterAll(() => db.$client.end())
 
 const row = (
   name: string,
-  extra: { company?: string; emails?: string[]; phones?: string[]; telegram?: string } = {},
+  extra: { company?: string; emails?: string[]; phones?: string[]; telegram?: string; note?: string } = {},
 ) => ({
   name,
   ...extra,
@@ -32,7 +32,7 @@ describe('import', () => {
         row('Тарас Мельник', { company: 'тов «явір»' }),
       ],
     })
-    expect(result).toEqual({ imported: 2, skipped: [] })
+    expect(result).toEqual({ imported: 2, skipped: [], dropped: [] })
 
     const { items } = await api.contacts.list({})
     expect(items.map((c) => [c.name, c.companyName])).toEqual([
@@ -75,18 +75,47 @@ describe('import', () => {
         row('Без контактів', { company: 'Не створювати двічі' }),
       ],
     })
-    expect(result.imported).toBe(2)
+    expect(result.imported).toBe(4)
     expect(result.skipped).toEqual([
       { index: 0, reason: 'noName' },
       { index: 1, reason: 'tooLong' },
-      { index: 2, reason: 'invalidEmail' },
-      { index: 3, reason: 'invalidPhone' },
       { index: 4, reason: 'duplicatePhone' },
       { index: 6, reason: 'duplicateEmail' },
     ])
+    expect(result.dropped).toEqual([
+      { index: 2, reason: 'invalidEmail', values: ['not-an-email'] },
+      { index: 3, reason: 'invalidPhone', values: ['12'] },
+    ])
     // A second run of the same batch adds nothing that can be recognised.
     const again = await api.contacts.import({ rows: [row('Новий', { emails: ['new@x.ua'] })] })
-    expect(again).toEqual({ imported: 0, skipped: [{ index: 0, reason: 'duplicateEmail' }] })
+    expect(again).toEqual({ imported: 0, skipped: [{ index: 0, reason: 'duplicateEmail' }], dropped: [] })
+  })
+
+  it('keeps the good values of a row, and puts its comment on the new contact', async () => {
+    const { api } = await testWorkspace(db)
+    const result = await api.contacts.import({
+      rows: [
+        row('Олена', {
+          company: 'Явір',
+          emails: ['bad', 'ok@x.ua'],
+          phones: ['067 123 45 67'],
+          note: ' З виставки\r\nдзвонити зранку ',
+        }),
+        row('Задовга', { note: 'я'.repeat(10_001) }),
+      ],
+    })
+    expect(result).toEqual({
+      imported: 1,
+      skipped: [{ index: 1, reason: 'noteTooLong' }],
+      dropped: [{ index: 0, reason: 'invalidEmail', values: ['bad'] }],
+    })
+    const [contact] = (await api.contacts.list({})).items
+    expect(contact).toMatchObject({ email: 'ok@x.ua', phone: '067 123 45 67' })
+    const { items } = await api.timeline.list({ record: { contactId: contact?.id as string } })
+    expect(items.map((a) => [a.type, a.noteBody])).toEqual([
+      ['note', 'З виставки\nдзвонити зранку'],
+      ['imported', null],
+    ])
   })
 
   it('does not treat deleted contacts as duplicates', async () => {

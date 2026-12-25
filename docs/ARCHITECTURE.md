@@ -140,7 +140,8 @@ Expose the reply window in the UI before the user types, not as a send error.
 - Cursor pagination everywhere; virtualise long tables and timelines.
 - Index by the real queries, all starting with `workspace_id`; check plans against the seeded data.
 - Load a record panel in one request; no query per row.
-- Prefetch on hover, keep previous data while filtering, debounce search.
+- Prefetch on hover, keep previous data while filtering. Global search asks on every keystroke and shows
+  placeholders only when an answer takes over 250 ms.
 - Route-level code splitting; a bundle-size check in CI.
 
 ## 9. Security

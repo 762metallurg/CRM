@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Dialog.Root>
       </header>
 
-      <main id="content" className="mx-auto w-full min-w-0 max-w-7xl p-4 md:p-8">
+      <main id="content" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl p-4 md:p-8">
         {children}
       </main>
       {/* Messages with an Undo button, used instead of confirmation dialogs. */}

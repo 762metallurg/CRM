@@ -10,8 +10,9 @@ import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { searchOpener, setSearchOpen, useSearchOpen } from './store.ts'
 
-const debounceMs = 150
 const minTermLength = 2
+/** Most answers come sooner, and placeholders flashing for a moment feel slower than none. */
+const skeletonDelayMs = 250
 
 export default function SearchDialog() {
   const { t } = useTranslation()
@@ -55,6 +56,20 @@ const initials = (name: string) =>
     .join('')
     .toLocaleUpperCase('uk')
 
+/** True once `active` has stayed true for `ms`. */
+function useLasting(active: boolean, ms: number) {
+  const [elapsed, setElapsed] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => setElapsed(true), ms)
+    return () => {
+      clearTimeout(timer)
+      setElapsed(false)
+    }
+  }, [active, ms])
+  return active && elapsed
+}
+
 interface Option {
   key: string
   record: RecordRef
@@ -69,28 +84,24 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
   const { t } = useTranslation()
   const id = useId()
   const [value, setValue] = useState('')
-  const [debounced, setDebounced] = useState('')
   /** Set by the arrows or the pointer; otherwise the first result is the active one. */
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [enterPending, setEnterPending] = useState(false)
   const term = value.trim()
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(term), debounceMs)
-    return () => clearTimeout(timer)
-  }, [term])
-
+  const searching = term.length >= minTermLength
+  // Sent on every keystroke. Each term is its own query, so a late answer to an earlier one is never shown
+  // in place of a newer one.
   const query = useQuery(
     trpc.search.global.queryOptions(
-      { q: debounced },
+      { q: term },
       // Records change elsewhere in the app, so a cached answer is only a placeholder.
-      { enabled: debounced.length >= minTermLength, placeholderData: keepPreviousData, staleTime: 0 },
+      { enabled: searching, placeholderData: keepPreviousData, staleTime: 0 },
     ),
   )
-  const searching = term.length >= minTermLength
   const data = searching ? query.data : undefined
   /** The list still answers an earlier term. */
-  const stale = term !== debounced || query.isPlaceholderData || (!query.data && query.isFetching)
+  const stale = query.isPlaceholderData || (!query.data && query.isFetching)
 
   const groups: { name: string; label: string; options: Option[] }[] = [
     {
@@ -129,6 +140,9 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       })),
     },
   ].filter((group) => group.options.length > 0)
+  // People listed only for their company follow it, so that Enter on a company's name opens the company.
+  if (data?.contacts.every((c) => c.viaCompany))
+    groups.sort((a, b) => Number(b.name === 'companies') - Number(a.name === 'companies'))
 
   const options = groups.flatMap((group) => group.options)
   const active = options.find((option) => option.key === pickedKey) ?? options[0]
@@ -157,19 +171,19 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
       setPickedKey(next?.key ?? null)
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      if (stale && !pickedKey && searching) {
-        setDebounced(term)
-        setEnterPending(true)
-      } else if (active) onSelect(active.record)
+      if (stale && !pickedKey && searching) setEnterPending(true)
+      else if (active) onSelect(active.record)
     }
   }
 
   const failed = searching && query.isError && !stale
   const loading = searching && !data && !failed
-  const empty = searching && !loading && !failed && !stale && options.length === 0
+  // "Nothing found" stays while the next term is on its way, so that it does not blink with each letter.
+  const empty = searching && !loading && !failed && options.length === 0
+  const slow = useLasting(loading, skeletonDelayMs)
   let status = ''
   if (!searching) status = t('search.hint')
-  else if (loading) status = t('search.loading')
+  else if (loading) status = slow ? t('search.loading') : ''
   else if (!failed && options.length > 0) status = t('search.count', { count: options.length })
 
   return (
@@ -224,7 +238,7 @@ function Combobox({ onSelect }: { onSelect: (record: RecordRef) => void }) {
         )}
       </div>
 
-      {loading && (
+      {slow && (
         <div aria-hidden className="flex flex-col gap-2 p-2">
           {[1, 2, 3].map((row) => (
             <div key={row} className="h-12 rounded-lg bg-line motion-safe:animate-pulse" />

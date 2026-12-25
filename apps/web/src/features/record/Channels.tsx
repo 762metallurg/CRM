@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
+import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 import { type Contact, toasterId, undoDuration } from './data.ts'
@@ -18,6 +19,9 @@ const maxChannels = 20
 
 export function Channels({ contact, save }: { contact: Contact; save: (channels: Channel[]) => Promise<unknown> }) {
   const { t } = useTranslation()
+  const mounted = useMounted()
+  // The panel's toaster is gone with the panel.
+  const failed = () => toast.error(t('record.saveFailed'), { toasterId: mounted.current ? toasterId : undefined })
 
   return kinds.map((kind) => {
     const values = contact.channels.filter((c) => c.kind === kind).map((c) => c.value)
@@ -25,12 +29,16 @@ export function Channels({ contact, save }: { contact: Contact; save: (channels:
     const saveKind = (next: string[]) => save([...others, ...next.filter(Boolean).map((value) => ({ kind, value }))])
     const label = t(`record.channel.${kind}`)
 
-    // Reads the list again: it may have changed since the removal.
-    const putBack = (channel: Channel, index: number) => {
-      const current = queryClient.getQueryData(trpc.contacts.get.queryKey({ id: contact.id }))?.channels ?? []
+    // Reads the list again: it may have changed since the removal. Saving replaces the whole list,
+    // so without the current one there is nothing safe to add to.
+    const putBack = async (channel: Channel, index: number) => {
+      const { channels: current } = await queryClient.fetchQuery({
+        ...trpc.contacts.get.queryOptions({ id: contact.id }),
+        staleTime: 0,
+        retry: false,
+      })
       const same = current.filter((c) => c.kind === kind)
-      const next = [...current.filter((c) => c.kind !== kind), ...same.toSpliced(index, 0, channel)]
-      void save(next).catch(() => toast.error(t('record.saveFailed'), { toasterId }))
+      await save([...current.filter((c) => c.kind !== kind), ...same.toSpliced(index, 0, channel)])
     }
 
     const remove = (index: number) => {
@@ -40,9 +48,9 @@ export function Channels({ contact, save }: { contact: Contact; save: (channels:
           toast(t('record.channelRemoved'), {
             toasterId,
             duration: undoDuration,
-            action: { label: t('record.undo'), onClick: () => putBack(removed, index) },
+            action: { label: t('record.undo'), onClick: () => void putBack(removed, index).catch(failed) },
           }),
-        () => toast.error(t('record.saveFailed'), { toasterId }),
+        failed,
       )
     }
 

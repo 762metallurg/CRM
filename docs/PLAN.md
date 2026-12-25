@@ -39,6 +39,11 @@ saved views, CSV import/export, duplicate warnings, users and roles (owner, memb
 The calendar is a view inside Tasks: month and week, with a list for one day on a phone. It shows tasks
 first; Google Calendar meetings join it in Phase 4.
 
+Decided for now:
+
+- CSV import skips a row whose email or phone already belongs to a contact; it does not update that contact.
+- Filtering a list by several owners waits until teammates can be invited.
+
 ### The four extras, smallest useful version
 
 | Area | First version | Later |

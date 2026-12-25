@@ -85,6 +85,8 @@ export function ContactsPage() {
   // A selection belongs to what was on screen: changing the filters drops it.
   const view = JSON.stringify([q, sort, owner, active])
   const [selection, setSelection] = useState<{ view: string; rows: RowSelectionState }>({ view, rows: {} })
+  // Reset during render, not just hidden: going back to the earlier filters must not bring it back.
+  if (selection.view !== view) setSelection({ view, rows: {} })
   const rowSelection = selection.view === view ? selection.rows : {}
   const clearSelection = () => setSelection({ view, rows: {} })
 
@@ -163,10 +165,10 @@ export function ContactsPage() {
     getRowId: (row) => row.id,
     state: { rowSelection },
     onRowSelectionChange: (updater) =>
-      setSelection((current) => {
-        const before = current.view === view ? current.rows : {}
-        return { view, rows: typeof updater === 'function' ? updater(before) : updater }
-      }),
+      setSelection((current) => ({
+        view,
+        rows: typeof updater === 'function' ? updater(current.rows) : updater,
+      })),
   })
 
   const rows = table.getRowModel().rows

@@ -1,4 +1,4 @@
-import type { ImportSkipReason } from '@nytka/shared'
+import type { ImportDropReason, ImportSkipReason } from '@nytka/shared'
 import { maxImportRows } from '@nytka/shared/constants'
 import { useMutation } from '@tanstack/react-query'
 import { ArrowRight, Paperclip, TriangleAlert, X } from 'lucide-react'
@@ -23,11 +23,20 @@ interface Skipped {
   reason: ImportSkipReason
 }
 
+/** A value left out of an imported row. */
+interface Dropped {
+  line: number
+  cells: string[]
+  reason: ImportDropReason
+  values: string[]
+}
+
 interface Run {
   /** Rows the server has answered for. */
   done: number
   imported: number
   skipped: Skipped[]
+  dropped: Dropped[]
   status: 'running' | 'failed' | 'stopped' | 'finished'
 }
 
@@ -103,6 +112,12 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
               return { ...row, reason }
             }),
           ),
+          dropped: current.dropped.concat(
+            result.dropped.map(({ index, ...left }) => ({
+              ...(sheet.rows[offset + index] as Sheet['rows'][number]),
+              ...left,
+            })),
+          ),
         }
         setRun(current)
       }
@@ -113,19 +128,17 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
     void invalidateRecords()
   }
 
-  function downloadSkipped(sheet: Sheet, skipped: Skipped[]) {
-    const rows = skipped.map((s) => [...sheet.headers.map((_, i) => s.cells[i] ?? ''), t(`csv.reason.${s.reason}`)])
-    downloadCsv(
-      'nytka-skipped.csv',
-      toCsv([[...sheet.headers, t('csv.reasonColumn')], ...rows], delimiterFor(i18n.language)),
-    )
+  /** The file's own rows with a column saying what happened, to fix and look up. */
+  function download(name: string, sheet: Sheet, rows: { cells: string[]; why: string }[]) {
+    const lines = rows.map((r) => [...sheet.headers.map((_, i) => r.cells[i] ?? ''), r.why])
+    downloadCsv(name, toCsv([[...sheet.headers, t('csv.reasonColumn')], ...lines], delimiterFor(i18n.language)))
   }
 
   /** The value that got the row skipped, to find and fix it by. */
   function culprit({ cells, reason }: Skipped) {
     const row = toImportRow(cells, mapping)
-    if (reason === 'invalidEmail' || reason === 'duplicateEmail') return row.emails.join(', ')
-    if (reason === 'invalidPhone' || reason === 'duplicatePhone') return row.phones.join(', ')
+    if (reason === 'duplicateEmail') return row.emails.join(', ')
+    if (reason === 'duplicatePhone') return row.phones.join(', ')
     return row.name || '—'
   }
 
@@ -247,7 +260,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
               <caption className="mb-2 text-left text-muted">{t('csv.preview')}</caption>
               <thead className="text-muted">
                 <tr>
-                  {(['name', 'company', 'email', 'phone', 'telegram'] as const).map((field) => (
+                  {(['name', 'company', 'email', 'phone', 'telegram', 'comment'] as const).map((field) => (
                     <th key={field} scope="col" className="border-b border-line py-1 pr-4 font-medium">
                       {t(`csv.field.${field}`)}
                     </th>
@@ -262,6 +275,7 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
                     <td className="py-1 pr-4">{row.emails.join(', ')}</td>
                     <td className="py-1 pr-4">{row.phones.join(', ')}</td>
                     <td className="py-1 pr-4">{row.telegram}</td>
+                    <td className="max-w-48 truncate py-1 pr-4">{row.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -271,7 +285,11 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
             <Button variant="outline" onClick={() => setChecking(false)}>
               {t('csv.back')}
             </Button>
-            <Button onClick={() => void send(file.sheet, { done: 0, imported: 0, skipped: [], status: 'running' })}>
+            <Button
+              onClick={() =>
+                void send(file.sheet, { done: 0, imported: 0, skipped: [], dropped: [], status: 'running' })
+              }
+            >
               {t('csv.start', { count: rows.length })}
             </Button>
           </div>
@@ -301,9 +319,11 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
     ) : (
       <>
         {run.status !== 'finished' && (
-          <p role="alert" className="text-sm text-danger">
-            {t(run.status === 'failed' ? 'csv.failed' : 'csv.stopped', { count: total - run.done })}
-          </p>
+          <div role="alert" className="flex flex-col gap-1 text-sm text-danger">
+            <p>{t(run.status === 'failed' ? 'csv.failed' : 'csv.stopped', { count: total - run.done })}</p>
+            {/* Only the answer may have been lost. */}
+            {run.status === 'failed' && <p>{t('csv.maybeSaved')}</p>}
+          </div>
         )}
         <div role="status">
           <dl className="grid grid-cols-2 gap-3">
@@ -319,30 +339,49 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
           </dl>
         </div>
         {run.skipped.length > 0 && (
-          <Scroller label={t('csv.report')}>
-            <h3 className="mb-2 font-medium">{t('csv.report')}</h3>
-            <ul className="divide-y divide-line text-sm">
-              {run.skipped.slice(0, reportRows).map((s) => (
-                <li key={s.line} className="flex gap-3 py-2">
-                  <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-muted" />
-                  <div className="min-w-0">
-                    <p>
-                      {t('csv.line', { line: s.line })}: {t(`csv.reason.${s.reason}`)}
-                    </p>
-                    <p className="truncate text-muted">{culprit(s)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Scroller>
+          <Report
+            title={t('csv.report')}
+            rows={run.skipped.map((s) => ({ line: s.line, why: t(`csv.reason.${s.reason}`), value: culprit(s) }))}
+          />
         )}
-        {run.skipped.length > reportRows && (
-          <p className="text-sm text-muted">{t('csv.moreInFile', { count: run.skipped.length - reportRows })}</p>
+        {run.dropped.length > 0 && (
+          <Report
+            title={t('csv.droppedReport')}
+            rows={run.dropped.map((d) => ({
+              line: d.line,
+              why: t(`csv.dropped.${d.reason}`),
+              value: d.values.join(', '),
+            }))}
+          />
         )}
         <div className="flex flex-wrap justify-end gap-2">
           {run.skipped.length > 0 && (
-            <Button variant="outline" onClick={() => downloadSkipped(file.sheet, run.skipped)}>
+            <Button
+              variant="outline"
+              onClick={() =>
+                download(
+                  'nytka-skipped.csv',
+                  file.sheet,
+                  run.skipped.map((s) => ({ cells: s.cells, why: t(`csv.reason.${s.reason}`) })),
+                )
+              }
+            >
               {t('csv.downloadSkipped')}
+            </Button>
+          )}
+          {/* A file of their own: these contacts exist, so importing them again could create them twice. */}
+          {run.dropped.length > 0 && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                download(
+                  'nytka-left-out.csv',
+                  file.sheet,
+                  run.dropped.map((d) => ({ cells: d.cells, why: t(`csv.dropped.${d.reason}`) })),
+                )
+              }
+            >
+              {t('csv.downloadDropped')}
             </Button>
           )}
           {run.status !== 'finished' && (
@@ -402,6 +441,34 @@ export default function ImportDialog({ onClose, returnFocus }: Props) {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+function Report({ title, rows }: { title: string; rows: { line: number; why: string; value: string }[] }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Scroller label={title}>
+        <h3 className="mb-2 font-medium">{title}</h3>
+        <ul className="divide-y divide-line text-sm">
+          {rows.slice(0, reportRows).map((row, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a row may appear twice, and the list never reorders.
+            <li key={index} className="flex gap-3 py-2">
+              <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0 text-muted" />
+              <div className="min-w-0">
+                <p>
+                  {t('csv.line', { line: row.line })}: {row.why}
+                </p>
+                <p className="truncate text-muted">{row.value}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Scroller>
+      {rows.length > reportRows && (
+        <p className="text-sm text-muted">{t('csv.moreInFile', { count: rows.length - reportRows })}</p>
+      )}
+    </>
   )
 }
 

@@ -47,6 +47,10 @@ export const en = {
   deleted_other: '{{count}} contacts deleted',
   assigned_one: '{{count}} contact reassigned',
   assigned_other: '{{count}} contacts reassigned',
+  partlyDeleted_one: 'Only {{done}} of {{count}} contact deleted. Try the rest again.',
+  partlyDeleted_other: 'Only {{done}} of {{count}} contacts deleted. Try the rest again.',
+  partlyAssigned_one: 'Only {{done}} of {{count}} contact reassigned. Try again.',
+  partlyAssigned_other: 'Only {{done}} of {{count}} contacts reassigned. Try again.',
   undo: 'Undo',
   actionFailed: 'That did not work. Check your connection and try again.',
   form: {
@@ -71,7 +75,11 @@ export const en = {
   },
 }
 
-export const uk: typeof en & Record<`${'total' | 'deleted' | 'assigned' | 'activeDays'}_${'few' | 'many'}`, string> = {
+export const uk: typeof en &
+  Record<
+    `${'total' | 'deleted' | 'assigned' | 'activeDays' | 'partlyDeleted' | 'partlyAssigned'}_${'few' | 'many'}`,
+    string
+  > = {
   add: 'Контакт',
   addTitle: 'Новий контакт',
   search: 'Імʼя, телефон або пошта',
@@ -127,6 +135,14 @@ export const uk: typeof en & Record<`${'total' | 'deleted' | 'assigned' | 'activ
   assigned_few: 'Перепризначено {{count}} контакти',
   assigned_many: 'Перепризначено {{count}} контактів',
   assigned_other: 'Перепризначено {{count}} контакту',
+  partlyDeleted_one: 'Видалено лише {{done}} з {{count}} контакту. Спробуйте видалити решту ще раз.',
+  partlyDeleted_few: 'Видалено лише {{done}} з {{count}} контактів. Спробуйте видалити решту ще раз.',
+  partlyDeleted_many: 'Видалено лише {{done}} з {{count}} контактів. Спробуйте видалити решту ще раз.',
+  partlyDeleted_other: 'Видалено лише {{done}} з {{count}} контакту. Спробуйте видалити решту ще раз.',
+  partlyAssigned_one: 'Перепризначено лише {{done}} з {{count}} контакту. Спробуйте ще раз.',
+  partlyAssigned_few: 'Перепризначено лише {{done}} з {{count}} контактів. Спробуйте ще раз.',
+  partlyAssigned_many: 'Перепризначено лише {{done}} з {{count}} контактів. Спробуйте ще раз.',
+  partlyAssigned_other: 'Перепризначено лише {{done}} з {{count}} контакту. Спробуйте ще раз.',
   undo: 'Скасувати',
   actionFailed: 'Не вийшло. Перевірте зʼєднання та спробуйте ще раз.',
   form: {

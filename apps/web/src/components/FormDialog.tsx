@@ -1,6 +1,7 @@
 import { TriangleAlert, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import type { FormEvent, ReactNode } from 'react'
+import { useReturnFocus } from './return-focus.ts'
 import { Button } from './ui/button.tsx'
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 
 /** A short creation form. Closing keeps what was typed (the caller owns it); Cancel discards it. */
 export function FormDialog(props: Props) {
+  const returnFocus = useReturnFocus()
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!props.busy) props.onSubmit()
@@ -30,6 +32,7 @@ export function FormDialog(props: Props) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
+          {...returnFocus}
           className="fixed inset-0 z-40 overflow-y-auto bg-surface p-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-line sm:p-6"
         >
           <div className="flex items-center justify-between gap-2">

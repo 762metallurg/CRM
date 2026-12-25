@@ -78,6 +78,24 @@ describe('global search', () => {
     ])
   })
 
+  it('lists the people of a company found by name, after those found by their own', async () => {
+    const { api } = await testWorkspace(db)
+    const { id: companyId } = await api.companies.create({ name: 'Смерека' })
+    await api.contacts.create({ name: 'Олена Коваль', companyId })
+    await api.contacts.create({ name: 'Смерека Іван' })
+    const { id: gone } = await api.contacts.create({ name: 'Петро Звільнений', companyId })
+    await api.contacts.delete({ ids: [gone] })
+    const find = async (q: string) => names((await api.search.global({ q })).contacts)
+
+    expect(await find('смерека')).toEqual(['Смерека Іван', 'Олена Коваль'])
+
+    for (let i = 0; i < 8; i++) await api.contacts.create({ name: `Працівник ${i}`, companyId })
+    const found = await find('смерека')
+    expect(found).toHaveLength(5)
+    expect(found[0]).toBe('Смерека Іван')
+    expect(new Set(found).size).toBe(5)
+  })
+
   it('ignores deleted records and notes', async () => {
     const { api } = await testWorkspace(db)
     const { id: companyId } = await api.companies.create({ name: 'Смерека' })

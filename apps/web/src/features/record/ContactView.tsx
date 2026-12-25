@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
+import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 import { Channels } from './Channels.tsx'
@@ -24,6 +25,7 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
   // Asked for together with the record, so the panel loads in one request.
   usePrefetchInfiniteQuery(timelineOptions(record))
   const deleteRecord = useDeleteRecord(record, onClose)
+  const mounted = useMounted()
 
   const key = trpc.contacts.get.queryKey({ id })
   // Changes to one contact go to the server in the order they were made.
@@ -60,7 +62,8 @@ export function ContactView({ id, onClose }: { id: string; onClose: () => void }
   const changeOwner = (owner: Member | null) =>
     void assign
       .mutateAsync({ id, ownerId: owner?.id ?? null })
-      .catch(() => toast.error(t('record.saveFailed'), { toasterId }))
+      // The panel's toaster is gone with the panel.
+      .catch(() => toast.error(t('record.saveFailed'), { toasterId: mounted.current ? toasterId : undefined }))
 
   return (
     <Frame
