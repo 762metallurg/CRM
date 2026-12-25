@@ -1,0 +1,90 @@
+# UX guide
+
+## 1. Principles
+
+1. **Next action first.** Every open deal should have a next task or meeting. Deals without one are flagged.
+2. **Never retype what the system can know.** Messages, mail and meetings attach themselves.
+3. **Stay in context.** Records open in a side panel over the list or board; a full page exists for deep work.
+4. **Instant and reversible.** Apply immediately and offer Undo; confirm only what cannot be undone.
+5. **Keyboard-capable, mouse-friendly.** Neither path is second class.
+6. **Useful when empty.** Empty screens offer the next step: import, sample data, connect a channel.
+
+## 2. Navigation
+
+Sidebar: **Today · Inbox · Deals · Contacts · Companies · Tasks · Reports**, with Automations and Settings
+at the bottom. Global search and the command menu are on `Ctrl/Cmd+K` from anywhere.
+
+## 3. Key screens
+
+**Today** (the landing page)
+
+```
+┌ Overdue (2) ────────────┬ Unanswered messages (3) ┐
+├ Due today (5) ──────────┼ Meetings today (2) ─────┤
+├ Deals with no next step ┴──────────────────────── ┤
+└──────────────────────────────────────────────────┘
+```
+
+**Deals board**
+
+```
+[Pipeline ▾] [Filters] [Board | Table]                 + Deal
+ New · 4 · ₴120k    Qualified · 3 · ₴310k    Proposal · 2 · ₴95k
+ ┌──────────────┐   ┌──────────────┐
+ │ Title        │   │ ...          │
+ │ Company  ₴40k│   │              │
+ │ ⚠ no next step│  │              │
+ └──────────────┘   └──────────────┘
+```
+
+**Record panel** (contact, company, deal)
+
+```
+Name, owner, stage                 [Message] [Email] [Task] [⋯]
+├ Fields (click to edit)  │ Composer: note / message / email
+├ Related records         │ Timeline, newest first, filterable
+└ Next step               │
+```
+
+**Inbox:** conversation list │ thread and composer │ contact context. An unknown sender shows
+"Create contact" and "Link to existing".
+
+## 4. Interaction rules
+
+| Situation | Rule |
+| --- | --- |
+| Editing | Inline; Enter saves, Esc cancels |
+| Creating | Short form, only essential fields; everything else later |
+| Loading | Skeletons shaped like the content; no full-page spinners |
+| Errors | Say what happened and what to do; never lose typed text |
+| Lists | Filters and sort live in the URL; views can be saved |
+| Bulk work | Multi-select with shift-click; assign, move, delete with Undo |
+| Drag and drop | Always paired with a "Move to…" menu and keyboard moves (WCAG 2.5.7 and 2.1.1) |
+| Duplicates | Warn while typing a phone or email, with a link to the existing record |
+| Import | Upload, map columns, preview, report of skipped rows |
+| Small screens | Today, Inbox and record panel must work on a phone; board becomes a stage-switched list |
+
+Suggested shortcuts: `C` create, `/` search, `J/K` move in lists, `Enter` open, `Esc` close, `?` help.
+Single-key shortcuts must not fire while typing, and must be possible to turn off (WCAG 2.1.4).
+
+## 5. Ukrainian and English
+
+- Ukrainian text is often longer: no fixed-width buttons or tabs; check both languages.
+- Use plural rules (`one`, `few`, `many`, `other`), never string concatenation.
+- Format dates, numbers and money with `Intl`; currencies UAH, USD, EUR; default time zone Europe/Kyiv.
+- Names: one "full name" search that matches either order.
+
+## 6. Visual direction
+
+Calm and dense: neutral surfaces, one accent colour, colour reserved for status. Light and dark themes from
+shared tokens. Never use colour as the only signal.
+
+## 7. Mockups to make in Figma
+
+1. App shell and navigation
+2. Today
+3. Deals board
+4. Record panel with timeline
+5. Inbox
+6. Contacts table with filters
+7. Dashboard

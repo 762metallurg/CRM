@@ -1,0 +1,118 @@
+# Product plan
+
+## 1. What we are building
+
+**Audience:** a portfolio project, designed as if for a sales team of 2–20 people that talks to customers
+through Telegram, email and calls. Reviewers will spend a few minutes in a live demo, so the demo matters
+as much as the code.
+
+**One-line positioning:** the CRM where you always see what to do next, and the whole conversation is already there.
+
+**Not building:** marketing campaigns, invoicing, a help desk, a visual workflow builder, custom object
+types, native mobile apps, billing.
+
+## 2. What the research says
+
+| Product | Take | Avoid |
+| --- | --- | --- |
+| Pipedrive | The pipeline is the home of sales work; very low learning curve | Add-ons that feel bolted on |
+| Attio | Polished, flexible tables and views | Modelling decisions before first use; reviewers call reporting weak |
+| HubSpot | One timeline per record, broad integrations | Configuration weight and price steps |
+| Twenty (open source, TypeScript) | Proof the stack works for a CRM | A metadata-driven model, far too much for this project |
+| Linear (not a CRM) | Instant feedback, keyboard first | A full local-first sync engine |
+
+Most comparison sources are vendor or affiliate blogs, so treat these as direction, not measurement.
+Links are in [REFERENCES.md](REFERENCES.md).
+
+**Where we can stand out:** next-action focus, a real unified timeline with Telegram, proper Ukrainian
+support, and speed you can feel.
+
+## 3. Scope
+
+### Core
+Contacts, companies, deals, pipelines and stages, tasks, notes, timeline, global search, saved views,
+CSV import/export, duplicate warnings, users and roles (owner, member).
+
+### The four extras, smallest useful version
+
+| Area | First version | Later |
+| --- | --- | --- |
+| Messengers | Telegram bot: inbox, reply, create lead from chat, link to contact | Telegram Business connection, WhatsApp |
+| Email and calendar | Gmail read and send, matched to contacts; Google Calendar meetings; polling | Push notifications, Outlook |
+| Automation | Fixed triggers, conditions and actions chosen in a form; run log | More actions, outgoing webhooks |
+| Reports | Pipeline value, weighted forecast, win rate, stage conversion, sales cycle, stale deals | Custom report builder |
+
+Example automations: deal idle for N days → task for the owner; new Telegram lead → contact, deal and
+notification; deal won → onboarding task.
+
+## 4. Roadmap
+
+Each phase ends with something demonstrable and deployed. Do not start a phase until the previous one meets
+its exit check.
+
+| Phase | Contents | Exit check |
+| --- | --- | --- |
+| **0. Foundation** | Monorepo, database, auth, app shell, i18n, design tokens, CI, deploy. Short spike on the new major versions | Sign in on the deployed URL, switch uk/en |
+| **1. Records** | Contacts, companies, tables, record panel, notes, search, CSV import, seed data | Import 10,000 contacts and find one instantly |
+| **2. Pipeline** | Deals, kanban, stage history, tasks, Today screen, command palette | A full lead-to-won flow using only the keyboard |
+| **3. Telegram** | Adapter, simulator adapter, inbox, lead capture, live updates | A message to the bot appears in the inbox within seconds |
+| **4. Google** | OAuth, Gmail sync and send, Calendar sync, timeline merge | Email and meeting show on the right contact |
+| **5. Automation** | Rules, scheduler, run log | An idle deal creates exactly one task |
+| **6. Reports** | Dashboard | Figures match hand-checked seed data |
+| **7. Showcase** | Public demo, accessibility pass, performance numbers, README with screenshots | A stranger can understand it in two minutes |
+
+Phases 0–2 alone are already a presentable portfolio piece. If time runs short, finish Telegram and
+reports, and leave Google for last.
+
+## 5. Demo mode
+
+Plan it from Phase 1, not at the end.
+
+- One click "Try the demo", no signup, realistic Ukrainian and English seed data.
+- A **simulator adapter** produces incoming messages and emails, so reviewers see integrations without
+  connecting their own accounts.
+- Real outbound sending is disabled; data resets on a schedule.
+
+## 6. Quality targets
+
+| Measure | Target |
+| --- | --- |
+| Visible response to a user action | under 100 ms (optimistic update) |
+| LCP / INP | under 2.5 s / 200 ms |
+| API p95, seeded with 10k contacts and 100k activities | under 200 ms (warm) |
+| Initial JavaScript, gzipped | under 200 KB; charts and editors load on demand |
+| Accessibility | WCAG 2.2 AA |
+
+Free hosting sleeps when idle, so the first request after a pause is slow. Measure warm, and show a proper
+loading state for the cold case.
+
+## 7. Risks
+
+| Risk | Response |
+| --- | --- |
+| Scope: four extras is a lot for a portfolio | Phases are independent; cut from the end |
+| Google tokens expire after 7 days while the OAuth app is in "Testing" | Use a Personal-mode project for your own account; verify restricted-scope behaviour before inviting others |
+| Demo visitors cannot connect Gmail | Simulator adapter |
+| WhatsApp needs Meta business setup and charges per message beyond free allowances | Keep it behind the adapter; build later |
+| New major library versions | Phase 0 spike; pin exact versions; fall back to the previous major |
+| Free-tier terms change often | Check pricing pages at deploy time |
+| Personal data from chats and mail | Encrypt tokens, delete/export per contact, no real data in the demo |
+
+## 8. Decisions
+
+| Decision | Why |
+| --- | --- |
+| Modular monolith | One deploy, clear boundaries, can split later if ever needed |
+| PostgreSQL only, pg-boss for jobs | No Redis to run or pay for |
+| tRPC | End-to-end types without code generation; webhooks and OAuth stay plain routes |
+| Drizzle | Close to SQL, small, also runs on PGlite for tests |
+| Optimistic updates, no sync engine | Most of the perceived speed for a fraction of the complexity |
+| Telegram before WhatsApp | Free, works locally by long polling |
+| `workspace_id` from day one | Cheap now, expensive to add later |
+
+## 9. Open questions
+
+- Product name and visual direction (needed before mockups).
+- Should the demo be public on the internet, or shown locally?
+- Is Viber wanted? It is common in Ukraine; its bot terms have not been researched.
+- Local database: install PostgreSQL natively (recommended) or use a free Neon database?

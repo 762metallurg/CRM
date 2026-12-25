@@ -1,0 +1,157 @@
+# Architecture
+
+## 1. Shape
+
+A modular monolith: one codebase, one database, two process roles (API and worker). On a small free host
+both roles can run in one process.
+
+```
+Browser (React SPA)
+   │ tRPC + server-sent events
+Fastify ── tRPC routers ──┐
+   │ webhooks, OAuth      ▼
+   └──────────────► module services ──► Drizzle ──► PostgreSQL
+                          │                             ▲
+                          └─ enqueue (pg-boss) ─► worker┘──► Telegram, Google
+```
+
+## 2. Server
+
+```
+apps/server/src
+  modules/
+    identity/     users, workspaces, roles
+    contacts/     contacts, companies, channels, import, dedup
+    deals/        pipelines, stages, deals, stage history
+    tasks/
+    timeline/     activities and notes
+    messaging/    conversations, messages
+    calendar/
+    automation/   rules, runs
+    reports/      read-only queries
+    search/
+  integrations/
+    telegram/  gmail/  google-calendar/  simulator/
+  platform/       db, jobs, auth, config, crypto, logging
+```
+
+A module holds `router.ts`, `service.ts`, `queries.ts`, `schema.ts` and `index.ts` (its public API).
+Small modules may have fewer files. No repository interfaces, DI container or CQRS: services take a context
+(`db`, `workspaceId`, `userId`) as an argument.
+
+One exception to module isolation: `reports` and `search` may read other modules' tables, read-only.
+
+## 3. Web
+
+```
+apps/web/src
+  routes/        TanStack Router file routes
+  features/      contacts, deals, inbox, ... (components, hooks, queries)
+  components/ui  shadcn primitives
+  components/    shared: DataTable, KanbanBoard, RecordPanel, CommandMenu, Timeline
+  lib/           trpc client, i18n, formatting, shortcuts
+```
+
+- Server state lives in TanStack Query. View state (filters, sort, open record) lives in the URL.
+  Little else needs a store.
+- Features do not import from each other's internals.
+
+## 4. Data model
+
+| Table | Notes |
+| --- | --- |
+| `workspace`, `user`, `membership` | better-auth manages identity tables |
+| `company` | name, domain, owner |
+| `contact` | name, company, owner |
+| `contact_channel` | kind (email, phone, telegram, whatsapp), normalised value; used to match incoming messages |
+| `pipeline`, `stage` | stage has position and win probability |
+| `deal`, `deal_contact` | amount, currency, stage, status, expected close |
+| `deal_stage_history` | needed for conversion and cycle-length reports; record from day one |
+| `task` | due time, assignee, linked record |
+| `activity` | the timeline: type, actor, record links, source id, occurred at |
+| `note` | |
+| `conversation`, `message` | provider, external id (unique), direction, delivery state |
+| `calendar_event` | |
+| `integration_account` | encrypted tokens, status, sync cursor |
+| `automation_rule`, `automation_run` | run has a unique idempotency key |
+| `saved_view` | |
+
+- IDs are UUIDv7. Deletes of records are soft (`deleted_at`) so they can be undone; a separate hard delete
+  serves privacy requests.
+- Custom fields, when wanted: a `field_definition` table plus a `custom jsonb` column. Not EAV.
+- Reporting across currencies: store the exchange rate used with each deal; never sum mixed currencies.
+
+## 5. Integrations
+
+```ts
+interface ChannelAdapter {
+  kind: 'telegram' | 'whatsapp' | 'simulator'
+  capabilities: { replyWindowHours?: number; canInitiate: boolean }
+  parseInbound(payload: unknown): InboundMessage[]
+  send(account: IntegrationAccount, message: OutboundMessage): Promise<SendResult>
+}
+```
+
+Email and calendar get their own similar interfaces; do not force them into the chat one.
+This is a starting sketch: adjust it when the second real adapter arrives.
+
+Inbound flow: receive → store raw external id (unique, so duplicates are ignored) → job → match
+`contact_channel` → message and activity → live update to the browser.
+
+| Provider | Facts that shape the code |
+| --- | --- |
+| Telegram bot | Long polling locally, webhook in production |
+| Telegram Business | A normal bot connected to the account; receives `business_message`; replies limited to chats with incoming messages in the last 24 hours |
+| Gmail | Store `historyId`; on 404 do a full resync. Poll first; push later needs Pub/Sub and renewing `watch` at least every 7 days |
+| Google Calendar | Store `syncToken`; on 410 wipe and resync. Push channels expire and are not renewed automatically |
+| WhatsApp Cloud API | Free-form messages only within a 24-hour window, templates otherwise; needs a public webhook |
+
+Expose the reply window in the UI before the user types, not as a send error.
+
+## 6. Events and automation
+
+- Services enqueue a domain event (`deal.stage_changed`, `message.received`, ...) in the same transaction
+  as the change, so neither is lost. Check how pg-boss joins a Drizzle transaction during Phase 0.
+- A rule is `trigger + conditions + actions`, stored as JSON and validated with Zod. Each trigger and action
+  is one file registered in a map: adding one needs no engine changes.
+- Time-based triggers ("idle for N days") run from a scheduled job.
+- Changes made by automation do not trigger further rules in the first version.
+- Every run is logged with its result, and the log is visible to the user.
+
+## 7. Search, sorting and Ukrainian text
+
+- PostgreSQL has no built-in Ukrainian text-search configuration. For names, companies, phones and emails
+  use `pg_trgm` (substring and typo tolerance); for message and note bodies use full-text search with the
+  `simple` configuration. A Ukrainian hunspell dictionary is a later option and may not be installable on
+  managed hosting.
+- The database must be UTF-8 with a non-`C` locale. Sort names with an ICU collation so і, ї, є, ґ land
+  correctly.
+- Normalise phones to E.164 and unify apostrophe variants (’ ʼ ') before storing search keys.
+
+## 8. Performance
+
+- Cursor pagination everywhere; virtualise long tables and timelines.
+- Index by the real queries, all starting with `workspace_id`; check plans against the seeded data.
+- Load a record panel in one request; no query per row.
+- Prefetch on hover, keep previous data while filtering, debounce search.
+- Route-level code splitting; a bundle-size check in CI.
+
+## 9. Security
+
+Workspace scoping with tests that prove one workspace cannot read another; role checks on the server;
+tokens encrypted with a key from the environment; webhook signature or secret verification; rate limits on
+auth and public endpoints; sanitised rendering of email HTML in a sandbox.
+
+## 10. Testing
+
+- **Services:** Vitest against a real database (PGlite), no database mocks.
+- **Adapters:** recorded provider payloads as fixtures.
+- **End to end:** a few Playwright flows matching the phase exit checks, plus accessibility checks.
+
+## 11. Local development
+
+This machine has Node 26 and Python, but no Docker and no PostgreSQL.
+
+- Recommended: install PostgreSQL natively (`winget search PostgreSQL` to pick the current package).
+- Install pnpm with `npm install -g pnpm`.
+- PGlite is for tests. It is single-connection and memory hungry, so it is not the main dev database.
