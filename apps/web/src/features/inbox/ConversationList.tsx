@@ -1,5 +1,6 @@
 import type { Locale } from '@nytka/shared/constants'
 import { Link } from '@tanstack/react-router'
+import { Mail } from 'lucide-react'
 import { type MouseEvent, type Ref, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
@@ -40,7 +41,10 @@ export function ConversationList({ ref, chats, selected, onOpen, hasMore, loadin
         {chats.map((chat) => {
           const failed = unsent.findLast((item) => item.conversationId === chat.id && item.error)
           const kind = chat.previewKind === 'text' ? '' : `[${t(`inbox.kind.${chat.previewKind}`)}] `
-          const preview = failed?.text ?? `${kind}${chat.preview}`
+          const email = chat.provider === 'google'
+          // A mail thread is known by its subject, a chat by what was said last.
+          const said = email ? chat.subject || t('inbox.email.noSubject') : `${kind}${chat.preview}`
+          const preview = failed?.text ?? said
           const notSent = failed || chat.lastFailed
           return (
             <li key={chat.id}>
@@ -69,6 +73,12 @@ export function ConversationList({ ref, chats, selected, onOpen, hasMore, loadin
                     </time>
                   </span>
                   <span className="flex items-center gap-2">
+                    {email && (
+                      <>
+                        <Mail size={12} aria-hidden className="shrink-0 text-muted" />
+                        <span className="sr-only">{t('inbox.email.label')}</span>
+                      </>
+                    )}
                     <span className={cn('min-w-0 flex-1 truncate text-xs', notSent ? 'text-danger' : 'text-muted')}>
                       {notSent ? t('inbox.list.notSent', { text: preview }) : preview}
                     </span>

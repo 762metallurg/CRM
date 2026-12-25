@@ -99,6 +99,8 @@ export default function InboxPage() {
   const filters: [Filter, string][] = [
     ['all', t('inbox.filters.all')],
     ['unanswered', [t('inbox.filters.unanswered'), unanswered || null].filter(Boolean).join(' ')],
+    ['telegram', t('inbox.filters.telegram')],
+    ['email', t('inbox.filters.email')],
   ]
 
   return (
@@ -186,21 +188,31 @@ function Empty({ filter }: { filter: Filter }) {
   const { t } = useTranslation()
   const accounts = useQuery(trpc.integrations.list.queryOptions()).data
   const none = accounts !== undefined && accounts.length === 0
-  const title =
-    filter === 'unanswered' ? 'inbox.empty.answeredTitle' : none ? 'inbox.empty.connectTitle' : 'inbox.empty.title'
-  const body =
-    filter === 'unanswered' ? 'inbox.empty.answeredBody' : none ? 'inbox.empty.connectBody' : 'inbox.empty.body'
+  const noGoogle = accounts !== undefined && !accounts.some((account) => account.provider === 'google')
+  const kind =
+    filter === 'unanswered'
+      ? 'answered'
+      : filter === 'email'
+        ? noGoogle
+          ? 'connectEmail'
+          : 'email'
+        : filter === 'telegram'
+          ? 'telegram'
+          : none
+            ? 'connect'
+            : 'all'
+  const connect = kind === 'connect' || kind === 'connectEmail'
   return (
     <div className="mx-3 rounded-xl border border-dashed border-line p-6 text-center">
-      <h2 className="font-medium">{t(title)}</h2>
-      <p className="mt-1 text-sm text-muted">{t(body)}</p>
-      {none && filter === 'all' && (
+      <h2 className="font-medium">{t(`inbox.empty.${kind}.title`)}</h2>
+      <p className="mt-1 text-sm text-muted">{t(`inbox.empty.${kind}.body`)}</p>
+      {connect && (
         <Link
           to="/settings"
           search={{ section: 'integrations' }}
           className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink hover:opacity-90"
         >
-          {t('inbox.empty.connect')}
+          {t('inbox.empty.connectLink')}
         </Link>
       )}
     </div>

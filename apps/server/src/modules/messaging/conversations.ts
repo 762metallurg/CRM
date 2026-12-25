@@ -7,7 +7,7 @@ import type {
   simulateSchema,
 } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
@@ -45,6 +45,8 @@ const columns = {
   connected: sql<boolean>`${integrationAccount.disconnectedAt} is null`,
   name: conversation.name,
   username: conversation.username,
+  /** An email thread's subject; null for a chat. */
+  subject: conversation.subject,
   /** Null for an unknown sender, and while the linked contact is deleted. */
   contactId: contact.id,
   contactName: contact.name,
@@ -77,6 +79,8 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
         input.filter === 'unanswered' ? unanswered : undefined,
+        input.filter === 'email' ? eq(integrationAccount.provider, 'google') : undefined,
+        input.filter === 'telegram' ? ne(integrationAccount.provider, 'google') : undefined,
         input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
         after
           ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`
@@ -128,6 +132,10 @@ export async function listMessages(ctx: ServiceContext, input: z.infer<typeof me
       clientKey: message.clientKey,
       authorName: user.name,
       sentAt: message.sentAt,
+      // Email only.
+      fromAddress: message.fromAddress,
+      toAddresses: message.toAddresses,
+      ccAddresses: message.ccAddresses,
     })
     .from(message)
     .leftJoin(user, eq(user.id, message.authorId))

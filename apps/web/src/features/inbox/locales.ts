@@ -1,6 +1,6 @@
 // Owned by the inbox feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
 export const en = {
-  filters: { label: 'Which chats to show', all: 'All', unanswered: 'Unanswered' },
+  filters: { label: 'Which chats to show', all: 'All', unanswered: 'Unanswered', telegram: 'Telegram', email: 'Email' },
   provider: { telegram: 'Telegram', simulator: 'Simulator', google: 'Gmail' },
   kind: {
     photo: 'Photo',
@@ -21,13 +21,25 @@ export const en = {
   },
   retry: 'Try again',
   empty: {
-    title: 'No messages yet',
-    body: 'When someone writes to your bot, the chat appears here.',
-    connectTitle: 'Connect Telegram',
-    connectBody: 'Connect a bot, and what clients write to it arrives here. You can reply from the same place.',
-    connect: 'Open integrations',
-    answeredTitle: 'Everything is answered',
-    answeredBody: 'No chat is waiting for a reply.',
+    all: {
+      title: 'No messages yet',
+      body: 'When someone writes to your bot or a contact emails you, it appears here.',
+    },
+    connect: {
+      title: 'Connect a channel',
+      body: 'Connect a Telegram bot or Google, and what clients write arrives here. You can reply from the same place.',
+    },
+    connectEmail: {
+      title: 'Connect Google',
+      body: 'Mail to and from your contacts then appears here, and you can reply from the same place.',
+    },
+    email: {
+      title: 'No emails yet',
+      body: 'Only mail to or from an email address saved on a contact is copied here.',
+    },
+    telegram: { title: 'No Telegram chats yet', body: 'When someone writes to your bot, the chat appears here.' },
+    answered: { title: 'Everything is answered', body: 'No chat is waiting for a reply.' },
+    connectLink: 'Open integrations',
     pickTitle: 'Choose a chat',
     pickBody: 'The messages and the person’s details show up here.',
   },
@@ -52,6 +64,27 @@ export const en = {
     reconnect: 'Open integrations',
     unknown: 'Unknown sender',
     add: 'Add to contacts',
+    placeholderEmail: 'Reply by email…',
+    emailHint: 'Plain text. Ctrl or ⌘ with Enter sends.',
+    limit: 'The limit of {{count}} characters is reached.',
+    googleDisconnected: 'Google is disconnected, so this thread can be read but not answered.',
+    googleReconnect: 'Google needs to be connected again before you can reply.',
+    googleNoSend: 'Sending mail was not allowed when Google was connected, so this thread can only be read.',
+    googleOff: 'Email is switched off on this server, so this thread can only be read.',
+  },
+  email: {
+    label: 'Email:',
+    noSubject: '(no subject)',
+    from: 'From {{address}}',
+    to: 'To {{address}}',
+    cc: 'Cc {{address}}',
+  },
+  emailError: {
+    BLOCKED: 'Gmail refused to send this email.',
+    INVALID_TOKEN: 'Google no longer accepts the sign-in. The workspace owner can connect it again in Settings.',
+    UNAVAILABLE: 'Gmail did not answer. Try again in a moment.',
+    DISCONNECTED: 'Google is disconnected. Connect it again in Settings to send.',
+    NETWORK: 'Could not reach Nytka. Check your connection and try again.',
   },
   status: {
     sending: 'Sending…',
@@ -116,7 +149,13 @@ export const uk: Omit<typeof en, Plural> & {
   navUnread_few: string
   navUnread_many: string
 } = {
-  filters: { label: 'Які чати показати', all: 'Усі', unanswered: 'Без відповіді' },
+  filters: {
+    label: 'Які чати показати',
+    all: 'Усі',
+    unanswered: 'Без відповіді',
+    telegram: 'Telegram',
+    email: 'Пошта',
+  },
   provider: { telegram: 'Telegram', simulator: 'Симулятор', google: 'Gmail' },
   kind: {
     photo: 'Фото',
@@ -139,13 +178,25 @@ export const uk: Omit<typeof en, Plural> & {
   },
   retry: 'Спробувати ще раз',
   empty: {
-    title: 'Повідомлень ще немає',
-    body: 'Коли хтось напише вашому боту, чат зʼявиться тут.',
-    connectTitle: 'Підключіть Telegram',
-    connectBody: 'Підключіть бота, і все, що клієнти йому пишуть, приходитиме сюди. Відповідати можна звідси ж.',
-    connect: 'Відкрити інтеграції',
-    answeredTitle: 'На все відповіли',
-    answeredBody: 'Жоден чат не чекає на відповідь.',
+    all: {
+      title: 'Повідомлень ще немає',
+      body: 'Коли хтось напише вашому боту або контакт надішле листа, це зʼявиться тут.',
+    },
+    connect: {
+      title: 'Підключіть канал',
+      body: 'Підключіть Telegram-бота або Google, і все, що пишуть клієнти, приходитиме сюди. Відповідати можна звідси ж.',
+    },
+    connectEmail: {
+      title: 'Підключіть Google',
+      body: 'Тоді листування з вашими контактами зʼявиться тут, і відповідати можна буде звідси ж.',
+    },
+    email: {
+      title: 'Листів ще немає',
+      body: 'Сюди копіюються лише листи з адресами, збереженими в контактах, і на ці адреси.',
+    },
+    telegram: { title: 'Чатів Telegram ще немає', body: 'Коли хтось напише вашому боту, чат зʼявиться тут.' },
+    answered: { title: 'На все відповіли', body: 'Жоден чат не чекає на відповідь.' },
+    connectLink: 'Відкрити інтеграції',
     pickTitle: 'Виберіть чат',
     pickBody: 'Тут зʼявляться повідомлення й дані людини.',
   },
@@ -170,6 +221,27 @@ export const uk: Omit<typeof en, Plural> & {
     reconnect: 'Відкрити інтеграції',
     unknown: 'Невідомий відправник',
     add: 'Додати в контакти',
+    placeholderEmail: 'Відповісти листом…',
+    emailHint: 'Простий текст. Ctrl або ⌘ разом з Enter надсилає.',
+    limit: 'Досягнуто межі: {{count}} символів.',
+    googleDisconnected: 'Google відключено, тому листування можна читати, але не відповідати.',
+    googleReconnect: 'Щоб відповідати, Google треба підключити знову.',
+    googleNoSend: 'Під час підключення Google не дозволили надсилати листи, тому листування можна лише читати.',
+    googleOff: 'Пошту на цьому сервері вимкнено, тому листування можна лише читати.',
+  },
+  email: {
+    label: 'Лист:',
+    noSubject: '(без теми)',
+    from: 'Від {{address}}',
+    to: 'Кому {{address}}',
+    cc: 'Копія {{address}}',
+  },
+  emailError: {
+    BLOCKED: 'Gmail відмовився надсилати цей лист.',
+    INVALID_TOKEN: 'Google більше не приймає вхід. Власник простору може підключити його знову в налаштуваннях.',
+    UNAVAILABLE: 'Gmail не відповів. Спробуйте ще раз за хвилину.',
+    DISCONNECTED: 'Google відключено. Підключіть його знову в налаштуваннях, щоб надсилати.',
+    NETWORK: 'Немає звʼязку з Nytka. Перевірте зʼєднання і спробуйте ще раз.',
   },
   status: {
     sending: 'Надсилається…',

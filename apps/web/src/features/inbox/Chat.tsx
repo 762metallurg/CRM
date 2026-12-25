@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { TRPCClientError } from '@trpc/client'
 import { ChevronLeft, Ellipsis, Plus } from 'lucide-react'
 import { type Ref, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -9,13 +9,14 @@ import { useMediaQuery } from '../../lib/media.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 import { NewDealDialog } from '../deals/NewDealDialog.tsx'
+import { useGoogleStatus } from '../integrations/data.ts'
 import type { Task } from '../tasks/data.ts'
 import { TaskDialog } from '../tasks/TaskDialog.tsx'
 import { Avatar } from './Avatar.tsx'
 import { Composer, ReadOnly } from './Composer.tsx'
 import { Context, type ContextActions } from './Context.tsx'
 import { ContextSheet } from './ContextSheet.tsx'
-import { type Conversation, chatName } from './data.ts'
+import { type Conversation, chatName, messagesOptions, readOnlyReason, threadAddress } from './data.ts'
 import { Messages } from './Messages.tsx'
 import { NewContactFromChat } from './NewContactFromChat.tsx'
 
@@ -57,6 +58,10 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
   })
   const chat = query.data ?? listed
   useMarkRead(query.data)
+  const email = chat?.provider === 'google'
+  const google = useGoogleStatus(email).data
+  // The same query as the messages below: an address may only be known from them.
+  const thread = useInfiniteQuery({ ...messagesOptions(id), enabled: email })
 
   const column = useMediaQuery('(min-width: 80rem)')
   const phone = !useMediaQuery('(min-width: 48rem)')
@@ -113,7 +118,11 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
     },
   }
   const name = chatName(chat)
-  const via = [t(`inbox.provider.${chat.provider}`), chat.username && `@${chat.username}`].filter(Boolean).join(' · ')
+  const address = email
+    ? threadAddress(chat, thread.data?.pages.flatMap((page) => page.items) ?? [])
+    : chat.username && `@${chat.username}`
+  const via = [t(`inbox.provider.${chat.provider}`), address].filter(Boolean).join(' · ')
+  const blocked = readOnlyReason(chat, google)
 
   return (
     <>
@@ -144,7 +153,15 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
                 name
               )}
             </h2>
-            <p className="truncate text-xs text-muted">{via}</p>
+            {/* An address is read in full; a chat's handle is short enough to cut. */}
+            <p className={email ? 'text-xs text-muted [overflow-wrap:anywhere]' : 'truncate text-xs text-muted'}>
+              {via}
+            </p>
+            {email && (
+              <p className="text-sm break-words [overflow-wrap:anywhere]">
+                {chat.subject || t('inbox.email.noSubject')}
+              </p>
+            )}
           </div>
           {chat.contactId && (
             <div className="hidden gap-2 lg:flex">
@@ -179,8 +196,8 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
             </Button>
           </div>
         )}
-        <Messages conversationId={id} name={name} connected={chat.connected} />
-        {chat.connected ? (
+        <Messages conversationId={id} name={name} email={email} connected={!blocked} />
+        {!blocked ? (
           <Composer
             ref={(element) => {
               field.current = element
@@ -191,7 +208,7 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
             provider={chat.provider}
           />
         ) : (
-          <ReadOnly />
+          <ReadOnly reason={blocked} />
         )}
       </section>
 
