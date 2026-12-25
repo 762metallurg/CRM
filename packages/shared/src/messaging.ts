@@ -16,8 +16,11 @@ export const connectTelegramSchema = z.object({
 })
 
 export const conversationListSchema = z.object({
-  /** `unanswered`: no reply has reached them since they wrote, and the account is still connected. */
-  filter: z.enum(['all', 'unanswered']).default('all'),
+  /**
+   * `unanswered`: no reply has reached them since they wrote, and the account is still connected.
+   * `telegram`: chats, the simulator's among them. `email`: mail threads.
+   */
+  filter: z.enum(['all', 'unanswered', 'telegram', 'email']).default('all'),
   contactId: id.optional(),
   ...page,
 })

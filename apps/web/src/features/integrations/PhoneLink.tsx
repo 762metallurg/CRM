@@ -8,13 +8,21 @@ export function PhoneIntegrationsLink() {
   const { t } = useTranslation()
   const accounts = useAccounts().data
   const bots = accounts?.filter((a) => a.provider === 'telegram') ?? []
-  const state = bots.some((a) => a.error)
-    ? 'attention'
-    : bots.length
-      ? 'connected'
-      : accounts?.length
-        ? 'simulator'
-        : 'none'
+  const google = accounts?.find((a) => a.provider === 'google')
+  const state =
+    bots.some((a) => a.error) || google?.error
+      ? google?.error
+        ? 'googleAttention'
+        : 'attention'
+      : google
+        ? bots.length
+          ? 'both'
+          : 'google'
+        : bots.length
+          ? 'connected'
+          : accounts?.length
+            ? 'simulator'
+            : 'none'
   return (
     <Link
       to="/settings"

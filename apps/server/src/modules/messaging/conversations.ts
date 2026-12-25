@@ -81,6 +81,8 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
         input.filter === 'unanswered' ? unanswered : undefined,
+        input.filter === 'email' ? isNotNull(conversation.subject) : undefined,
+        input.filter === 'telegram' ? isNull(conversation.subject) : undefined,
         input.contactId ? eq(conversation.contactId, input.contactId) : undefined,
         after
           ? sql`(${conversation.lastMessageAt}, ${conversation.id}) < (${after[0]}::timestamptz, ${after[1]})`

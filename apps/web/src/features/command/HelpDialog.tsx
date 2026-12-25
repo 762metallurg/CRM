@@ -28,6 +28,7 @@ const sections = [
       ['openChat', ['Enter']],
       ['send', ['Enter']],
       ['newLine', ['Shift Enter']],
+      ['sendEmail', [`${mod} Enter`]],
       ['leaveChat', ['Esc']],
     ],
   },

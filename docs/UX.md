@@ -101,6 +101,8 @@ Shortcuts, also listed in the app under `?`:
 
 In the inbox `Enter` on a chat opens it with the reply box focused, `Enter` there sends (`Shift+Enter` makes a
 new line; on a touch screen `Enter` is a new line and the button sends), and `Esc` goes back to the list.
+A reply by email is the exception: `Enter` makes a new line and `Ctrl/Cmd+Enter` sends, because a letter has
+paragraphs and cannot be taken back.
 
 The deal board adds `Shift` with an arrow (move to another stage) and `M` (move menu).
 Single-key shortcuts do not fire while typing or over a form or menu, and one switch in Settings and in the `?`

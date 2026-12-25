@@ -4,6 +4,7 @@ import { NewCompanyDialog } from '../companies/NewCompanyDialog.tsx'
 import { NewContactDialog } from '../contacts/NewContactDialog.tsx'
 import { usePipelines } from '../deals/data.ts'
 import { NewDealDialog } from '../deals/NewDealDialog.tsx'
+import { NewEmailDialog } from '../mail/NewEmailDialog.tsx'
 import { TaskDialog } from '../tasks/TaskDialog.tsx'
 import { HelpDialog } from './HelpDialog.tsx'
 import { closeCommand, useCommandState } from './store.ts'
@@ -34,6 +35,10 @@ export default function Dialogs() {
         />
       )}
       {asked.includes('task') && <TaskDialog open={open === 'task'} onOpenChange={onOpenChange} preset={{ link }} />}
+      {/* Over a contact's panel, the letter is to them. */}
+      {asked.includes('email') && (
+        <NewEmailDialog open={open === 'email'} onOpenChange={onOpenChange} contactId={contact} />
+      )}
       <HelpDialog open={open === 'help'} onOpenChange={onOpenChange} />
     </>
   )

@@ -1,8 +1,9 @@
 import { useRouter } from '@tanstack/react-router'
-import { Building2, CircleCheck, Kanban, Keyboard, type LucideIcon, User } from 'lucide-react'
+import { Building2, CircleCheck, Kanban, Keyboard, type LucideIcon, Mail, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { primarySections, secondarySections } from '../../components/nav.ts'
 import { singleKeysEnabled } from '../../lib/shortcuts.ts'
+import { useMailbox } from '../integrations/data.ts'
 import { type CreateKind, openCreate, openHelp } from './store.ts'
 
 export interface Command {
@@ -20,6 +21,7 @@ const creations: { kind: CreateKind; icon: LucideIcon; page: string }[] = [
   { kind: 'contact', icon: User, page: '/contacts' },
   { kind: 'company', icon: Building2, page: '/companies' },
   { kind: 'task', icon: CircleCheck, page: '/tasks' },
+  { kind: 'email', icon: Mail, page: '/inbox' },
 ]
 
 /**
@@ -30,8 +32,11 @@ export function useCommands(mode: 'all' | 'create'): Command[] {
   const { t } = useTranslation()
   const router = useRouter()
   const page = router.state.location.pathname
+  // Writing an email is offered once there is something to send it through.
+  const mail = useMailbox().offered
 
-  const create: Command[] = [...creations]
+  const create: Command[] = creations
+    .filter(({ kind }) => kind !== 'email' || mail)
     .sort((a, b) => Number(b.page === page) - Number(a.page === page))
     .map(({ kind, icon }) => ({
       key: `create-${kind}`,

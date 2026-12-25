@@ -1,3 +1,4 @@
+import { type GoogleConnectResult, googleConnectResults } from '@nytka/shared/constants'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { lazy, Suspense } from 'react'
@@ -21,12 +22,15 @@ interface SettingsSearch {
   /** General settings when absent. */
   section?: 'pipelines' | 'integrations'
   pipeline?: string
+  /** How an attempt to connect Google ended. */
+  google?: GoogleConnectResult
 }
 
 export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
     section: search.section === 'pipelines' || search.section === 'integrations' ? search.section : undefined,
     pipeline: idParam(search.pipeline),
+    google: googleConnectResults.find((result) => result === search.google),
   }),
   component: SettingsPage,
 })
@@ -36,7 +40,7 @@ const currentSection = { className: 'bg-accent-soft font-medium !text-ink' }
 
 function SettingsPage() {
   const { t } = useTranslation()
-  const { section, pipeline } = Route.useSearch()
+  const { section, pipeline, google } = Route.useSearch()
   const navigate = Route.useNavigate()
   useDocumentTitle(t('nav.settings'))
   return (
@@ -84,7 +88,12 @@ function SettingsPage() {
               </Suspense>
             ) : (
               <Suspense fallback={<IntegrationsSkeleton />}>
-                <IntegrationsSettings />
+                <IntegrationsSettings
+                  googleResult={google}
+                  onDismissResult={() =>
+                    void navigate({ search: (now) => ({ ...now, google: undefined }), replace: true })
+                  }
+                />
               </Suspense>
             )}
           </div>
