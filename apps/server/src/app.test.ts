@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { brotliDecompressSync } from 'node:zlib'
+import { hashPassword as scryptHash } from 'better-auth/crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildApp } from './app.ts'
 import { loadConfig } from './platform/config.ts'
@@ -38,6 +39,46 @@ const me = (cookie?: string) =>
 describe('identity', () => {
   it('rejects a visitor who is not signed in', async () => {
     expect((await me()).statusCode).toBe(401)
+  })
+
+  const signIn = (email: string, password: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      headers: { origin: config.appUrl },
+      payload: { email, password },
+    })
+
+  const storedHash = async (email: string): Promise<string> => {
+    const { rows } = await db.$client.query(
+      'select a.password from account a join "user" u on u.id = a.user_id where u.email = $1',
+      [email],
+    )
+    return rows[0].password
+  }
+
+  it('stores a new password as Argon2id', async () => {
+    await signUp('argon@example.com')
+    expect(await storedHash('argon@example.com')).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/)
+    expect((await signIn('argon@example.com', 'correct-horse')).statusCode).toBe(200)
+    expect((await signIn('argon@example.com', 'wrong-horse')).statusCode).toBe(401)
+  })
+
+  it('moves an account from scrypt to Argon2id when it next signs in', async () => {
+    const email = 'legacy@example.com'
+    await signUp(email)
+    const legacy = await scryptHash('correct-horse')
+    await db.$client.query(
+      'update account set password = $1 where user_id = (select id from "user" where email = $2)',
+      [legacy, email],
+    )
+
+    expect((await signIn(email, 'wrong-horse')).statusCode).toBe(401)
+    expect(await storedHash(email)).toBe(legacy)
+
+    expect((await signIn(email, 'correct-horse')).statusCode).toBe(200)
+    expect(await storedHash(email)).toMatch(/^\$argon2id\$/)
+    expect((await signIn(email, 'correct-horse')).statusCode).toBe(200)
   })
 
   it('records the real client address, not one the client claims', async () => {

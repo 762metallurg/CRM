@@ -143,10 +143,9 @@ loading state for the cold case.
   [UX.md](UX.md#7-mockups).
 - Quick and active filters are shown as 40 px chips, as described in [UX.md](UX.md#4-interaction-rules).
   They are in the mockups, not yet in the app.
-- Passwords are hashed with Argon2id (a one-way hash, not reversible encryption). Not yet in the app, which
-  uses the better-auth default, scrypt. Do it in its own pull request after the Phase 1 review fixes and
-  before Phase 2. Existing accounts must still be able to sign in: verify their scrypt hashes and rehash
-  with Argon2id on the next successful sign-in.
+- Passwords are hashed with Argon2id (a one-way hash, not reversible encryption), using Node's own
+  `crypto.argon2` with 19 MiB of memory, 2 passes and 1 lane. Accounts that still hold a better-auth scrypt
+  hash are verified against it and rehashed with Argon2id on their next successful sign-in.
 - XSS and SQL injection protection is a requirement. Do the hardening in its own pull request after the Phase 1
   review fixes and before Phase 2; the rules then apply to every later phase.
   - **XSS:** send a Content-Security-Policy that runs only the app's own scripts, with `X-Content-Type-Options`,
