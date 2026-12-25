@@ -201,12 +201,17 @@ export async function findDuplicates(
 }
 
 /** Marks a contact as just active and returns its company. Not found unless it is a live one of this workspace. */
-export async function touchContact(tx: Tx, ctx: ServiceContext, id: string) {
+export async function markContactActive(tx: Tx, workspaceId: string, id: string) {
   const [row] = await tx
     .update(contact)
     .set({ lastActivityAt: new Date() })
-    .where(and(live(ctx), eq(contact.id, id)))
+    .where(and(eq(contact.workspaceId, workspaceId), eq(contact.id, id), isNull(contact.deletedAt)))
     .returning({ id: contact.id, companyId: contact.companyId })
+  return row
+}
+
+export async function touchContact(tx: Tx, ctx: ServiceContext, id: string) {
+  const row = await markContactActive(tx, ctx.workspaceId, id)
   if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
   return row
 }

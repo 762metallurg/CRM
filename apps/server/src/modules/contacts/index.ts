@@ -2,4 +2,11 @@ export { assertCompany, createCompany, findOrCreateCompany } from './companies.t
 export { companiesRouter, contactsRouter } from './router.ts'
 export { matchesSearch } from './search-text.ts'
 export { seedWorkspace } from './seed.ts'
-export { contactFilters, createContact, findByTelegram, insertContact, touchContact } from './service.ts'
+export {
+  contactFilters,
+  createContact,
+  findByTelegram,
+  insertContact,
+  markContactActive,
+  touchContact,
+} from './service.ts'

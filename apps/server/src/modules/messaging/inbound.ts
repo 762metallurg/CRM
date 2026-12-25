@@ -1,11 +1,9 @@
 // What happens when a message arrives, however it arrived.
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { InboundMessage } from '../../integrations/channel.ts'
 import type { Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
-import { findByTelegram } from '../contacts/index.ts'
-// Read-only join, for the company a linked contact belongs to.
-import { contact } from '../contacts/schema.ts'
+import { findByTelegram, markContactActive } from '../contacts/index.ts'
 import { recordMessage } from '../timeline/index.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
@@ -71,13 +69,7 @@ async function store(db: Db, account: Account, inbound: InboundMessage) {
       .where(eq(conversation.id, chat.id))
     await tx.update(integrationAccount).set({ lastMessageAt: sql`now()` }).where(eq(integrationAccount.id, account.id))
 
-    const [linked] = chat.contactId
-      ? await tx
-          .update(contact)
-          .set({ lastActivityAt: sql`now()` })
-          .where(and(eq(contact.id, chat.contactId), isNull(contact.deletedAt)))
-          .returning({ companyId: contact.companyId })
-      : []
+    const linked = chat.contactId ? await markContactActive(tx, account.workspaceId, chat.contactId) : undefined
     await recordMessage(tx, {
       workspaceId: account.workspaceId,
       actorId: null,

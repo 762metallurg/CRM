@@ -121,8 +121,11 @@ export async function disconnect(ctx: ServiceContext, messaging: Messaging, id: 
     .where(and(eq(integrationAccount.workspaceId, ctx.workspaceId), eq(integrationAccount.id, id), live))
   if (!account) throw new TRPCError({ code: 'NOT_FOUND' })
   if (account.sealedToken) {
-    // Tidy but not needed: without the secret its deliveries are refused.
-    await messaging.telegram.deleteWebhook(messaging.box.open(account.sealedToken, account.id)).catch(() => {})
+    // Tidy but not needed: without the secret its deliveries are refused. A token sealed with another key cannot
+    // even be opened, and the account still has to go.
+    try {
+      await messaging.telegram.deleteWebhook(messaging.box.open(account.sealedToken, account.id))
+    } catch {}
   }
   await ctx.db
     .update(integrationAccount)

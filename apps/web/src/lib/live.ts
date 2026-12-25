@@ -5,6 +5,8 @@ import { queryClient, trpc } from './trpc.ts'
 function refresh() {
   void queryClient.invalidateQueries(trpc.conversations.pathFilter())
   void queryClient.invalidateQueries(trpc.timeline.pathFilter())
+  // Settings shows when an account last received a message, and whether it still works.
+  void queryClient.invalidateQueries(trpc.integrations.pathFilter())
 }
 
 /** One stream of server events for the signed-in app. */
