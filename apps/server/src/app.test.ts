@@ -127,6 +127,26 @@ describe('identity', () => {
   })
 })
 
+describe('logging', () => {
+  it('reports a failed request outside production, and nothing else', async () => {
+    const lines: string[] = []
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = createDb(testDatabaseUrl('nytka_missing'))
+    const failing = await buildApp(broken, config, { logStream: { write: (line) => lines.push(line) } })
+    const cookie = await signUp('logs@example.com')
+
+    await failing.inject({ url: '/health' })
+    const response = await failing.inject({ url: '/trpc/identity.me', headers: { cookie } })
+
+    expect(response.statusCode).toBe(500)
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('"level":50')
+    await failing.close()
+    await broken.$client.end()
+    quiet.mockRestore()
+  })
+})
+
 describe('database pool', () => {
   it('survives the server closing its connections', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})

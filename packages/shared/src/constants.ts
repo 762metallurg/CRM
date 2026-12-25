@@ -6,3 +6,4 @@ export const workspaceRoles = ['owner', 'member'] as const
 export type WorkspaceRole = (typeof workspaceRoles)[number]
 
 export const passwordMinLength = 8
+export const passwordMaxLength = 128

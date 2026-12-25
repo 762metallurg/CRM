@@ -2,7 +2,11 @@ import type { en } from './en.ts'
 
 // Ukrainian has its own plural forms, so keys ending in a plural suffix differ from English.
 type Translation<T> = { [K in keyof T]: T[K] extends string ? string : Translation<T[K]> }
-type AuthKeys = Translation<typeof en.auth> & { passwordHint_few: string; passwordHint_many: string }
+type AuthKeys = Translation<typeof en.auth> & {
+  passwordHint_few: string
+  passwordHint_many: string
+  errors: { passwordTooLong_few: string; passwordTooLong_many: string }
+}
 
 export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
   nav: {
@@ -38,7 +42,12 @@ export const uk: Omit<Translation<typeof en>, 'auth'> & { auth: AuthKeys } = {
     signOut: 'Вийти',
     signOutFailed: 'Не вдалося вийти, ви досі в системі. Перевірте зʼєднання й спробуйте ще раз.',
     errors: {
-      invalidInput: 'Перевірте імʼя, пошту та пароль.',
+      invalidSignIn: 'Перевірте пошту та пароль.',
+      invalidSignUp: 'Перевірте імʼя, пошту та пароль.',
+      passwordTooLong_one: 'Пароль може містити щонайбільше {{count}} символ.',
+      passwordTooLong_few: 'Пароль може містити щонайбільше {{count}} символи.',
+      passwordTooLong_many: 'Пароль може містити щонайбільше {{count}} символів.',
+      passwordTooLong_other: 'Пароль може містити щонайбільше {{count}} символу.',
       credentials: 'Неправильна пошта або пароль.',
       exists: 'Обліковий запис із цією поштою вже є. Спробуйте увійти.',
       tooMany: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',

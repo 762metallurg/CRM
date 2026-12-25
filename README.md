@@ -24,9 +24,27 @@ pnpm exec playwright install chromium      # once
 pnpm test:e2e
 ```
 
+## Run the production image
+
+`APP_URL` is the address people open in the browser. The server refuses to start in production without it
+(Render provides its own). With the database from `docker compose` running:
+
+```
+docker build -t nytka .
+docker run --rm -p 3000:3000 \
+  -e APP_URL=http://localhost:3000 \
+  -e BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters \
+  -e DATABASE_URL=postgres://nytka:nytka_dev@host.docker.internal:5432/nytka \
+  -e TRUST_PROXY_HOPS=0 \
+  nytka
+```
+
+`TRUST_PROXY_HOPS=0` because nothing sits in front of the container here.
+
 ## Deploy
 
-1. Create a PostgreSQL 18 database on [Neon](https://neon.com) and copy its connection string.
+1. Create a PostgreSQL 18 database on [Neon](https://neon.com) in AWS Frankfurt and copy its direct
+   (not pooled) connection string.
 2. On [Render](https://render.com), create a Blueprint from this repository (it reads `render.yaml`)
    and paste the string as `DATABASE_URL`.
 3. After the first deploy, measure how many proxies sit in front of the app and set `TRUST_PROXY_HOPS`

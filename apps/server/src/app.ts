@@ -22,9 +22,19 @@ function withClientIp(request: FastifyRequest) {
   return headers
 }
 
-export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoot } = {}) {
+interface AppOptions {
+  webRoot?: string
+  /** Where log lines go. Standard output when not set. */
+  logStream?: { write(line: string): void }
+}
+
+export async function buildApp(db: Db, config: Config, { webRoot = defaultWebRoot, logStream }: AppOptions = {}) {
   // Behind the host's proxy the client address is in X-Forwarded-For.
-  const app = Fastify({ logger: config.production, trustProxy: (_address, hop) => hop < config.trustProxyHops })
+  const app = Fastify({
+    // Outside production only errors, so failures show up without request noise.
+    logger: { level: config.production ? 'info' : 'error', ...(logStream && { stream: logStream }) },
+    trustProxy: (_address, hop) => hop < config.trustProxyHops,
+  })
   const auth = createAuth(db, config)
 
   // Has to be registered before the routes it compresses. Compressed request bodies are not accepted.

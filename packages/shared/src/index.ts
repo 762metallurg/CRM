@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { passwordMinLength } from './constants.ts'
+import { passwordMaxLength, passwordMinLength } from './constants.ts'
 
 export * from './constants.ts'
 
 export const signInSchema = z.object({
   email: z.email(),
-  password: z.string().min(passwordMinLength),
+  password: z.string().min(passwordMinLength).max(passwordMaxLength),
 })
 
 export const signUpSchema = signInSchema.extend({

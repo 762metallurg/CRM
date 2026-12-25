@@ -1,5 +1,5 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
-import { passwordMinLength, signUpSchema } from '@nytka/shared'
+import { passwordMaxLength, passwordMinLength, signUpSchema } from '@nytka/shared'
 import { betterAuth } from 'better-auth'
 import { APIError } from 'better-auth/api'
 import type { Config } from '../../platform/config.ts'
@@ -24,7 +24,11 @@ export function createAuth(db: Db, config: Config) {
     secret: config.authSecret,
     trustedOrigins: [config.appUrl],
     database: drizzleAdapter(db, { provider: 'pg', schema, transaction: true }),
-    emailAndPassword: { enabled: true, minPasswordLength: passwordMinLength },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: passwordMinLength,
+      maxPasswordLength: passwordMaxLength,
+    },
     advanced: { database: { generateId: false }, ipAddress: { ipAddressHeaders: [clientIpHeader] } },
     telemetry: { enabled: false },
     databaseHooks: {
