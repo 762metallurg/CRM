@@ -136,6 +136,8 @@ test('moves and closes deals by keyboard, menu and mouse, with Undo', async ({ p
   await page.mouse.move(from.x + 5, from.y + 5)
   await page.mouse.down()
   await page.mouse.move(to.x + 40, to.y + 40, { steps: 10 })
+  // The column lights up once it is the drop target; a busy machine gets there after the pointer does.
+  await expect(qualified).toHaveClass(/bg-accent-soft/)
   await page.mouse.up()
   await expect(qualified).toContainText('Каталог')
   // Dropping is not a click: no panel opens.
