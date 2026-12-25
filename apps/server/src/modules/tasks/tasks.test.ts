@@ -29,6 +29,18 @@ describe('tasks', () => {
     expect(titles(await api.tasks.list({ to: '2027-01-01' }))).toEqual(['раніше'])
   })
 
+  it('lists finished tasks latest first, and pages without gaps', async () => {
+    const { api } = await testWorkspace(db)
+    for (const title of ['перше', 'друге', 'третє']) {
+      const { id } = await api.tasks.create({ title })
+      await api.tasks.setDone({ id, done: true })
+    }
+    const first = await api.tasks.list({ state: 'done', limit: 2 })
+    const rest = await api.tasks.list({ state: 'done', limit: 2, cursor: first.nextCursor })
+    expect([...titles(first), ...titles(rest)]).toEqual(['третє', 'друге', 'перше'])
+    expect(rest.nextCursor).toBeNull()
+  })
+
   it('assigns to the current user unless told otherwise, and changes or removes the date', async () => {
     const { api, userId } = await testWorkspace(db)
     const { id } = await api.tasks.create({ title: 'Дзвінок', due: { on: '2027-01-02' } })
@@ -66,6 +78,22 @@ describe('tasks', () => {
     expect(titles(await api.tasks.list({}))).toEqual([])
     await api.deals.restore({ ids: [deal.id] })
     expect(titles(await api.tasks.list({}))).toEqual(['Надіслати'])
+  })
+
+  it('tells the company a task names apart from the one its deal brings', async () => {
+    const { api } = await testWorkspace(db)
+    await api.pipelines.ensure({ name: 'Воронка', stages: [{ name: 'Нові', probability: 10 }] })
+    const stageId = (await api.pipelines.list())[0]?.stages[0]?.id as string
+    const deal = await api.deals.create({ title: 'Сайт', stageId, companyName: 'Явір' })
+    const own = await api.companies.create({ name: 'Зерно' })
+
+    const { id } = await api.tasks.create({ title: 'Дзвінок', dealId: deal.id })
+    expect(await api.tasks.get({ id })).toMatchObject({ companyName: 'Явір', ownCompanyId: null })
+    await api.tasks.update({ id, companyId: own.id })
+    expect(await api.tasks.get({ id })).toMatchObject({ companyName: 'Зерно', ownCompanyId: own.id })
+    // Picking the deal's own company is still the task's choice, and stays when the deal is removed.
+    await api.tasks.update({ id, dealId: null })
+    expect(await api.tasks.get({ id })).toMatchObject({ companyName: 'Зерно', ownCompanyId: own.id })
   })
 
   it('does not let one workspace see or link what belongs to another', async () => {

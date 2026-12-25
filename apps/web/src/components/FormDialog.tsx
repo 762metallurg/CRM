@@ -33,6 +33,10 @@ export function FormDialog(props: Props) {
         <Dialog.Content
           aria-describedby={undefined}
           {...returnFocus}
+          // Esc first closes an open list of suggestions, and only then the form.
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement?.getAttribute('aria-expanded') === 'true') event.preventDefault()
+          }}
           className="fixed inset-0 z-40 overflow-y-auto bg-surface p-4 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-line sm:p-6"
         >
           <div className="flex items-center justify-between gap-2">
