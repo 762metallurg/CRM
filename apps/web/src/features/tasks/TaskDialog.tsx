@@ -30,10 +30,10 @@ const draftOf = (task?: Task, preset?: TaskPreset): Draft => ({
   links: {},
 })
 
-/** The links a task already has. A deal brings its company with it, which is not repeated. */
+/** The links a task itself has. The company its deal brings with it is not one of them. */
 const linksOf = (task?: Task): Links => ({
   contact: task?.contactId ? { id: task.contactId, name: task.contactName ?? '' } : null,
-  company: task?.companyId && !task.dealId ? { id: task.companyId, name: task.companyName ?? '' } : null,
+  company: task?.ownCompanyId && task.companyName ? { id: task.ownCompanyId, name: task.companyName } : null,
   deal: task?.dealId ? { id: task.dealId, name: task.dealTitle ?? '' } : null,
 })
 
@@ -75,7 +75,7 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
   // A task changed since, say moved in the calendar, is read afresh: an old draft would undo the change.
   const target = JSON.stringify(
     task
-      ? [task.id, task.title, task.dueOn, task.dueAt, task.assigneeId, task.contactId, task.companyId, task.dealId]
+      ? [task.id, task.title, task.dueOn, task.dueAt, task.assigneeId, task.contactId, task.ownCompanyId, task.dealId]
       : (preset ?? {}),
   )
   const [state, setState] = useState(() => ({ target, draft: draftOf(task, preset), submitted: false }))
@@ -126,9 +126,12 @@ export function TaskDialog({ open, onOpenChange, task, preset, toasterId }: Prop
       ...(changed.deal !== undefined && { dealId: changed.deal?.id ?? null }),
     }
     const assignee = draft.assigneeId === undefined ? {} : { assigneeId: draft.assigneeId }
+    // Rebuilt from the fields, an untouched date would lose what they do not show, such as seconds.
+    const before = draftOf(task)
+    const dated = draft.day !== before.day || draft.time !== before.time
     if (task)
       update.mutate(
-        { id: task.id, title, due, ...assignee, ...ids },
+        { id: task.id, title, ...(dated && { due }), ...assignee, ...ids },
         { onSuccess: () => done(t('tasks.form.saved', { title })) },
       )
     else

@@ -70,7 +70,10 @@ test('creates a task, completes it with undo, edits and deletes it from the keyb
 
   await first.click()
   await dialog.getByLabel('Що зробити').fill('Надіслати новий рахунок')
+  // The date was not touched, so it is not sent.
+  const saving = page.waitForRequest('**/trpc/tasks.update**')
   await dialog.getByRole('button', { name: 'Зберегти' }).click()
+  expect((await saving).postData()).not.toContain('"due"')
   await page.getByRole('button', { name: 'Видалити завдання «Надіслати новий рахунок»' }).click()
   await expect(page.getByRole('button', { name: 'Надіслати новий рахунок', exact: true })).toBeHidden()
   await page.getByRole('button', { name: 'Скасувати' }).first().click()

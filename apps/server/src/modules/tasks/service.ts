@@ -30,6 +30,8 @@ const columns = {
   /** The task's own company, or else its deal's. */
   companyId: company.id,
   companyName: company.name,
+  /** Set only when the task itself names a company, which then outranks its deal's. */
+  ownCompanyId: task.companyId,
   dealId: task.dealId,
   dealTitle: deal.title,
   dealAmount: deal.amount,
