@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button.tsx'
 import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
+import { RecordDeals } from '../deals/RecordDeals.tsx'
+import { RecordTasks } from '../tasks/RecordTasks.tsx'
 import { Composer } from './Composer.tsx'
 import { type Company, isNotFound, type Member, optimistic, retryUnlessNotFound, toasterId } from './data.ts'
 import { Frame, Unavailable } from './Frame.tsx'
@@ -131,6 +133,8 @@ export function CompanyView({ id, onClose }: { id: string; onClose: () => void }
       }
       activity={
         <>
+          <RecordTasks record={record} />
+          <RecordDeals record={record} />
           <Composer record={record} />
           <Timeline record={record} />
         </>

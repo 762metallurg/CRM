@@ -1,4 +1,4 @@
-import type { RecordRef } from '@nytka/shared'
+import type { TimelineRecord } from '@nytka/shared'
 import { type InfiniteData, useMutation } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,10 +12,10 @@ import { timelineKey } from './Timeline.tsx'
 // What was typed but not saved survives closing the panel.
 const drafts = new Map<string, string>()
 
-export function Composer({ record }: { record: RecordRef }) {
+export function Composer({ record }: { record: TimelineRecord }) {
   const { t } = useTranslation()
   const id = useId()
-  const draftKey = 'contactId' in record ? record.contactId : record.companyId
+  const draftKey = 'contactId' in record ? record.contactId : 'companyId' in record ? record.companyId : record.dealId
   const [body, setBody] = useState(() => drafts.get(draftKey) ?? '')
   const [failed, setFailed] = useState(false)
   const mounted = useMounted()
@@ -25,29 +25,28 @@ export function Composer({ record }: { record: RecordRef }) {
     setBody(next)
   }
 
-  const add = useMutation(
-    trpc.contacts.addNote.mutationOptions(
-      optimistic<InfiniteData<TimelinePage>, { body: string }>(timelineKey(record), (data, input) => {
-        const [first, ...rest] = data.pages
-        if (!first) return data
-        const pending = {
-          id: `pending-${data.pages.length}-${first.items.length}`,
-          type: 'note' as const,
-          occurredAt: new Date().toISOString(),
-          data: {},
-          actorName: null,
-          authorId: null,
-          contactId: null,
-          contactName: null,
-          dealId: null,
-          dealTitle: null,
-          noteId: null,
-          noteBody: input.body,
-        }
-        return { ...data, pages: [{ ...first, items: [pending, ...first.items] }, ...rest] }
-      }),
-    ),
-  )
+  // Shown at once, until the server answers.
+  const pendingNote = optimistic<InfiniteData<TimelinePage>, { body: string }>(timelineKey(record), (data, input) => {
+    const [first, ...rest] = data.pages
+    if (!first) return data
+    const pending = {
+      id: `pending-${data.pages.length}-${first.items.length}`,
+      type: 'note' as const,
+      occurredAt: new Date().toISOString(),
+      data: {},
+      actorName: null,
+      authorId: null,
+      contactId: null,
+      contactName: null,
+      dealId: null,
+      dealTitle: null,
+      noteId: null,
+      noteBody: input.body,
+    }
+    return { ...data, pages: [{ ...first, items: [pending, ...first.items] }, ...rest] }
+  })
+  const addToRecord = useMutation(trpc.contacts.addNote.mutationOptions(pendingNote))
+  const addToDeal = useMutation(trpc.deals.addNote.mutationOptions(pendingNote))
 
   async function submit(event?: FormEvent) {
     event?.preventDefault()
@@ -56,7 +55,8 @@ export function Composer({ record }: { record: RecordRef }) {
     setFailed(false)
     type('')
     try {
-      await add.mutateAsync({ record, body: text })
+      if ('dealId' in record) await addToDeal.mutateAsync({ dealId: record.dealId, body: text })
+      else await addToRecord.mutateAsync({ record, body: text })
     } catch {
       // Put the note back, above anything typed in the meantime.
       const typedSince = drafts.get(draftKey)

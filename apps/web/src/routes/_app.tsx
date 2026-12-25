@@ -12,6 +12,7 @@ export const Route = createFileRoute('/_app')({
   validateSearch: (search: Record<string, unknown>): RecordSearch => ({
     contact: idParam(search.contact),
     company: idParam(search.company),
+    deal: idParam(search.deal),
   }),
   async beforeLoad() {
     try {
@@ -25,9 +26,9 @@ export const Route = createFileRoute('/_app')({
 })
 
 function Layout() {
-  const { contact, company } = Route.useSearch()
+  const { contact, company, deal } = Route.useSearch()
   const openRecord = useOpenRecord()
-  const record = contact ? { contactId: contact } : company ? { companyId: company } : null
+  const record = contact ? { contactId: contact } : company ? { companyId: company } : deal ? { dealId: deal } : null
   return (
     <AppShell>
       <Outlet />

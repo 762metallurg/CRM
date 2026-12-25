@@ -1,14 +1,15 @@
-import type { RecordRef } from '@nytka/shared'
+import type { TimelineRecord } from '@nytka/shared'
 import { Dialog } from 'radix-ui'
 import { useRef } from 'react'
 import { Toaster } from 'sonner'
 import { useReturnFocus } from '../../components/return-focus.ts'
 import { CompanyView } from './CompanyView.tsx'
 import { ContactView } from './ContactView.tsx'
+import { DealView } from './DealView.tsx'
 import { toasterId } from './data.ts'
 
-/** The side panel for one contact or company, opened from anywhere through the URL. */
-export default function RecordPanel({ record, onClose }: { record: RecordRef; onClose: () => void }) {
+/** The side panel for one contact, company or deal, opened from anywhere through the URL. */
+export default function RecordPanel({ record, onClose }: { record: TimelineRecord; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null)
   const returnFocus = useReturnFocus()
   /** Leaving a field saves it. Clicking outside closes the panel before the browser would move focus. */
@@ -43,8 +44,10 @@ export default function RecordPanel({ record, onClose }: { record: RecordRef; on
         >
           {'contactId' in record ? (
             <ContactView key={record.contactId} id={record.contactId} onClose={onClose} />
-          ) : (
+          ) : 'companyId' in record ? (
             <CompanyView key={record.companyId} id={record.companyId} onClose={onClose} />
+          ) : (
+            <DealView key={record.dealId} id={record.dealId} onClose={onClose} />
           )}
           {/* Inside the dialog, so that Undo can be clicked and reached with the keyboard. */}
           <Toaster id={toasterId} position="bottom-center" />
