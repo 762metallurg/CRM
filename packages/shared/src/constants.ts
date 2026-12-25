@@ -7,3 +7,14 @@ export type WorkspaceRole = (typeof workspaceRoles)[number]
 
 export const passwordMinLength = 8
 export const passwordMaxLength = 128
+
+export const channelKinds = ['email', 'phone', 'telegram'] as const
+export type ChannelKind = (typeof channelKinds)[number]
+
+export const pageSize = 50
+export const maxPageSize = 200
+export const maxBulkIds = 500
+export const maxImportRows = 500
+
+export const contactSorts = ['name', 'recent', 'created'] as const
+export type ContactSort = (typeof contactSorts)[number]

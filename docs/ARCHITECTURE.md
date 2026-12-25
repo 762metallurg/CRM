@@ -39,7 +39,13 @@ A module holds `router.ts`, `service.ts`, `queries.ts`, `schema.ts` and `index.t
 Small modules may have fewer files. No repository interfaces, DI container or CQRS: services take a context
 (`db`, `workspaceId`, `userId`) as an argument.
 
-One exception to module isolation: `reports` and `search` may read other modules' tables, read-only.
+Exceptions to module isolation: `reports` and `search` may read other modules' tables, read-only, and a
+`schema.ts` may reference another module's tables for foreign keys. Records keys include `workspace_id`, so
+the database itself rejects a link across workspaces. Notes are added through `contacts`, which owns the
+record and calls `timeline` in the same transaction.
+
+On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
+the `?contact=` or `?company=` URL parameter.
 
 ## 3. Web
 

@@ -1,0 +1,16 @@
+import { randomUUID } from 'node:crypto'
+import { ensureMembership, user } from '../modules/identity/index.ts'
+import type { Db } from '../platform/db.ts'
+import { createCallerFactory } from '../platform/trpc.ts'
+import { appRouter } from '../router.ts'
+
+/** A fresh user in a fresh workspace, with the API called directly (no HTTP). */
+export async function testWorkspace(db: Db, name = 'Олексій') {
+  const email = `${randomUUID()}@example.com`
+  const [created] = await db.insert(user).values({ name, email }).returning({ id: user.id })
+  if (!created) throw new Error('user insert returned no row')
+  const account = { id: created.id, name, email }
+  const membership = await ensureMembership(db, account)
+  const api = createCallerFactory(appRouter)({ db, user: account, membership })
+  return { api, userId: account.id, workspaceId: membership.workspaceId }
+}

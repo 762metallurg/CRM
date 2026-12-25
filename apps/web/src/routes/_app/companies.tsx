@@ -1,4 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ComingSoon } from '../../components/Page.tsx'
+import { CompaniesPage } from '../../features/companies/CompaniesPage.tsx'
+import { textParam } from '../../lib/search-params.ts'
 
-export const Route = createFileRoute('/_app/companies')({ component: () => <ComingSoon section="companies" /> })
+export const Route = createFileRoute('/_app/companies')({
+  validateSearch: (search: Record<string, unknown>): { q?: string } => ({ q: textParam(search.q) }),
+  component: CompaniesPage,
+})

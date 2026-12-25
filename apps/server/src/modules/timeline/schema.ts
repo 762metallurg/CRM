@@ -1,0 +1,49 @@
+import { foreignKey, index, jsonb, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
+// Schema files may reference other modules' tables, for foreign keys only.
+import { company, contact } from '../contacts/schema.ts'
+import { user, workspace } from '../identity/schema.ts'
+
+const workspaceId = () =>
+  uuid('workspace_id')
+    .notNull()
+    .references(() => workspace.id, { onDelete: 'cascade' })
+
+export const note = pgTable('note', {
+  id: id(),
+  workspaceId: workspaceId(),
+  body: text('body').notNull(),
+  authorId: uuid('author_id').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  deletedAt: time('deleted_at'),
+})
+
+export const activityType = pgEnum('activity_type', ['created', 'note', 'imported'])
+
+export const activity = pgTable(
+  'activity',
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    type: activityType('type').notNull(),
+    actorId: uuid('actor_id').references(() => user.id, { onDelete: 'set null' }),
+    contactId: uuid('contact_id'),
+    companyId: uuid('company_id'),
+    noteId: uuid('note_id').references(() => note.id, { onDelete: 'cascade' }),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    occurredAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.workspaceId, t.contactId],
+      foreignColumns: [contact.workspaceId, contact.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.workspaceId, t.companyId],
+      foreignColumns: [company.workspaceId, company.id],
+    }).onDelete('cascade'),
+    index('activity_contact_idx').on(t.workspaceId, t.contactId, t.id),
+    index('activity_company_idx').on(t.workspaceId, t.companyId, t.id),
+  ],
+)

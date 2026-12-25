@@ -1,7 +1,7 @@
 import type { WorkspaceRole } from '@nytka/shared'
 import { eq } from 'drizzle-orm'
 import type { Db } from '../../platform/db.ts'
-import { membership, workspace } from './schema.ts'
+import { membership, user, workspace } from './schema.ts'
 
 export interface Membership {
   workspaceId: string
@@ -45,3 +45,11 @@ export async function ensureMembership(db: Db, user: { id: string; name: string 
   if (!result) throw new Error('membership missing after creation')
   return result
 }
+
+export const listMembers = (db: Db, workspaceId: string) =>
+  db
+    .select({ id: user.id, name: user.name })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(eq(membership.workspaceId, workspaceId))
+    .orderBy(user.name)

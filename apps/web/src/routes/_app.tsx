@@ -1,8 +1,18 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import { lazy, Suspense } from 'react'
 import { AppShell } from '../components/AppShell.tsx'
+import { type RecordSearch, useOpenRecord } from '../lib/record.ts'
+import { idParam } from '../lib/search-params.ts'
 import { isUnauthorized, queryClient, trpc } from '../lib/trpc.ts'
 
+// Loaded only when a record is opened, to keep the first screen small.
+const RecordPanel = lazy(() => import('../features/record/RecordPanel.tsx'))
+
 export const Route = createFileRoute('/_app')({
+  validateSearch: (search: Record<string, unknown>): RecordSearch => ({
+    contact: idParam(search.contact),
+    company: idParam(search.company),
+  }),
   async beforeLoad() {
     try {
       await queryClient.ensureQueryData(trpc.identity.me.queryOptions())
@@ -11,9 +21,21 @@ export const Route = createFileRoute('/_app')({
       throw error
     }
   },
-  component: () => (
+  component: Layout,
+})
+
+function Layout() {
+  const { contact, company } = Route.useSearch()
+  const openRecord = useOpenRecord()
+  const record = contact ? { contactId: contact } : company ? { companyId: company } : null
+  return (
     <AppShell>
       <Outlet />
+      {record && (
+        <Suspense>
+          <RecordPanel record={record} onClose={() => void openRecord(null)} />
+        </Suspense>
+      )}
     </AppShell>
-  ),
-})
+  )
+}
