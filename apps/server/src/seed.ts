@@ -7,6 +7,7 @@ import { ensureMembership, user } from './modules/identity/index.ts'
 import { loadConfig } from './platform/config.ts'
 import { createDb } from './platform/db.ts'
 import { seedRefusal } from './platform/seed-guard.ts'
+import { seedSales } from './seed-sales.ts'
 
 const allowFlag = '--allow-remote'
 const args = process.argv.slice(2)
@@ -36,7 +37,12 @@ if (!account) {
   await db.$client.end()
   process.exit(1)
 }
-const { workspaceId } = await ensureMembership(db, account)
+const membership = await ensureMembership(db, account)
+const { workspaceId } = membership
 const created = await seedWorkspace({ db, workspaceId, userId: account.id }, { count })
-console.log(`Added ${created.contacts} contacts, ${created.companies} companies and ${created.notes} notes.`)
+const sales = await seedSales({ db, user: { ...account, email }, membership })
+console.log(
+  `Added ${created.contacts} contacts, ${created.companies} companies, ${created.notes} notes, ` +
+    `${sales.deals} deals and ${sales.tasks} tasks.`,
+)
 await db.$client.end()

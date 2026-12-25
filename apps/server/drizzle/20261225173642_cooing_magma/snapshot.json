@@ -1,0 +1,2988 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2ff683a5-cc61-419f-aa6b-2d3f534bcf67",
+  "prevIds": [
+    "687dc9f3-d5d9-4507-9556-79d15d3909b6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "currency"
+      ],
+      "writes": [
+        "s|enum|public.currency",
+        "n|enum|public.currency",
+        "e|enum|public.currency",
+        "n|type|public.currency"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "deal_status"
+      ],
+      "writes": [
+        "s|enum|public.deal_status",
+        "n|enum|public.deal_status",
+        "e|enum|public.deal_status",
+        "n|type|public.deal_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "activity_type"
+      ],
+      "writes": [
+        "s|enum|public.activity_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal"
+      ],
+      "writes": [
+        "s|tbl|public.deal",
+        "n|tbl|public.deal",
+        "e|tbl|public.deal",
+        "n|rel|public.deal",
+        "n|type|public.deal",
+        "n|rel|public.deal_pkey",
+        "n|rel|public.deal_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.currency",
+        "n|enum|public.deal_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_contact"
+      ],
+      "writes": [
+        "s|tbl|public.deal_contact",
+        "n|tbl|public.deal_contact",
+        "e|tbl|public.deal_contact",
+        "n|rel|public.deal_contact",
+        "n|type|public.deal_contact",
+        "n|rel|public.deal_contact_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_stage_history"
+      ],
+      "writes": [
+        "s|tbl|public.deal_stage_history",
+        "n|tbl|public.deal_stage_history",
+        "e|tbl|public.deal_stage_history",
+        "n|rel|public.deal_stage_history",
+        "n|type|public.deal_stage_history",
+        "n|rel|public.deal_stage_history_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.deal_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pipeline"
+      ],
+      "writes": [
+        "s|tbl|public.pipeline",
+        "n|tbl|public.pipeline",
+        "e|tbl|public.pipeline",
+        "n|rel|public.pipeline",
+        "n|type|public.pipeline",
+        "n|rel|public.pipeline_pkey",
+        "n|rel|public.pipeline_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage"
+      ],
+      "writes": [
+        "s|tbl|public.stage",
+        "n|tbl|public.stage",
+        "e|tbl|public.stage",
+        "n|rel|public.stage",
+        "n|type|public.stage",
+        "n|rel|public.stage_pkey",
+        "n|rel|public.stage_pipeline_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|tbl|public.task",
+        "n|tbl|public.task",
+        "e|tbl|public.task",
+        "n|rel|public.task",
+        "n|type|public.task",
+        "n|rel|public.task_pkey",
+        "n|rel|public.task_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity",
+        "deal_id"
+      ],
+      "writes": [
+        "s|col|public.activity.deal_id",
+        "n|col|public.activity.deal_id",
+        "e|col|public.activity.deal_id"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activity",
+        "task_id"
+      ],
+      "writes": [
+        "s|col|public.activity.task_id",
+        "n|col|public.activity.task_id",
+        "e|col|public.activity.task_id"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal",
+        "deal_board_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_board_idx",
+        "n|idx|public.deal_board_idx",
+        "e|idx|public.deal_board_idx",
+        "n|rel|public.deal_board_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.pipeline_id",
+        "n|col|public.deal.status",
+        "n|col|public.deal.stage_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal",
+        "deal_title_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_title_idx",
+        "n|idx|public.deal_title_idx",
+        "e|idx|public.deal_title_idx",
+        "n|rel|public.deal_title_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal",
+        "deal_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_company_idx",
+        "n|idx|public.deal_company_idx",
+        "e|idx|public.deal_company_idx",
+        "n|rel|public.deal_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.company_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal",
+        "deal_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_search_idx",
+        "n|idx|public.deal_search_idx",
+        "e|idx|public.deal_search_idx",
+        "n|rel|public.deal_search_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal.search_text"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal_contact",
+        "deal_contact_contact_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_contact_contact_idx",
+        "n|idx|public.deal_contact_contact_idx",
+        "e|idx|public.deal_contact_contact_idx",
+        "n|rel|public.deal_contact_contact_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal_contact",
+        "n|sch|public",
+        "n|col|public.deal_contact.workspace_id",
+        "n|col|public.deal_contact.contact_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "deal_stage_history",
+        "deal_stage_history_deal_idx"
+      ],
+      "writes": [
+        "s|idx|public.deal_stage_history_deal_idx",
+        "n|idx|public.deal_stage_history_deal_idx",
+        "e|idx|public.deal_stage_history_deal_idx",
+        "n|rel|public.deal_stage_history_deal_idx"
+      ],
+      "reads": [
+        "n|tbl|public.deal_stage_history",
+        "n|sch|public",
+        "n|col|public.deal_stage_history.workspace_id",
+        "n|col|public.deal_stage_history.deal_id",
+        "n|col|public.deal_stage_history.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_due_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_due_idx",
+        "n|idx|public.task_due_idx",
+        "e|idx|public.task_due_idx",
+        "n|rel|public.task_due_idx"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.due_on",
+        "n|col|public.task.due_at",
+        "n|col|public.task.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_deal_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_deal_idx",
+        "n|idx|public.task_deal_idx",
+        "e|idx|public.task_deal_idx",
+        "n|rel|public.task_deal_idx"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.deal_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_contact_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_contact_idx",
+        "n|idx|public.task_contact_idx",
+        "e|idx|public.task_contact_idx",
+        "n|rel|public.task_contact_idx"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.contact_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_company_idx",
+        "n|idx|public.task_company_idx",
+        "e|idx|public.task_company_idx",
+        "n|rel|public.task_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.company_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity",
+        "activity_deal_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_deal_idx",
+        "n|idx|public.activity_deal_idx",
+        "e|idx|public.activity_deal_idx",
+        "n|rel|public.activity_deal_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.deal_id",
+        "n|col|public.activity.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activity",
+        "activity_task_idx"
+      ],
+      "writes": [
+        "s|idx|public.activity_task_idx",
+        "n|idx|public.activity_task_idx",
+        "e|idx|public.activity_task_idx",
+        "n|rel|public.activity_task_idx"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.task_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal"
+      ],
+      "writes": [
+        "s|fk|public.deal.deal_workspace_id_workspace_id_fkey",
+        "n|fk|public.deal.deal_workspace_id_workspace_id_fkey",
+        "e|fk|public.deal.deal_workspace_id_workspace_id_fkey",
+        "n|con|public.deal.deal_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal"
+      ],
+      "writes": [
+        "s|fk|public.deal.deal_owner_id_user_id_fkey",
+        "n|fk|public.deal.deal_owner_id_user_id_fkey",
+        "e|fk|public.deal.deal_owner_id_user_id_fkey",
+        "n|con|public.deal.deal_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.deal.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal"
+      ],
+      "writes": [
+        "s|fk|public.deal.deal_APQfrApt78YY_fkey",
+        "n|fk|public.deal.deal_APQfrApt78YY_fkey",
+        "e|fk|public.deal.deal_APQfrApt78YY_fkey",
+        "n|con|public.deal.deal_APQfrApt78YY_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|tbl|public.stage",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.pipeline_id",
+        "n|col|public.deal.stage_id",
+        "n|col|public.stage.workspace_id",
+        "n|col|public.stage.pipeline_id",
+        "n|col|public.stage.id",
+        "e|uniqueness|public.stage.id.pipeline_id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal"
+      ],
+      "writes": [
+        "s|fk|public.deal.deal_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|fk|public.deal.deal_workspace_id_company_id_company_workspace_id_id_fkey",
+        "e|fk|public.deal.deal_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|con|public.deal.deal_workspace_id_company_id_company_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.company_id",
+        "n|col|public.company.workspace_id",
+        "n|col|public.company.id",
+        "e|uniqueness|public.company.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_contact"
+      ],
+      "writes": [
+        "s|fk|public.deal_contact.deal_contact_workspace_id_workspace_id_fkey",
+        "n|fk|public.deal_contact.deal_contact_workspace_id_workspace_id_fkey",
+        "e|fk|public.deal_contact.deal_contact_workspace_id_workspace_id_fkey",
+        "n|con|public.deal_contact.deal_contact_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_contact",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.deal_contact.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_contact"
+      ],
+      "writes": [
+        "s|fk|public.deal_contact.deal_contact_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|fk|public.deal_contact.deal_contact_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "e|fk|public.deal_contact.deal_contact_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|con|public.deal_contact.deal_contact_workspace_id_deal_id_deal_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_contact",
+        "n|sch|public",
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal_contact.workspace_id",
+        "n|col|public.deal_contact.deal_id",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.id",
+        "e|uniqueness|public.deal.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_contact"
+      ],
+      "writes": [
+        "s|fk|public.deal_contact.deal_contact_cHmQ7x48RcRL_fkey",
+        "n|fk|public.deal_contact.deal_contact_cHmQ7x48RcRL_fkey",
+        "e|fk|public.deal_contact.deal_contact_cHmQ7x48RcRL_fkey",
+        "n|con|public.deal_contact.deal_contact_cHmQ7x48RcRL_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_contact",
+        "n|sch|public",
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.deal_contact.workspace_id",
+        "n|col|public.deal_contact.contact_id",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.id",
+        "e|uniqueness|public.contact.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_stage_history"
+      ],
+      "writes": [
+        "s|fk|public.deal_stage_history.deal_stage_history_workspace_id_workspace_id_fkey",
+        "n|fk|public.deal_stage_history.deal_stage_history_workspace_id_workspace_id_fkey",
+        "e|fk|public.deal_stage_history.deal_stage_history_workspace_id_workspace_id_fkey",
+        "n|con|public.deal_stage_history.deal_stage_history_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_stage_history",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.deal_stage_history.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_stage_history"
+      ],
+      "writes": [
+        "s|fk|public.deal_stage_history.deal_stage_history_changed_by_id_user_id_fkey",
+        "n|fk|public.deal_stage_history.deal_stage_history_changed_by_id_user_id_fkey",
+        "e|fk|public.deal_stage_history.deal_stage_history_changed_by_id_user_id_fkey",
+        "n|con|public.deal_stage_history.deal_stage_history_changed_by_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_stage_history",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.deal_stage_history.changed_by_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_stage_history"
+      ],
+      "writes": [
+        "s|fk|public.deal_stage_history.deal_stage_history_MT7MWHGcLcHY_fkey",
+        "n|fk|public.deal_stage_history.deal_stage_history_MT7MWHGcLcHY_fkey",
+        "e|fk|public.deal_stage_history.deal_stage_history_MT7MWHGcLcHY_fkey",
+        "n|con|public.deal_stage_history.deal_stage_history_MT7MWHGcLcHY_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_stage_history",
+        "n|sch|public",
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.deal_stage_history.workspace_id",
+        "n|col|public.deal_stage_history.deal_id",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.id",
+        "e|uniqueness|public.deal.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "deal_stage_history"
+      ],
+      "writes": [
+        "s|fk|public.deal_stage_history.deal_stage_history_8WWAY9m8alZu_fkey",
+        "n|fk|public.deal_stage_history.deal_stage_history_8WWAY9m8alZu_fkey",
+        "e|fk|public.deal_stage_history.deal_stage_history_8WWAY9m8alZu_fkey",
+        "n|con|public.deal_stage_history.deal_stage_history_8WWAY9m8alZu_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.deal_stage_history",
+        "n|sch|public",
+        "n|tbl|public.stage",
+        "n|sch|public",
+        "n|col|public.deal_stage_history.workspace_id",
+        "n|col|public.deal_stage_history.pipeline_id",
+        "n|col|public.deal_stage_history.stage_id",
+        "n|col|public.stage.workspace_id",
+        "n|col|public.stage.pipeline_id",
+        "n|col|public.stage.id",
+        "e|uniqueness|public.stage.id.pipeline_id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pipeline"
+      ],
+      "writes": [
+        "s|fk|public.pipeline.pipeline_workspace_id_workspace_id_fkey",
+        "n|fk|public.pipeline.pipeline_workspace_id_workspace_id_fkey",
+        "e|fk|public.pipeline.pipeline_workspace_id_workspace_id_fkey",
+        "n|con|public.pipeline.pipeline_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.pipeline",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.pipeline.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage"
+      ],
+      "writes": [
+        "s|fk|public.stage.stage_workspace_id_workspace_id_fkey",
+        "n|fk|public.stage.stage_workspace_id_workspace_id_fkey",
+        "e|fk|public.stage.stage_workspace_id_workspace_id_fkey",
+        "n|con|public.stage.stage_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stage",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.stage.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stage"
+      ],
+      "writes": [
+        "s|fk|public.stage.stage_workspace_id_pipeline_id_pipeline_workspace_id_id_fkey",
+        "n|fk|public.stage.stage_workspace_id_pipeline_id_pipeline_workspace_id_id_fkey",
+        "e|fk|public.stage.stage_workspace_id_pipeline_id_pipeline_workspace_id_id_fkey",
+        "n|con|public.stage.stage_workspace_id_pipeline_id_pipeline_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stage",
+        "n|sch|public",
+        "n|tbl|public.pipeline",
+        "n|sch|public",
+        "n|col|public.stage.workspace_id",
+        "n|col|public.stage.pipeline_id",
+        "n|col|public.pipeline.workspace_id",
+        "n|col|public.pipeline.id",
+        "e|uniqueness|public.pipeline.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|fk|public.task.task_workspace_id_workspace_id_fkey",
+        "n|fk|public.task.task_workspace_id_workspace_id_fkey",
+        "e|fk|public.task.task_workspace_id_workspace_id_fkey",
+        "n|con|public.task.task_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|fk|public.task.task_assignee_id_user_id_fkey",
+        "n|fk|public.task.task_assignee_id_user_id_fkey",
+        "e|fk|public.task.task_assignee_id_user_id_fkey",
+        "n|con|public.task.task_assignee_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.task.assignee_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|fk|public.task.task_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "n|fk|public.task.task_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "e|fk|public.task.task_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "n|con|public.task.task_workspace_id_contact_id_contact_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|tbl|public.contact",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.contact_id",
+        "n|col|public.contact.workspace_id",
+        "n|col|public.contact.id",
+        "e|uniqueness|public.contact.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|fk|public.task.task_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|fk|public.task.task_workspace_id_company_id_company_workspace_id_id_fkey",
+        "e|fk|public.task.task_workspace_id_company_id_company_workspace_id_id_fkey",
+        "n|con|public.task.task_workspace_id_company_id_company_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|tbl|public.company",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.company_id",
+        "n|col|public.company.workspace_id",
+        "n|col|public.company.id",
+        "e|uniqueness|public.company.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task"
+      ],
+      "writes": [
+        "s|fk|public.task.task_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|fk|public.task.task_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "e|fk|public.task.task_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|con|public.task.task_workspace_id_deal_id_deal_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.deal_id",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.id",
+        "e|uniqueness|public.deal.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|fk|public.activity.activity_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "e|fk|public.activity.activity_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "n|con|public.activity.activity_workspace_id_deal_id_deal_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.deal",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.deal_id",
+        "n|col|public.deal.workspace_id",
+        "n|col|public.deal.id",
+        "e|uniqueness|public.deal.id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "activity"
+      ],
+      "writes": [
+        "s|fk|public.activity.activity_workspace_id_task_id_task_workspace_id_id_fkey",
+        "n|fk|public.activity.activity_workspace_id_task_id_task_workspace_id_id_fkey",
+        "e|fk|public.activity.activity_workspace_id_task_id_task_workspace_id_id_fkey",
+        "n|con|public.activity.activity_workspace_id_task_id_task_workspace_id_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.activity",
+        "n|sch|public",
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.activity.workspace_id",
+        "n|col|public.activity.task_id",
+        "n|col|public.task.workspace_id",
+        "n|col|public.task.id",
+        "e|uniqueness|public.task.id.workspace_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deal",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deal_contact",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deal_stage_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pipeline",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "stage",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "task",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "currency",
+        "values": [
+          "UAH",
+          "USD",
+          "EUR"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "deal_status",
+        "values": [
+          "open",
+          "won",
+          "lost"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "pipeline_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "stage_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "currency",
+        "type": "currency",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'UAH'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "status",
+        "type": "deal_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'open'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "expected_close_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "lost_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "search_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "last_activity_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "pipeline_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "stage_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "status",
+        "type": "deal_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "changed_by_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "changed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "pipeline_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "probability",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "due_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "assignee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "deal_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "done_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "deleted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "deal_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "task_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_board_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "pipeline_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "stage_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_title_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "\"title\" collate \"uk-x-icu\"",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_company_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "company_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search_text",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_contact_contact_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_deal_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "deal_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "due_on",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "due_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_deal_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "deal_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_contact_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "contact_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_company_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "company_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_deal_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "deal_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_task_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "task_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_APQfrApt78YY_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "pipeline_id",
+          "stage_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stage",
+        "columnsTo": [
+          "workspace_id",
+          "pipeline_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_workspace_id_company_id_company_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "company_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "company",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_contact_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_contact_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deal",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_contact_cHmQ7x48RcRL_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contact",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_changed_by_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "changed_by_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_MT7MWHGcLcHY_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deal",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_8WWAY9m8alZu_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "pipeline_id",
+          "stage_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stage",
+        "columnsTo": [
+          "workspace_id",
+          "pipeline_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "pipeline_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "stage_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "stage_workspace_id_pipeline_id_pipeline_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "pipeline_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pipeline",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_assignee_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "assignee_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_workspace_id_contact_id_contact_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contact",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_workspace_id_company_id_company_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "company_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "company",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deal",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_workspace_id_deal_id_deal_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "deal_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "deal",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activity",
+        "name": "activity_workspace_id_task_id_task_workspace_id_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "task_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "task",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_contact",
+        "name": "deal_contact_pkey",
+        "columns": [
+          "deal_id",
+          "contact_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal_stage_history",
+        "name": "deal_stage_history_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "pipeline_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "stage_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "deal",
+        "name": "deal_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pipeline",
+        "name": "pipeline_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stage",
+        "name": "stage_pipeline_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "pipeline_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"activity_type\"]",
+      "set": {
+        "values": [
+          "created",
+          "note",
+          "imported",
+          "deal_created",
+          "stage_changed",
+          "deal_won",
+          "deal_lost",
+          "deal_reopened",
+          "task_done"
+        ]
+      }
+    }
+  ]
+}

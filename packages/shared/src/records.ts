@@ -12,9 +12,10 @@ import {
 import { isEmail, isPhone, isTelegram } from './text.ts'
 
 /** PostgreSQL cannot store a NUL character, so it is refused here instead of failing in a query. */
-const string = () => z.string().regex(/^[^\0]*$/)
+export const string = () => z.string().regex(/^[^\0]*$/)
 
-const id = z.uuid()
+export const uuid = z.uuid()
+const id = uuid
 const name = string().trim().min(1).max(200)
 const optionalText = string().trim().max(200).optional()
 
@@ -117,8 +118,12 @@ export const noteBodySchema = string().trim().min(1).max(10_000)
 export const noteCreateSchema = z.object({ record: recordRefSchema, body: noteBodySchema })
 export const noteUpdateSchema = z.object({ id, body: noteBodySchema })
 
+/** What has a timeline. A deal's notes are added through deals, so this is wider than `recordRefSchema`. */
+export const timelineRecordSchema = z.union([recordRefSchema, z.object({ dealId: id })])
+export type TimelineRecord = z.infer<typeof timelineRecordSchema>
+
 export const timelineListSchema = z.object({
-  record: recordRefSchema,
+  record: timelineRecordSchema,
   cursor: string().max(1000).nullish(),
   limit: z.number().int().min(1).max(maxPageSize).default(pageSize),
 })

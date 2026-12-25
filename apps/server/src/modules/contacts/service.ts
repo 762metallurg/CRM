@@ -8,7 +8,7 @@ import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 import { assertMember, user } from '../identity/index.ts'
 import { insertNote, recordActivities } from '../timeline/index.ts'
 import { channelRows, channelsOf, contactSearchText } from './channels.ts'
-import { findOrCreateCompany } from './companies.ts'
+import { assertCompany, findOrCreateCompany } from './companies.ts'
 import { company, contact, contactChannel } from './schema.ts'
 import { matchesSearch } from './search-text.ts'
 
@@ -108,14 +108,6 @@ export async function getContact(ctx: ServiceContext, id: string) {
   return { ...row, channels: await channelsOf(ctx.db, ctx, id) }
 }
 
-async function assertCompany(tx: Tx, ctx: ServiceContext, companyId: string) {
-  const [row] = await tx
-    .select({ id: company.id })
-    .from(company)
-    .where(and(eq(company.workspaceId, ctx.workspaceId), eq(company.id, companyId), isNull(company.deletedAt)))
-  if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_COMPANY' })
-}
-
 export async function createContact(ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) {
   return ctx.db.transaction(async (tx) => {
     if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
@@ -207,18 +199,24 @@ export async function findDuplicates(
     .limit(5)
 }
 
+/** Marks a contact as just active and returns its company. Not found unless it is a live one of this workspace. */
+export async function touchContact(tx: Tx, ctx: ServiceContext, id: string) {
+  const [row] = await tx
+    .update(contact)
+    .set({ lastActivityAt: new Date() })
+    .where(and(live(ctx), eq(contact.id, id)))
+    .returning({ id: contact.id, companyId: contact.companyId })
+  if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
+  return row
+}
+
 /** Adds a note to a contact or company and puts it on the timeline. */
 export async function addNote(ctx: ServiceContext, record: RecordRef, body: string) {
   await ctx.db.transaction(async (tx) => {
     let contactId: string | null = null
     let companyId: string | null = null
     if ('contactId' in record) {
-      const [row] = await tx
-        .update(contact)
-        .set({ lastActivityAt: new Date() })
-        .where(and(live(ctx), eq(contact.id, record.contactId)))
-        .returning({ id: contact.id, companyId: contact.companyId })
-      if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
+      const row = await touchContact(tx, ctx, record.contactId)
       contactId = row.id
       companyId = row.companyId
     } else {

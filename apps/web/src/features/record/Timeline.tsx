@@ -1,7 +1,7 @@
 import type { RecordRef } from '@nytka/shared'
 import type { Locale } from '@nytka/shared/constants'
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { Pencil, Plus, StickyNote, Trash2, Upload } from 'lucide-react'
+import { ArrowRight, Check, Pencil, Plus, RotateCcw, StickyNote, Trash2, Trophy, Upload, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -21,7 +21,17 @@ const editItems = (data: InfiniteData<TimelinePage>, edit: (items: Activity[]) =
   pages: data.pages.map((page) => ({ ...page, items: edit(page.items) })),
 })
 
-const icons = { note: StickyNote, created: Plus, imported: Upload }
+const icons = {
+  note: StickyNote,
+  created: Plus,
+  imported: Upload,
+  deal_created: Plus,
+  stage_changed: ArrowRight,
+  deal_won: Trophy,
+  deal_lost: X,
+  deal_reopened: RotateCcw,
+  task_done: Check,
+}
 
 /** Newest first, drawn as one continuous thread. */
 export function Timeline({ record }: { record: RecordRef }) {
@@ -161,16 +171,25 @@ function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete
     focusNext.current = null
   })
 
-  const title =
-    item.type === 'note'
-      ? t('record.timeline.note')
-      : item.type === 'imported'
-        ? t('record.timeline.imported')
-        : !onCompany
-          ? t('record.timeline.contactCreated')
-          : item.contactId
-            ? t('record.timeline.contactAdded')
-            : t('record.timeline.companyCreated')
+  // Written with the entry, so it reads the same after a stage is renamed.
+  const data = item.data as { from?: string; to?: string; title?: string; reason?: string }
+  const titles = {
+    note: () => t('record.timeline.note'),
+    imported: () => t('record.timeline.imported'),
+    created: () =>
+      !onCompany
+        ? t('record.timeline.contactCreated')
+        : item.contactId
+          ? t('record.timeline.contactAdded')
+          : t('record.timeline.companyCreated'),
+    deal_created: () => t('record.timeline.dealCreated'),
+    stage_changed: () => t('record.timeline.stageChanged', { from: data.from, to: data.to }),
+    deal_won: () => t('record.timeline.dealWon'),
+    deal_lost: () => t('record.timeline.dealLost'),
+    deal_reopened: () => t('record.timeline.dealReopened'),
+    task_done: () => t('record.timeline.taskDone', { title: data.title }),
+  }
+  const title = titles[item.type]()
 
   const close = () => {
     focusNext.current = 'button'
@@ -204,7 +223,7 @@ function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="min-w-0 text-sm font-semibold break-words">
-            {[title, about, item.type === 'note' && !own && item.actorName].filter(Boolean).join(' · ')}
+            {[title, item.dealTitle, about, item.type === 'note' && !own && item.actorName].filter(Boolean).join(' · ')}
           </p>
           {(own || owner) && item.noteId && draft === null && (
             <div className="-my-0.5 flex shrink-0">
@@ -243,6 +262,7 @@ function Entry({ item, about, onCompany, own, owner, continues, onSave, onDelete
           </time>
         </div>
         {item.type !== 'note' && item.actorName && <p className="text-sm text-muted">{item.actorName}</p>}
+        {data.reason && <p className="text-sm break-words text-muted">{data.reason}</p>}
         {item.noteBody !== null &&
           (draft === null ? (
             <p className="text-sm break-words whitespace-pre-wrap text-muted">{item.noteBody}</p>

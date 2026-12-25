@@ -39,6 +39,8 @@ export function Composer({ record }: { record: RecordRef }) {
           authorId: null,
           contactId: null,
           contactName: null,
+          dealId: null,
+          dealTitle: null,
           noteId: null,
           noteBody: input.body,
         }

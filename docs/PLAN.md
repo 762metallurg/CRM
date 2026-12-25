@@ -168,11 +168,21 @@ loading state for the cold case.
     `@fastify/helmet` covers all but `Permissions-Policy`.
   - **Checks:** a test that a foreign origin is refused.
 
-## 10. Next steps
+## 10. Phase 2
 
-1. Argon2id passwords and the hardening in section 9 are done. The rules that stay are in
-   [ARCHITECTURE.md](ARCHITECTURE.md#9-security).
-2. Ask the owner before starting Phase 2.
+Started on 2026-12-25. Decided with the owner:
+
+- Pipeline settings are part of this phase, as in mockup 28: several pipelines; add, rename, reorder and delete
+  stages, each with a win probability.
+- Each pull request is merged once its review is resolved and CI passes.
+- Importing deals and saved views are not part of this phase.
+
+Order of work:
+
+1. **Foundation:** tables, API and tests for pipelines, deals, stage history and tasks.
+2. **Screens, in parallel:** deals board, table and deal panel; tasks list and calendar; pipeline settings;
+   Today, command menu and shortcuts.
+3. **Close:** a keyboard-only test from lead to won, a medium review and a check of the live site.
 
 The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
 own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;
