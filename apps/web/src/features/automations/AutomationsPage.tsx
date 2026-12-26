@@ -25,7 +25,7 @@ export function AutomationsPage() {
   const navigate = route.useNavigate()
   const owner = useIsOwner()
   const rules = useQuery(trpc.automation.list.queryOptions())
-  const stages = useStages()
+  const { stages } = useStages()
   const template = useTemplate()
   const [start, setStart] = useState<Draft>()
 

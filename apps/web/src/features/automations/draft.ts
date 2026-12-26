@@ -1,6 +1,6 @@
 // What the editor holds: text as typed, which becomes a rule only when all of it makes sense.
 import type { Currency, RuleDefinition, RuleTrigger } from '@nytka/shared'
-import { maxIdleDays, maxTaskDelayDays } from '@nytka/shared/constants'
+import { maxDealAmount, maxIdleDays, maxTaskDelayDays } from '@nytka/shared/constants'
 import { parseMoney } from '../../lib/money.ts'
 
 export interface ActionDraft {
@@ -92,7 +92,7 @@ export function readDraft(draft: Draft): { errors: Errors; definition?: RuleDefi
   const days = whole(draft.days, 1, maxIdleDays)
   if (draft.trigger === 'deal_idle' && days === null) errors.days = 'days'
   const amount = draft.minAmount.trim() ? parseMoney(draft.minAmount) : undefined
-  if (draft.trigger !== 'telegram_lead' && amount === null) errors.amount = 'amount'
+  if (draft.trigger !== 'telegram_lead' && (amount === null || (amount ?? 0) > maxDealAmount)) errors.amount = 'amount'
 
   if (Object.keys(errors).length) return { errors, name }
   const conditions = {

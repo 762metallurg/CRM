@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LoadError } from '../../components/LoadError.tsx'
 import { cn } from '../../lib/cn.ts'
 import { formatWhen } from '../../lib/format.ts'
 import { useOpenRecord } from '../../lib/record.ts'
@@ -15,13 +16,26 @@ const statusStyle = {
 export function RunLog() {
   const { t } = useTranslation()
   const id = useId()
-  const runs = useRuns().data
+  const log = useRuns()
+  const runs = log.data
 
   return (
     <section aria-labelledby={id} className="rounded-xl border border-line bg-surface p-4">
       <h2 id={id} className="font-semibold">
         {t('automation.log.title')}
       </h2>
+      {log.isPending && (
+        <p role="status" className="mt-2 text-sm text-muted">
+          {t('app.loading')}
+        </p>
+      )}
+      {log.isError && !runs && (
+        <LoadError
+          message={t('automation.log.loadFailed')}
+          retry={t('automation.retry')}
+          onRetry={() => void log.refetch()}
+        />
+      )}
       {runs?.length === 0 && <p className="mt-2 text-sm text-muted">{t('automation.log.empty')}</p>}
       <ul className="divide-y divide-line">
         {runs?.map((run) => (

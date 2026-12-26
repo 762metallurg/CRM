@@ -71,7 +71,8 @@ export async function startJobs(
   }
   // Retried: a rule's run has a key, so doing it again does nothing.
   await boss.createQueue(eventQueue, { retryLimit: 3, retryDelay: 30 })
-  await boss.createQueue(checkQueue, { policy: 'exclusive', retryLimit: 0, expireInSeconds: 10 * 60 })
+  // "stately": one waiting behind the one running, which may have read the rules before the latest change.
+  await boss.createQueue(checkQueue, { policy: 'stately', retryLimit: 0, expireInSeconds: 10 * 60 })
   const checkRules = async () => {
     await boss.send(checkQueue, {})
   }

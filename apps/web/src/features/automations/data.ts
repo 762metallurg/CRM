@@ -31,8 +31,10 @@ export const useRuns = () => useQuery(trpc.automation.runs.queryOptions({}, { re
 
 /** Every stage of every pipeline, named with its pipeline when there are several. */
 export function useStages() {
-  const pipelines = useQuery(trpc.pipelines.list.queryOptions()).data ?? []
-  return pipelines.flatMap((p) =>
+  const { data } = useQuery(trpc.pipelines.list.queryOptions())
+  const pipelines = data ?? []
+  const stages = pipelines.flatMap((p) =>
     p.stages.map((s) => ({ id: s.id, name: pipelines.length > 1 ? `${p.name} · ${s.name}` : s.name })),
   )
+  return { stages, loaded: !!data }
 }

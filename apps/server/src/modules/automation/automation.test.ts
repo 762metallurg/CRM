@@ -119,6 +119,20 @@ describe('an idle deal', () => {
     await runScheduled(db)
     expect((await api.tasks.list({ dealId })).items).toHaveLength(0)
   })
+
+  it('is tried again once what made it fail is put right', async () => {
+    const { api, rule, neglect, first, userId } = await setup()
+    const { id } = await api.deals.create({ title: 'Нічия', stageId: first.id })
+    await api.deals.update({ id, ownerId: null })
+    await rule('Угода без руху', idle)
+    await neglect(8)
+    await runScheduled(db)
+    await api.deals.update({ id, ownerId: userId })
+    await runScheduled(db)
+    await runScheduled(db)
+    expect((await api.tasks.list({ dealId: id })).items).toHaveLength(1)
+    expect(await api.automation.runs({})).toMatchObject([{ status: 'success', reason: null }])
+  })
 })
 
 describe('a won deal', () => {
@@ -139,6 +153,18 @@ describe('a won deal', () => {
     await runEvent(db, messaging, event)
     expect((await api.tasks.list({ dealId: id })).items).toMatchObject([{ title: 'Онбординг' }])
     expect(await api.automation.runs({})).toHaveLength(1)
+  })
+
+  it('still gets its task when the reopening is undone', async () => {
+    const { api, rule, events, messaging, first } = await setup()
+    const { id } = await api.deals.create({ title: 'Угода', stageId: first.id, amount: 5000 })
+    await rule('Угоду виграно', won)
+    await api.deals.setStatus({ id, status: 'won' })
+    await api.deals.setStatus({ id, status: 'open' })
+    for (const event of events.splice(0)) await runEvent(db, messaging, event)
+    await api.deals.setStatus({ id, status: 'won', restore: true })
+    for (const event of events) await runEvent(db, messaging, event)
+    expect((await api.tasks.list({ dealId: id })).items).toHaveLength(1)
   })
 
   it('does nothing when the win was taken back, and says why when it is too small', async () => {
@@ -200,6 +226,18 @@ describe('a new Telegram lead', () => {
     for (const event of events) await runEvent(db, messaging, event)
     expect((await api.contacts.list({})).items).toHaveLength(1)
     expect(await api.automation.runs({})).toMatchObject([{ status: 'skipped', reason: 'already_linked' }])
+  })
+})
+
+describe('somebody already known', () => {
+  it('is no new lead, even when two contacts share the handle', async () => {
+    const { api, events } = await setup()
+    for (const name of ['Марко', 'Марко М.']) {
+      await api.contacts.create({ name, channels: [{ kind: 'telegram', value: '@marko' }] })
+    }
+    await api.integrations.enableSimulator()
+    await api.conversations.simulate({ sender: { name: 'Марко', username: 'marko' }, text: 'Добрий день' })
+    expect(events).toHaveLength(0)
   })
 })
 

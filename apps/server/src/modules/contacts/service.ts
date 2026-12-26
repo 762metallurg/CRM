@@ -229,7 +229,7 @@ export async function touchContact(tx: Tx, ctx: ServiceContext, id: string) {
   return row
 }
 
-/** The one live contact with this Telegram handle, if exactly one has it. */
+/** The live contact with this Telegram handle, if exactly one has it, and whether anybody at all has it. */
 export async function findByTelegram(tx: Tx, workspaceId: string, username: string) {
   const rows = await tx
     .selectDistinct({ id: contact.id, companyId: contact.companyId })
@@ -244,7 +244,7 @@ export async function findByTelegram(tx: Tx, workspaceId: string, username: stri
       ),
     )
     .limit(2)
-  return rows.length === 1 ? rows[0] : undefined
+  return { match: rows.length === 1 ? rows[0] : undefined, known: rows.length > 0 }
 }
 
 /** Adds a note to a contact or company and puts it on the timeline. */

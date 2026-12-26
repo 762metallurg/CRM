@@ -22,7 +22,8 @@ async function findConversation(tx: Tx, account: Account, inbound: InboundMessag
     await tx.update(conversation).set(sender).where(where)
     return known
   }
-  const match = inbound.username ? await findByTelegram(tx, account.workspaceId, inbound.username) : undefined
+  const found = inbound.username ? await findByTelegram(tx, account.workspaceId, inbound.username) : undefined
+  const match = found?.match
   const [created] = await tx
     .insert(conversation)
     .values({
@@ -35,7 +36,8 @@ async function findConversation(tx: Tx, account: Account, inbound: InboundMessag
     .onConflictDoNothing()
     .returning({ id: conversation.id })
   // Somebody nobody knows yet, writing for the first time.
-  if (created && !match) {
+  // A handle that several contacts have cannot be linked, but it is not a stranger's either.
+  if (created && !found?.known) {
     await jobs.emit(tx, { type: 'lead.new', workspaceId: account.workspaceId, conversationId: created.id })
   }
   const [row] = await tx.select().from(conversation).where(where).for('update')

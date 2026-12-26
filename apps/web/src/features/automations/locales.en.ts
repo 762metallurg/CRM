@@ -29,6 +29,8 @@ export const en = {
   days: 'Days without activity',
   daysHint: 'Notes, stage moves, finished tasks and messages from the deal’s contacts count as activity.',
   stages: 'Stages',
+  deletedStage: 'Deleted stage',
+  formerMember: 'Left the workspace',
   anyStage: 'None ticked means any stage.',
   minAmount: 'Amount at least',
   minAmountHint: 'Leave empty for any amount.',
@@ -86,6 +88,7 @@ export const en = {
     wonTask: 'Start onboarding',
   },
   log: {
+    loadFailed: 'Could not load the run log. Check your connection and try again.',
     title: 'Run log',
     empty: 'Nothing has run yet. Runs appear here, with what was done or why not.',
     success: 'Done',

@@ -397,10 +397,12 @@ export async function simulate(ctx: ServiceContext, messaging: Messaging, input:
 }
 
 /** The chat a rule for new leads is about. */
-export async function leadChat(db: ServiceContext['db'], workspaceId: string, id: string) {
-  const [row] = await db
+export async function leadChat(db: ServiceContext['db'], workspaceId: string, id: string, lock = false) {
+  const query = db
     .select({ id: conversation.id, name: conversation.name, contactId: conversation.contactId })
     .from(conversation)
     .where(and(eq(conversation.workspaceId, workspaceId), eq(conversation.id, id)))
+  // Locked until the transaction ends, so that nobody links the chat meanwhile.
+  const [row] = await (lock ? query.for('update') : query)
   return row
 }

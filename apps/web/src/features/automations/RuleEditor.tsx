@@ -33,8 +33,12 @@ interface Props {
 export function RuleEditor({ rule, start, owner, onClose, onSaved, onRestored }: Props) {
   const { t } = useTranslation()
   const template = useTemplate()
-  const stages = useStages()
-  const members = useQuery(trpc.identity.members.queryOptions()).data ?? []
+  const { stages, loaded: stagesLoaded } = useStages()
+  const memberList = useQuery(trpc.identity.members.queryOptions())
+  const members = memberList.data ?? []
+  // What the rule names and is no longer there is shown as such, or the rule would look right and never work.
+  const goneStage = (id: string) => !!id && stagesLoaded && !stages.some((s) => s.id === id)
+  const goneMember = (id: string) => id !== 'owner' && memberList.isSuccess && !members.some((m) => m.id === id)
   const saved = () => (rule ? draftOf(rule.name, rule.definition) : (start ?? template('deal_idle')))
   const [draft, setDraft] = useState<Draft>(saved)
   const [errors, setErrors] = useState<Errors>({})
@@ -151,7 +155,10 @@ export function RuleEditor({ rule, start, owner, onClose, onSaved, onRestored }:
             <fieldset className="flex flex-col gap-1">
               <legend className="mb-1 text-sm font-medium">{t('automation.stages')}</legend>
               <div className="flex flex-wrap gap-x-4">
-                {stages.map((stage) => (
+                {[
+                  ...stages,
+                  ...draft.stageIds.filter(goneStage).map((id) => ({ id, name: t('automation.deletedStage') })),
+                ].map((stage) => (
                   <label key={stage.id} className="flex min-h-8 items-center gap-2 text-sm">
                     <input
                       type="checkbox"
@@ -271,6 +278,9 @@ export function RuleEditor({ rule, start, owner, onClose, onSaved, onRestored }:
                               draft.trigger === 'telegram_lead' ? 'automation.workspaceOwner' : 'automation.dealOwner',
                             )}
                           </option>
+                          {goneMember(action.assignee) && (
+                            <option value={action.assignee}>{t('automation.formerMember')}</option>
+                          )}
                           {members.map((member) => (
                             <option key={member.id} value={member.id}>
                               {member.name}
@@ -309,6 +319,9 @@ export function RuleEditor({ rule, start, owner, onClose, onSaved, onRestored }:
                           onChange={(e) => setAction(action.key, { stageId: e.target.value })}
                         >
                           <option value="">{t('automation.chooseStage')}</option>
+                          {goneStage(action.stageId) && (
+                            <option value={action.stageId}>{t('automation.deletedStage')}</option>
+                          )}
                           {stages.map((stage) => (
                             <option key={stage.id} value={stage.id}>
                               {stage.name}

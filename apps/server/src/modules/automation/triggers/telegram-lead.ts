@@ -4,7 +4,7 @@ import { createDeal } from '../../deals/index.ts'
 import { ownerOf } from '../../identity/index.ts'
 import { createContactFromChat, leadChat } from '../../messaging/index.ts'
 import { createRuleTask } from '../actions/create-task.ts'
-import type { Occasion, Rule } from '../engine.ts'
+import { type Occasion, type Rule, RunStopped } from '../engine.ts'
 
 export async function telegramLead(
   db: Db,
@@ -29,12 +29,15 @@ export async function telegramLead(
     skip: chat.contactId && makesContact ? 'already_linked' : undefined,
     assignees,
     async act(ctx) {
+      // Again, now under a lock: somebody may have made the contact since.
+      const now = await leadChat(ctx.db, rule.workspaceId, chat.id, true)
+      if (now?.contactId && makesContact) throw new RunStopped('skipped', 'already_linked')
       const name = chat.name.trim().slice(0, 200) || 'Telegram'
       // The contact first, whatever the order in the rule: the deal and the tasks are about it.
       const created = makesContact
         ? await createContactFromChat(ctx, null, { conversationId: chat.id, name })
         : undefined
-      const contactId = created?.id ?? chat.contactId ?? undefined
+      const contactId = created?.id ?? now?.contactId ?? undefined
       let dealId: string | undefined
       for (const action of actions) {
         if (action.type !== 'create_deal' || !contactId) continue

@@ -1,7 +1,7 @@
 // Runs rules. Each run is saved in one transaction with what it did, under a key that makes a repeat do nothing.
 import type { RunReason, RunStatus } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
 import type { ServiceContext } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import type { DomainEvent } from '../../platform/jobs.ts'
@@ -28,20 +28,27 @@ export interface Occasion {
   act(ctx: ServiceContext): Promise<void>
 }
 
-/** A failure to put in the log. Anything else is thrown on, so that the job is tried again. */
-export class RunFailed extends Error {
+/** A run given up on, to put in the log. Any other error is thrown on, so that the job is tried again. */
+export class RunStopped extends Error {
+  status: 'skipped' | 'failed'
   reason: RunReason
-  constructor(reason: RunReason) {
+  constructor(status: 'skipped' | 'failed', reason: RunReason) {
     super(reason)
+    this.status = status
     this.reason = reason
   }
 }
 
-const reasonOf = (error: unknown): RunReason | null => {
-  if (error instanceof RunFailed) return error.reason
+const stopOf = (error: unknown) => {
+  if (error instanceof RunStopped) return error
   if (!(error instanceof TRPCError)) return null
-  if (error.message === 'UNKNOWN_OWNER') return 'assignee_missing'
-  return error.message === 'UNKNOWN_STAGE' ? 'stage_missing' : 'error'
+  const reason: RunReason =
+    error.message === 'UNKNOWN_OWNER'
+      ? 'assignee_missing'
+      : error.message === 'UNKNOWN_STAGE'
+        ? 'stage_missing'
+        : 'error'
+  return new RunStopped('failed', reason)
 }
 
 async function run(db: Db, rule: Rule, occasion: Occasion) {
@@ -60,13 +67,18 @@ async function run(db: Db, rule: Rule, occasion: Occasion) {
       const userId = await ownerOf(tx, workspaceId)
       if (!userId) return
       for (const assignee of occasion.assignees) {
-        if (!assignee) throw new RunFailed('no_owner')
+        if (!assignee) throw new RunStopped('failed', 'no_owner')
         await assertMember(tx, workspaceId, assignee)
       }
       const [first] = await tx
         .insert(automationRun)
         .values({ ...row, status: 'success' })
-        .onConflictDoNothing()
+        // A failure does not use up the run: once its cause is put right, the rule does it.
+        .onConflictDoUpdate({
+          target: [automationRun.workspaceId, automationRun.key],
+          set: { id: sql`uuidv7()`, status: 'success', reason: null, subject, createdAt: sql`now()` },
+          setWhere: eq(automationRun.status, 'failed'),
+        })
         .returning({ id: automationRun.id })
       if (!first) return
       // The services open their own transactions, which inside this one become savepoints. No `jobs`, so
@@ -74,22 +86,25 @@ async function run(db: Db, rule: Rule, occasion: Occasion) {
       await occasion.act({ db: tx as unknown as Db, workspaceId, userId, role: 'owner', automation: rule.name })
     })
   } catch (error) {
-    const reason = reasonOf(error)
-    if (!reason) throw error
-    await log('failed', reason)
+    const stop = stopOf(error)
+    if (!stop) throw error
+    await log(stop.status, stop.reason)
   }
 }
 
 const enabled = and(eq(automationRule.enabled, true), isNull(automationRule.deletedAt))
 
-/** Which of these have been run already. */
-export async function alreadyRun(db: Db, workspaceId: string, keys: string[]) {
-  if (keys.length === 0) return new Set<string>()
+/** Which of these have been run, and which only tried. */
+export async function pastRuns(db: Db, workspaceId: string, keys: string[]) {
+  if (keys.length === 0) return { done: new Set<string>(), failed: new Set<string>() }
   const rows = await db
-    .select({ key: automationRun.key })
+    .select({ key: automationRun.key, failed: sql<boolean>`not ${ne(automationRun.status, 'failed')}` })
     .from(automationRun)
     .where(and(eq(automationRun.workspaceId, workspaceId), inArray(automationRun.key, keys)))
-  return new Set(rows.map((r) => r.key))
+  return {
+    done: new Set(rows.filter((r) => !r.failed).map((r) => r.key)),
+    failed: new Set(rows.filter((r) => r.failed).map((r) => r.key)),
+  }
 }
 
 export async function runEvent(db: Db, messaging: Messaging, event: DomainEvent) {

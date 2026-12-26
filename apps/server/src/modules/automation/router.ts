@@ -5,7 +5,10 @@ import { createRule, deleteRule, listRules, listRuns, restoreRule, setRuleEnable
 /** A rule that was just switched on should not wait for the next scheduled check. */
 const changesRules = ownerProcedure.use(async ({ ctx, next }) => {
   const result = await next()
-  if (result.ok) await ctx.messaging.jobs.checkRules()
+  // The change is saved by now, so failing to ask for a check must not report it as lost.
+  if (result.ok) {
+    await ctx.messaging.jobs.checkRules().catch((error: Error) => console.error('Rule check:', error.message))
+  }
   return result
 })
 
