@@ -25,7 +25,7 @@ export const en = {
     about:
       'Mail to and from email addresses saved on your contacts appears in the inbox, and you answer from there. Meetings from your Google Calendar appear in Nytka.',
     listed: 'Only Google accounts on this server’s list of allowed addresses can be connected.',
-    shared: 'Everyone in this workspace can read the copied mail.',
+    shared: 'Members of the team see mail and meetings only for addresses the owner added or shared.',
     scope: 'The first copy covers the last {{count}} days. Other mail stays in Gmail. The calendar is only read.',
     warning:
       'Google will warn that the app is not verified: choose “Advanced” and continue. Tick every permission; one left unticked switches that part off.',

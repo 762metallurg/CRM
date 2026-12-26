@@ -5,7 +5,7 @@ export const en = {
   members: 'Members',
   role: { owner: 'Owner', member: 'Member' },
   roles:
-    'The owner manages people, integrations, pipelines, and import and export. A member works with the records and the inbox, and sees only the mail and meetings that are with a contact.',
+    'The owner manages people, integrations, pipelines, and import and export. A member works with the records and the inbox, and sees mail and meetings only for email addresses you added or shared.',
   invited: 'Invited, the link works until {{date}}',
   revoke: 'Revoke',
   revokeName: 'Revoke the invitation for {{email}}',

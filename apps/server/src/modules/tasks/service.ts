@@ -144,8 +144,9 @@ async function lockTask(tx: Tx, ctx: ServiceContext, id: string) {
 export async function updateTask(ctx: ServiceContext, input: z.infer<typeof taskUpdateSchema>) {
   const { id, due, ...changes } = input
   await ctx.db.transaction(async (tx) => {
-    await lockTask(tx, ctx, id)
+    // The membership before the row, the order a removal takes them in.
     if (changes.assigneeId) await assertMember(tx, ctx.workspaceId, changes.assigneeId)
+    await lockTask(tx, ctx, id)
     await assertLinks(tx, ctx, changes)
     await tx
       .update(task)

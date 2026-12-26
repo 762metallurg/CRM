@@ -153,7 +153,7 @@ export async function simulateEmail(
     text: input.text,
     sentAt: new Date(),
   }
-  const book = new Map([[from, { contactId, companyId }]])
+  const book = new Map([[from, { contactId, companyId, vouched: true }]])
   const conversationId = await storeEmail(ctx.db, { ...account, email: to }, email, book, true)
   if (!conversationId) throw new Error('simulated email was not saved')
   messaging.events.publish(ctx.workspaceId, { type: 'conversation', id: conversationId })

@@ -50,4 +50,18 @@ export const i18nReady = i18n
     interpolation: { escapeValue: false },
   })
 
+/**
+ * Switches the language once its dictionary is here. One that cannot be loaded, as when offline or after a new
+ * release, leaves the current language in place rather than showing keys.
+ */
+export async function changeLocale(locale: Locale) {
+  await i18n.loadLanguages(locale)
+  if (i18n.hasResourceBundle(locale, 'translation')) await i18n.changeLanguage(locale)
+  // A browser may remember a failed load until the page is loaded again.
+  else {
+    localStorage.setItem('locale', locale)
+    window.location.reload()
+  }
+}
+
 export { i18n }

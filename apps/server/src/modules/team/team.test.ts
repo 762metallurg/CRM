@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../../platform/config.ts'
 import { createDb } from '../../platform/db.ts'
@@ -39,6 +39,7 @@ const ownerOnly = [
   'pipelines.deleteStage',
   'contacts.import',
   'contacts.export',
+  'contacts.shareChannel',
 ]
 const forEveryone = ['team.inviteInfo']
 const forTheTeam = [
@@ -324,6 +325,39 @@ describe('removing a member', () => {
     const { workspaceId, role } = await ensureMembership(db, { id: member.userId, name: 'Софія' })
     expect(role).toBe('owner')
     expect(workspaceId).not.toBe(owner.workspaceId)
+  })
+
+  it('leaves nothing to someone removed while they were still adding it', async () => {
+    const owner = await testWorkspace(db)
+    const member = await testMember(db, owner.workspaceId)
+    await owner.api.pipelines.ensure({ name: 'Продажі', stages })
+    const stageId = (await owner.api.pipelines.list())[0]?.stages[0]?.id as string
+    await owner.api.team.remove({ userId: member.userId })
+    // Their request was let in before the removal, and writes after it.
+    for (const write of [
+      () => member.api.contacts.create({ name: 'Пізно' }),
+      () => member.api.companies.create({ name: 'Пізно' }),
+      () => member.api.deals.create({ title: 'Пізно', stageId }),
+      () => member.api.tasks.create({ title: 'Пізно' }),
+    ]) {
+      await expect(write()).rejects.toThrow('UNKNOWN_OWNER')
+    }
+  })
+
+  it('takes the membership before the row when giving a record to a member, as a removal does', async () => {
+    const owner = await testWorkspace(db)
+    const member = await testMember(db, owner.workspaceId)
+    const { id } = await owner.api.contacts.create({ name: 'Ірина' })
+    let update: Promise<unknown> | undefined
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`select 1 from membership where user_id = ${member.userId} for update`)
+      update = owner.api.contacts.update({ id, ownerId: member.userId })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      // Waiting for the membership, it must not be holding the contact, or the two would deadlock.
+      await tx.execute(sql`select 1 from contact where id = ${id} for update nowait`)
+    })
+    await update
+    await expect(owner.api.contacts.get({ id })).resolves.toMatchObject({ ownerId: member.userId })
   })
 
   it('cannot remove the owner', async () => {

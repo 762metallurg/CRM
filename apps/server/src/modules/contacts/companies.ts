@@ -68,13 +68,15 @@ export async function assertCompany(tx: Tx, ctx: ServiceContext, companyId: stri
 }
 
 async function insertCompany(tx: Tx, ctx: ServiceContext, input: z.infer<typeof companyCreateSchema>) {
-  if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
+  // Also the creator, when nobody is named: someone being removed must not be left owning anything.
+  const ownerId = input.ownerId ?? ctx.userId
+  await assertMember(tx, ctx.workspaceId, ownerId)
   const [row] = await tx
     .insert(company)
     .values({
       ...input,
       workspaceId: ctx.workspaceId,
-      ownerId: input.ownerId ?? ctx.userId,
+      ownerId,
       searchText: companySearchText(input),
     })
     .returning({ id: company.id })
@@ -101,13 +103,14 @@ export async function findOrCreateCompany(tx: Tx, ctx: ServiceContext, name: str
 
 export async function updateCompany(ctx: ServiceContext, { id, ...changes }: z.infer<typeof companyUpdateSchema>) {
   await ctx.db.transaction(async (tx) => {
+    // The membership before the row, the order a removal takes them in.
+    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
     const [current] = await tx
       .select({ name: company.name, domain: company.domain, phone: company.phone })
       .from(company)
       .where(and(live(ctx), eq(company.id, id)))
       .for('update')
     if (!current) throw new TRPCError({ code: 'NOT_FOUND' })
-    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
     await tx
       .update(company)
       .set({ ...changes, searchText: companySearchText({ ...current, ...changes }), updatedAt: new Date() })

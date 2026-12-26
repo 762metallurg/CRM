@@ -10,4 +10,5 @@ export const allowedGoogleEmails = [
   'partial@gmail.example',
   'inbox@gmail.example',
   'compose@gmail.example',
+  'team@gmail.example',
 ]

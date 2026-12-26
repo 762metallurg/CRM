@@ -1,6 +1,7 @@
 import { locales } from '@nytka/shared/constants'
 import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { changeLocale } from '../lib/i18n.ts'
 import { useTheme } from '../lib/theme.ts'
 import { Button } from './ui/button.tsx'
 
@@ -19,7 +20,7 @@ export function LanguageSwitcher() {
           aria-pressed={i18n.language === locale}
           aria-label={languageNames[locale]}
           lang={locale}
-          onClick={() => void i18n.changeLanguage(locale)}
+          onClick={() => void changeLocale(locale)}
         >
           {locale.toUpperCase()}
         </Button>

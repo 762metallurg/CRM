@@ -265,6 +265,105 @@ Started on 2026-12-26. Decided with the owner:
 - **Members** see and edit all contacts, companies, deals and tasks and use the inbox, replying and sending mail
   included. Only the owner manages people, integrations, pipelines, and import and export. The server enforces
   this; the screens then hide what would be refused.
+- **Google data: only the owner's contacts.** A member sees mail and meetings only for email addresses the owner
+  put in or took over ("vouched for"). Otherwise a member could read the owner's mail with anyone, a doctor say, by
+  adding a contact with that address. What exists at the time of release counts as the owner's.
+  - The mark is on the address, not the contact. An address a member adds or changes, on anybody's contact, is not
+    vouched for. Giving a contact to the owner, or records passing to them when a member is removed, changes
+    nothing: only the owner's own action does.
+  - The contact shows "Not shared with the team yet" under such an address, with **Share** for the owner. The owner
+    typing or changing an address vouches for it too.
+  - A meeting is shown when a guest is a live contact at a vouched address. A mail thread is shown when its contact
+    is live and every message, the reader's own aside, is to or from a vouched address. It is all or nothing, so that
+    no preview, count or reply address says anything about a hidden message. One forward to an unshared address
+    takes the thread from members until the owner shares it.
+  - So a member who adds a new lead and writes to them sees their letter, but not the answer until the owner shares
+    the address.
+  - Member removing an address and pressing Undo brings it back unshared. A contact the owner deleted cannot be
+    restored by a member.
+  - Mail with an unshared address does not move the contact's "last activity".
+  - Other meetings are the owner's alone, as are threads whose contact was deleted or unlinked.
+- Each pull request is merged once its review is resolved and CI has passed.
+
+Order of work: the server (tables, adapters, webhook, send job, live stream, API), then the screens in parallel
+(inbox; settings, simulator, Today and timelines), then a medium review and a test with a real bot on the live site.
+
+Left open after Phase 3:
+
+- A change still waiting out its Undo window is lost if the tab is reloaded or closed, though the screen shows it
+  as done. A leave-page warning is one option.
+- A failed reply that the server holds can be retried but not deleted.
+- On touch screens Enter makes a new line and the button sends.
+- What a member who is not the owner sees has not been checked on screen: members cannot be added yet.
+- A browser test can still time out when the machine is overloaded.
+
+Left open after Phase 2:
+
+- Not built from the mockups: a day view in the calendar, the phone day sheet, deal import and export, bulk actions
+  in the deals table.
+- Filter chips are on the new screens; the contact and company lists do not use them yet.
+- The command menu has not been tried with a real screen reader.
+
+The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
+own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;
+merge after review and passing CI; free tiers only.
+
+## 11. Phase 4
+
+Started on 2026-12-26. Decided with the owner:
+
+- **Gmail:** only mail to or from an email address saved on a contact is copied, the last 30 days at first.
+  Everything else never leaves Gmail.
+- Only the addresses in `GOOGLE_ALLOWED_EMAILS` may be connected. An empty list means nobody.
+- **Calendar:** read-only meetings from the primary calendar.
+- Each pull request is merged once its review is resolved and CI has passed.
+
+Defaults taken: email bodies are plain text (HTML is converted to text and never rendered, which replaces the
+sandboxed frame in section 9); you can reply in a thread and write a new email to a contact; one Google account
+per workspace, connected by the owner; members see the copied mail; polling, no push.
+
+Order of work: the foundation (connecting, tables, interfaces, sync job), then in parallel Gmail sync and send,
+Calendar sync, and the screens; then a medium review and a test with a real account on the live site.
+
+### Google Cloud setup, once
+
+Done by the owner in [Google Cloud console](https://console.cloud.google.com). It is free.
+
+1. Create a project, for example `nytka`.
+2. **APIs & Services → Library:** enable **Gmail API** and **Google Calendar API**.
+3. **Google Auth Platform → Branding:** app name, support email, developer contact email.
+4. **Audience:** user type **External**. Then **Publish app**, so that the publishing status is
+   **In production**. In "Testing" the access expires after 7 days. Do not submit for verification.
+5. **Data access → Add or remove scopes:** `openid`, `.../auth/userinfo.email`,
+   `https://www.googleapis.com/auth/gmail.readonly`, `https://www.googleapis.com/auth/gmail.send`,
+   `https://www.googleapis.com/auth/calendar.events.readonly`.
+6. **Clients → Create client:** type **Web application**, with these **Authorised redirect URIs**, exactly:
+   - `https://nytka.onrender.com/oauth/google/callback`
+   - `http://localhost:5173/oauth/google/callback`
+
+   No JavaScript origins are needed. Copy the client ID and the client secret; keep the secret out of the
+   repository.
+7. On Render, under the service's **Environment**, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+   `GOOGLE_ALLOWED_EMAILS` (your Google address; several are separated by commas). For local work put the same
+   three in `.env`.
+
+When connecting, Google warns "Google hasn't verified this app": choose **Advanced**, then continue to the app.
+Tick all the permissions; one left unticked switches that part off. This is allowed for an app with fewer than
+100 users. Google can also end the access later (a changed password, six months unused, or removed in the
+Google account); Nytka then asks to connect again. A work account may be blocked by its administrator.
+
+The server polls only while it is awake, and a free host sleeps when idle.
+
+## 12. Phase 4b: team
+
+Started on 2026-12-26. Decided with the owner:
+
+- **Invite link.** The owner enters an email, copies a link and sends it themselves. It works once, only for that
+  address, for 7 days, and can be revoked. Only a hash of the token is stored; the token travels after the `#` of
+  the link and in request bodies, so it reaches no log.
+- **Members** see and edit all contacts, companies, deals and tasks and use the inbox, replying and sending mail
+  included. Only the owner manages people, integrations, pipelines, and import and export. The server enforces
+  this; the screens then hide what would be refused.
 - **Google data.** A member sees only what is about a contact: mail threads with one, and meetings that have one as
   a guest. Other meetings are the owner's alone. A thread whose contact was deleted, or that the owner unlinked, is
   hidden from members too.
@@ -282,7 +381,8 @@ Defaults taken:
 - With email and password, the address of a new account is not verified, so the link itself is what proves the
   invitation was received.
 - A member may still create the first pipeline of a workspace that has never had one, as work needs one. A member
-  may not restore a deal whose pipeline was deleted, or unlink a Google mail thread from its contact.
+  may not restore a deal whose pipeline was deleted, unlink a Google mail thread from its contact, or check Google
+  for new mail.
 - The owner filter on contacts and deals takes several owners.
 - A signed-out invitee is sent to `/login?redirect=/invite` and comes back after signing in either way; the token
   waits in the tab's storage, never in an address. Acceptance takes the link and a matching address; a confirmed

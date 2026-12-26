@@ -12,3 +12,4 @@ export {
   markContactActive,
   touchContact,
 } from './service.ts'
+export { vouchedAddress } from './vouched.ts'

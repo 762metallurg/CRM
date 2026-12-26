@@ -58,6 +58,8 @@ export const channelRestoreSchema = z.object({
   kind: z.enum(channelKinds),
   value: channelValue,
   primary: z.boolean(),
+  /** As removed. Only the owner is believed. */
+  vouched: z.boolean().optional(),
 })
 
 export const contactCreateSchema = z.object({

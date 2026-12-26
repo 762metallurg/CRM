@@ -112,7 +112,9 @@ export const createContact = (ctx: ServiceContext, input: z.infer<typeof contact
   ctx.db.transaction((tx) => insertContact(tx, ctx, input))
 
 export async function insertContact(tx: Tx, ctx: ServiceContext, input: z.infer<typeof contactCreateSchema>) {
-  if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
+  // Also the creator, when nobody is named: someone being removed must not be left owning anything.
+  const ownerId = input.ownerId ?? ctx.userId
+  await assertMember(tx, ctx.workspaceId, ownerId)
   if (input.companyId) await assertCompany(tx, ctx, input.companyId)
   const companyId =
     input.companyId ?? (input.companyName ? await findOrCreateCompany(tx, ctx, input.companyName) : null)
@@ -123,13 +125,13 @@ export async function insertContact(tx: Tx, ctx: ServiceContext, input: z.infer<
       workspaceId: ctx.workspaceId,
       name: input.name,
       companyId,
-      ownerId: input.ownerId ?? ctx.userId,
+      ownerId,
       searchText: contactSearchText(input.name, input.channels),
     })
     .returning({ id: contact.id })
   if (!row) throw new Error('contact insert returned no row')
   if (input.channels.length)
-    await tx.insert(contactChannel).values(channelRows(ctx.workspaceId, row.id, input.channels))
+    await tx.insert(contactChannel).values(channelRows(ctx.workspaceId, row.id, input.channels, ctx.role === 'owner'))
   await recordActivities(tx, ctx, [{ type: 'created', contactId: row.id, companyId }])
   return row
 }
@@ -137,13 +139,16 @@ export async function insertContact(tx: Tx, ctx: ServiceContext, input: z.infer<
 export async function updateContact(ctx: ServiceContext, input: z.infer<typeof contactUpdateSchema>) {
   const { id, companyName, ...changes } = input
   await ctx.db.transaction(async (tx) => {
+    // Memberships before rows, the order a removal takes them in, or the two can deadlock.
+    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
+    // A company may be made below, and is owned by whoever is editing.
+    if (companyName) await assertMember(tx, ctx.workspaceId, ctx.userId)
     const [current] = await tx
       .select({ name: contact.name })
       .from(contact)
       .where(and(live(ctx), eq(contact.id, id)))
       .for('update')
     if (!current) throw new TRPCError({ code: 'NOT_FOUND' })
-    if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
     if (changes.companyId) await assertCompany(tx, ctx, changes.companyId)
     if (companyName !== undefined)
       changes.companyId = companyName ? await findOrCreateCompany(tx, ctx, companyName) : null
@@ -157,10 +162,18 @@ export async function updateContact(ctx: ServiceContext, input: z.infer<typeof c
 }
 
 export async function setContactsDeleted(ctx: ServiceContext, ids: string[], deleted: boolean) {
+  const owner = ctx.role === 'owner'
   await ctx.db
     .update(contact)
-    .set({ deletedAt: deleted ? new Date() : null, updatedAt: new Date() })
-    .where(and(eq(contact.workspaceId, ctx.workspaceId), inArray(contact.id, ids)))
+    .set({ deletedAt: deleted ? new Date() : null, deletedByOwner: deleted && owner, updatedAt: new Date() })
+    .where(
+      and(
+        eq(contact.workspaceId, ctx.workspaceId),
+        inArray(contact.id, ids),
+        // Deleting again must not take the mark off what the owner deleted.
+        deleted ? isNull(contact.deletedAt) : owner ? undefined : eq(contact.deletedByOwner, false),
+      ),
+    )
 }
 
 export async function assignContacts(ctx: ServiceContext, ids: string[], ownerId: string | null) {

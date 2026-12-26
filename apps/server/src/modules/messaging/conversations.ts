@@ -23,22 +23,11 @@ import { replyRecipients } from './email-recipients.ts'
 import { receive } from './inbound.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
-
-/**
- * What a member sees of the copied mail: threads with a live contact. One whose contact was deleted, or that was
- * unlinked, is left to the owner. Chats and made-up mail are not Google's, and are everybody's.
- */
-const visibleTo = (ctx: ServiceContext) =>
-  ctx.role === 'owner'
-    ? undefined
-    : sql`(not exists (select 1 from ${integrationAccount} where ${integrationAccount.id} = ${conversation.accountId}
-          and ${integrationAccount.provider} = 'google')
-        or exists (select 1 from ${contact} where ${contact.id} = ${conversation.contactId}
-          and ${contact.deletedAt} is null))`
+import { threadShared } from './visibility.ts'
 
 /** One conversation, when this person may see it. */
 const own = (ctx: ServiceContext, id: string) =>
-  and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id), visibleTo(ctx))
+  and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id), threadShared(ctx))
 const notFound = () => new TRPCError({ code: 'NOT_FOUND' })
 const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', message })
 
@@ -94,7 +83,7 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
     .where(
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
-        visibleTo(ctx),
+        threadShared(ctx),
         input.filter === 'unanswered' ? unanswered : undefined,
         input.filter === 'email' ? isNotNull(conversation.subject) : undefined,
         input.filter === 'telegram' ? isNull(conversation.subject) : undefined,
@@ -141,7 +130,7 @@ export async function conversationCounts(ctx: ServiceContext) {
     })
     .from(conversation)
     .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
-    .where(and(eq(conversation.workspaceId, ctx.workspaceId), visibleTo(ctx)))
+    .where(and(eq(conversation.workspaceId, ctx.workspaceId), threadShared(ctx)))
   return row ?? { unread: 0, unanswered: 0 }
 }
 

@@ -5,10 +5,12 @@ import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
 import { calendarEvent, testPrefix } from '../calendar/schema.ts'
+import { meetingShared } from '../calendar/visibility.ts'
 import { contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
-import { message } from '../messaging/schema.ts'
+import { conversation, message } from '../messaging/schema.ts'
+import { threadShared } from '../messaging/visibility.ts'
 import { activity, note } from './schema.ts'
 
 export interface NewActivity {
@@ -181,6 +183,17 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       and(
         eq(activity.workspaceId, ctx.workspaceId),
         target,
+        // A member is not shown the mail and meetings they could not open elsewhere.
+        ...(ctx.role === 'owner'
+          ? []
+          : [
+              or(
+                isNull(activity.messageId),
+                sql`exists (select 1 from ${conversation} where ${conversation.id} = ${message.conversationId}
+                  and ${threadShared(ctx)})`,
+              ),
+              or(isNull(activity.calendarEventId), meetingShared(ctx)),
+            ]),
         // A deleted note leaves the timeline with it.
         or(isNull(activity.noteId), isNull(note.deletedAt)),
         // So do the notes about a deleted contact, from the company's timeline too.

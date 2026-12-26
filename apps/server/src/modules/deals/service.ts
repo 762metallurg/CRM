@@ -15,6 +15,7 @@ import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 import { notEnded } from '../calendar/index.ts'
 // Read-only joins: a meeting with a deal's contact is a next step of the deal.
 import { calendarEvent, calendarEventContact, testPrefix } from '../calendar/schema.ts'
+import { meetingShared } from '../calendar/visibility.ts'
 import { assertCompany, findOrCreateCompany, matchesSearch, touchContact } from '../contacts/index.ts'
 // Read-only joins, for showing names and each deal's next step.
 import { company, contact } from '../contacts/schema.ts'
@@ -44,7 +45,10 @@ const openTaskOfDeal = sql`${task.workspaceId} = ${deal.workspaceId} and ${task.
   and not exists (select 1 from ${contact} where ${contact.id} = ${task.contactId} and ${contact.deletedAt} is not null)`
 
 /** A meeting still ahead, or going on, with one of the deal's contacts. */
-const openMeetingOfDeal = () => sql`${calendarEvent.workspaceId} = ${deal.workspaceId} and ${notEnded()} and exists (
+const openMeetingOfDeal = (
+  ctx: ServiceContext,
+) => sql`${calendarEvent.workspaceId} = ${deal.workspaceId} and ${notEnded()}
+  and ${meetingShared(ctx) ?? sql`true`} and exists (
   select 1 from ${calendarEventContact}
   inner join ${dealContact} on ${dealContact.workspaceId} = ${calendarEventContact.workspaceId}
     and ${dealContact.contactId} = ${calendarEventContact.contactId}
@@ -54,7 +58,7 @@ const openMeetingOfDeal = () => sql`${calendarEvent.workspaceId} = ${deal.worksp
 
 const moment = (column: AnyColumn) => sql`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
 
-const columns = () => ({
+const columns = (ctx: ServiceContext) => ({
   id: deal.id,
   title: deal.title,
   amount: deal.amount,
@@ -88,13 +92,13 @@ const columns = () => ({
         else (${calendarEvent.startsAt} at time zone ${timeZone})::date end,
       case when not ${calendarEvent.allDay} then ${calendarEvent.startsAt} end,
       ${calendarEvent.id}
-    from ${calendarEvent} where ${openMeetingOfDeal()}
+    from ${calendarEvent} where ${openMeetingOfDeal(ctx)}
   ) as steps order by day nulls last, at nulls first, id limit 1)`,
 })
 
 const selectDeals = <T extends SelectedFields>(ctx: ServiceContext, extra: T) =>
   ctx.db
-    .select({ ...columns(), ...extra })
+    .select({ ...columns(ctx), ...extra })
     .from(deal)
     .innerJoin(stage, eq(stage.id, deal.stageId))
     .leftJoin(company, and(eq(company.id, deal.companyId), isNull(company.deletedAt)))
@@ -221,7 +225,7 @@ export async function listDeals(ctx: ServiceContext, input: z.infer<typeof dealL
           ? and(
               eq(deal.status, 'open'),
               sql`not exists (select 1 from ${task} where ${openTaskOfDeal})`,
-              sql`not exists (select 1 from ${calendarEvent} where ${openMeetingOfDeal()})`,
+              sql`not exists (select 1 from ${calendarEvent} where ${openMeetingOfDeal(ctx)})`,
             )
           : undefined,
         after ? sort.after(...after) : undefined,
@@ -347,8 +351,11 @@ async function companyIdFor(
 export async function createDeal(ctx: ServiceContext, input: z.infer<typeof dealCreateSchema>) {
   const { contactIds, companyName, ...fields } = input
   return ctx.db.transaction(async (tx) => {
+    // Also the creator, when nobody is named: someone being removed must not be left owning anything.
+    const ownerId = input.ownerId ?? ctx.userId
+    await assertMember(tx, ctx.workspaceId, ownerId)
+    if (companyName) await assertMember(tx, ctx.workspaceId, ctx.userId)
     const target = await openStage(tx, ctx, input.stageId)
-    if (input.ownerId) await assertMember(tx, ctx.workspaceId, input.ownerId)
     let companyId = await companyIdFor(tx, ctx, input)
     const linked = []
     for (const contactId of new Set(contactIds)) linked.push(await touchContact(tx, ctx, contactId))
@@ -362,7 +369,7 @@ export async function createDeal(ctx: ServiceContext, input: z.infer<typeof deal
         workspaceId: ctx.workspaceId,
         pipelineId: target.pipelineId,
         companyId,
-        ownerId: input.ownerId ?? ctx.userId,
+        ownerId,
         searchText: normalizeText(input.title),
       })
       .returning({ id: deal.id })
@@ -388,8 +395,10 @@ export async function createDeal(ctx: ServiceContext, input: z.infer<typeof deal
 export async function updateDeal(ctx: ServiceContext, input: z.infer<typeof dealUpdateSchema>) {
   const { id, companyName, ...changes } = input
   await ctx.db.transaction(async (tx) => {
-    await lockDeal(tx, ctx, id)
+    // Memberships before rows, the order a removal takes them in, or the two can deadlock.
     if (changes.ownerId) await assertMember(tx, ctx.workspaceId, changes.ownerId)
+    if (companyName) await assertMember(tx, ctx.workspaceId, ctx.userId)
+    await lockDeal(tx, ctx, id)
     if (changes.companyId || companyName !== undefined)
       changes.companyId = await companyIdFor(tx, ctx, { companyId: changes.companyId, companyName })
     await tx

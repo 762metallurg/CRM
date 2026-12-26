@@ -19,7 +19,7 @@ import {
   noteCreateSchema,
 } from '@nytka/shared'
 import { ownerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
-import { addChannel, removeChannel, restoreChannel, updateChannel } from './channel-changes.ts'
+import { addChannel, removeChannel, restoreChannel, shareChannel, updateChannel } from './channel-changes.ts'
 import { createCompany, getCompany, listCompanies, setCompaniesDeleted, updateCompany } from './companies.ts'
 import { exportContacts } from './export.ts'
 import { importContacts } from './import.ts'
@@ -51,6 +51,9 @@ export const contactsRouter = router({
   restoreChannel: workspaceProcedure
     .input(channelRestoreSchema)
     .mutation(({ ctx, input }) => restoreChannel(ctx.service, input)),
+  shareChannel: ownerProcedure
+    .input(channelRemoveSchema)
+    .mutation(({ ctx, input }) => shareChannel(ctx.service, input)),
   delete: workspaceProcedure
     .input(idsSchema)
     .mutation(({ ctx, input }) => setContactsDeleted(ctx.service, input.ids, true)),

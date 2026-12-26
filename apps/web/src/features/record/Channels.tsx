@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
 import { useMounted } from '../../lib/mounted.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { useIsOwner } from '../../lib/role.ts'
 import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { type Contact, undoDuration } from './data.ts'
@@ -19,6 +20,7 @@ const inputTypes = { phone: 'tel', email: 'email', telegram: 'text' } as const
 export function Channels({ contact }: { contact: Contact }) {
   const { t } = useTranslation()
   const channels = useChannels(contact.id)
+  const owner = useIsOwner()
   const mounted = useMounted()
   // The panel's toaster is gone with the panel.
   const failed = () => toast.error(t('record.saveFailed'), { toasterId: mounted.current ? toasterId : undefined })
@@ -58,6 +60,22 @@ export function Channels({ contact }: { contact: Contact }) {
                   >
                     {(draft) => <Duplicates kind={kind} value={draft} contactId={contact.id} />}
                   </InlineText>
+                  {!channel.shared && (
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-warning">
+                      {t(owner ? 'record.notShared' : 'record.notSharedMember')}
+                      {owner && (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="px-0"
+                          aria-label={t('record.shareValue', { value: channel.value })}
+                          onClick={() => void channels.share(channel.id).catch(failed)}
+                        >
+                          {t('record.share')}
+                        </Button>
+                      )}
+                    </p>
+                  )}
                 </div>
                 <Button
                   variant="ghost"

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher, ThemeToggle } from '../../components/Preferences.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { authClient } from '../../lib/auth.ts'
-import { forgetInvite, pendingInvite } from '../../lib/pending-invite.ts'
+import { forgetInvite, onInviteOpened, pendingInvite } from '../../lib/pending-invite.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 
@@ -27,10 +27,17 @@ const toInvite = { redirect: '/invite' }
 
 /** Where an invite link leads, signed in or not. */
 export function InvitePage() {
+  // Stays as it was once answered and forgotten, and changes only for a newly opened link.
+  const [token, setToken] = useState(pendingInvite)
+  useEffect(() => onInviteOpened(setToken), [])
+  // Nothing learnt about one link may carry over to another.
+  return <Invitation key={token} token={token} />
+}
+
+function Invitation({ token }: { token: string | null }) {
   const { t } = useTranslation()
   useDocumentTitle(t('team.invite.title'))
   const router = useRouter()
-  const [token] = useState(pendingInvite)
   const info = useMutation(trpc.team.inviteInfo.mutationOptions())
   const me = useQuery({ ...trpc.identity.me.queryOptions(), retry: false, staleTime: 0 })
   const accept = useMutation(trpc.team.accept.mutationOptions())
@@ -41,14 +48,16 @@ export function InvitePage() {
     if (token) look({ token })
   }, [token, look])
 
-  const status = token ? info.data?.status : 'unknown'
+  // A link mangled on the way is refused before it is looked up.
+  const malformed = info.error?.data?.code === 'BAD_REQUEST'
+  const status = token && !malformed ? info.data?.status : 'unknown'
   // A link that no longer works must not go on bringing its holder back here.
   useEffect(() => {
-    if (status && status !== 'ok') forgetInvite()
-  }, [status])
+    if (status && status !== 'ok') forgetInvite(token)
+  }, [status, token])
 
   async function leave() {
-    forgetInvite()
+    forgetInvite(token)
     await router.navigate({ to: '/' })
   }
 
@@ -79,11 +88,14 @@ export function InvitePage() {
 
   function body() {
     if (loading) return <p role="status">{t('team.invite.loading')}</p>
-    if (info.isError) {
+    if (info.isError && !malformed) {
       return (
         <>
           <p role="alert">{t('team.invite.failed')}</p>
           <Button onClick={() => token && look({ token })}>{t('team.retry')}</Button>
+          <Button variant="link" size="sm" onClick={() => void leave()}>
+            {t('team.invite.decline')}
+          </Button>
         </>
       )
     }

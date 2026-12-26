@@ -4,23 +4,12 @@ import type { ServiceContext } from '../../platform/context.ts'
 import { contact } from '../contacts/schema.ts'
 import { notEnded } from './ended.ts'
 import { calendarEvent, calendarEventContact, testPrefix } from './schema.ts'
+import { meetingShared } from './visibility.ts'
 
 const day = 86_400_000
 /** More than a screen of days can show. */
 const maxListed = 1000
 const upcomingShown = 5
-
-/**
- * What a member sees of the copied calendar: meetings with a contact as guest. The others are the owner's own
- * appointments.
- */
-const visibleTo = (ctx: ServiceContext) =>
-  ctx.role === 'owner'
-    ? undefined
-    : sql`exists (select 1 from ${calendarEventContact}
-        inner join ${contact} on ${contact.id} = ${calendarEventContact.contactId} and ${contact.deletedAt} is null
-        where ${calendarEventContact.workspaceId} = ${ctx.workspaceId}
-          and ${calendarEventContact.eventId} = ${calendarEvent.id})`
 
 const columns = {
   id: calendarEvent.id,
@@ -69,7 +58,7 @@ export async function listMeetings(ctx: ServiceContext, { from, to }: { from: st
     .where(
       and(
         eq(calendarEvent.workspaceId, ctx.workspaceId),
-        visibleTo(ctx),
+        meetingShared(ctx),
         lt(calendarEvent.startsAt, new Date(Date.parse(`${to}T00:00:00Z`) + 2 * day)),
         gt(calendarEvent.endsAt, new Date(Date.parse(`${from}T00:00:00Z`) - day)),
       ),
@@ -90,7 +79,7 @@ export async function upcomingMeetings(ctx: ServiceContext, contactId: string, n
         eq(calendarEventContact.workspaceId, ctx.workspaceId),
         eq(calendarEventContact.contactId, contactId),
         notEnded(now),
-        visibleTo(ctx),
+        meetingShared(ctx),
       ),
     )
     .orderBy(asc(calendarEvent.startsAt), asc(calendarEvent.id))

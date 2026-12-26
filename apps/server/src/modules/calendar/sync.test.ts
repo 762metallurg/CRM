@@ -222,6 +222,109 @@ describe('what a member sees', () => {
   })
 })
 
+describe('addresses the owner has not vouched for', () => {
+  const doctor = 'doctor@clinic.example'
+  const client = 'olha@client.example'
+
+  async function team() {
+    const t = await setUp([meeting('appointment', 1, withPeople(doctor))])
+    const member = await testMember(db, t.workspaceId, 'Софія', t.messaging)
+    const range = { from: dayAt(-30), to: dayAt(30) }
+    const seen = async (api = member.api) => (await api.calendar.list(range)).map((row) => row.title)
+    /** Everywhere else a meeting with this contact shows. */
+    async function nowhere(contactId: string) {
+      await t.sync()
+      // The owner has it: the match was made, and only the member is not told.
+      expect(await t.titles()).toContain('appointment')
+      expect(await seen()).toEqual([])
+      expect(await member.api.calendar.upcoming({ contactId })).toEqual([])
+      const entries = (await member.api.timeline.list({ record: { contactId } })).items
+      expect(entries.filter((item) => item.type === 'meeting')).toEqual([])
+      await member.api.pipelines.ensure({ name: 'Продажі', stages: [{ name: 'Новий', probability: 10 }] })
+      const stageId = (await member.api.pipelines.list())[0]?.stages[0]?.id as string
+      const deal = await member.api.deals.create({ title: 'Угода', stageId, contactIds: [contactId] })
+      expect((await member.api.deals.get({ id: deal.id })).nextStep).toBeNull()
+      expect((await member.api.deals.list({ noNextStep: true })).items.map((row) => row.id)).toContain(deal.id)
+    }
+    const email = async (contactId: string) =>
+      (await t.api.contacts.get({ id: contactId })).channels.find((one) => one.value === doctor) as {
+        id: string
+        shared: boolean
+      }
+    return { ...t, member, seen, nowhere, email }
+  }
+  const channel = { kind: 'email' as const, value: doctor }
+
+  it('are those of a contact a member added, until the owner shares them', async () => {
+    const t = await team()
+    const { id } = await t.member.api.contacts.create({ name: 'Лікар', channels: [channel] })
+    await t.nowhere(id)
+    const { id: channelId, shared } = await t.email(id)
+    expect(shared).toBe(false)
+    await expect(t.member.api.contacts.shareChannel({ contactId: id, channelId })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    await t.api.contacts.shareChannel({ contactId: id, channelId })
+    expect(await t.seen()).toEqual(['appointment'])
+    expect((await t.email(id)).shared).toBe(true)
+  })
+
+  it('include one a member puts on an owner’s contact, added or changed', async () => {
+    const t = await team()
+    const { id } = await t.contact('Ольга', client)
+    await t.member.api.contacts.addChannel({ contactId: id, ...channel })
+    await t.nowhere(id)
+
+    const other = await t.contact('Іван', 'ivan@client.example')
+    const [own] = (await t.api.contacts.get({ id: other.id })).channels
+    await t.member.api.contacts.updateChannel({ contactId: other.id, channelId: own?.id as string, value: doctor })
+    await t.nowhere(other.id)
+  })
+
+  it('stay so when the contact is given to the owner, or passes to them with a removal', async () => {
+    const t = await team()
+    const { id } = await t.member.api.contacts.create({ name: 'Лікар', channels: [channel] })
+    await t.member.api.contacts.assign({ ids: [id], ownerId: t.userId })
+    await t.api.contacts.update({ id, name: 'Лікар Петро' })
+    await t.nowhere(id)
+
+    const { id: second } = await t.member.api.contacts.create({ name: 'Ще один', channels: [channel] })
+    await t.api.team.remove({ userId: t.member.userId })
+    await expect(t.api.contacts.get({ id: second })).resolves.toMatchObject({ ownerId: t.userId })
+    const next = await testMember(db, t.workspaceId, 'Марко', t.messaging)
+    await t.sync()
+    expect(await t.seen(next.api)).toEqual([])
+  })
+
+  it('cannot be had by deleting and putting back', async () => {
+    const t = await team()
+    const { id } = await t.contact('Лікар', doctor)
+    const { id: channelId } = await t.email(id)
+
+    // The member takes the owner's address off and puts it back, claiming it is vouched for.
+    const removed = await t.member.api.contacts.removeChannel({ contactId: id, channelId })
+    if (!removed) throw new Error('nothing was removed')
+    await t.member.api.contacts.restoreChannel({ contactId: id, channelId, ...removed, vouched: true })
+    await t.nowhere(id)
+    // The owner's own Undo keeps it shared.
+    await t.api.contacts.shareChannel({ contactId: id, channelId })
+    const again = await t.api.contacts.removeChannel({ contactId: id, channelId })
+    if (!again) throw new Error('nothing was removed')
+    await t.api.contacts.restoreChannel({ contactId: id, channelId, ...again })
+    expect(await t.seen()).toEqual(['appointment'])
+
+    // What the owner deleted, a member cannot bring back, deleting it again first or not.
+    await t.api.contacts.delete({ ids: [id] })
+    await t.member.api.contacts.delete({ ids: [id] })
+    await t.member.api.contacts.restore({ ids: [id] })
+    expect(await t.seen()).toEqual([])
+    const { id: recreated } = await t.member.api.contacts.create({ name: 'Лікар', channels: [channel] })
+    await t.nowhere(recreated)
+    await t.api.contacts.restore({ ids: [id] })
+    expect(await t.seen()).toEqual(['appointment'])
+  })
+})
+
 describe('matching contacts', () => {
   it('links attendees and the organizer by address, once on each timeline', async () => {
     const t = await setUp([

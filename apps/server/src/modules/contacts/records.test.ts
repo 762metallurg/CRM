@@ -90,7 +90,7 @@ describe('contacts', () => {
 
     // Removing the primary promotes the next one; Undo puts it back in front, once.
     const removed = await api.contacts.removeChannel({ contactId, channelId })
-    expect(removed).toEqual({ kind: 'phone', value: '0673333333', primary: true })
+    expect(removed).toEqual({ kind: 'phone', value: '0673333333', primary: true, vouched: true })
     if (!removed) return
     expect((await api.contacts.list({})).items[0]?.phone).toBe('0672222222')
     expect(await api.contacts.removeChannel({ contactId, channelId })).toBeNull()

@@ -210,7 +210,9 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 Rules that hold in every phase:
 
 - **Roles:** `ownerProcedure` refuses members. `ServiceContext.role` narrows what a member reads of copied Google
-  data, in `calendar/queries.ts` and `messaging/conversations.ts`; a new query over either has to apply the same rule.
+  data: a new query over meetings or mail has to apply `meetingShared` (`calendar/visibility.ts`) or `threadShared`
+  (`messaging/visibility.ts`). Both rest on `contact_channel.vouched`, which only an owner's own action sets.
+  A removal locks the membership before any record, so a write that names a member does too (`assertMember` first).
   `team.test.ts` fails when a procedure is added without saying who may call it.
 - **Markup:** stored text is rendered as text. A link built from stored data allows only `http`, `https`, `mailto`
   and `tel`. `scripts/check-banned.ts` fails lint on `innerHTML` and its relatives, `eval` and `sql.raw`.

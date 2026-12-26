@@ -54,7 +54,10 @@ async function addressBook(db: Db, account: SyncAccount) {
   const book: AddressBook = new Map()
   for (const { address, ...contact } of await listEmailAddresses(db, account.workspaceId)) {
     // Saved on a contact, the account's own address would match the whole mailbox.
-    if (address !== account.email && !book.has(address)) book.set(address, contact)
+    if (address === account.email) continue
+    const earlier = book.get(address)
+    if (!earlier) book.set(address, contact)
+    else if (contact.vouched) earlier.vouched = true
   }
   return book
 }

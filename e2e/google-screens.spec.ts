@@ -28,7 +28,7 @@ test('the card connects, checks and disconnects Google', async ({ page }) => {
   await page.goto(settings)
   const google = card(page)
   await expect(google.getByText('Only Google accounts on this server’s list')).toBeVisible()
-  await expect(google.getByText('Everyone in this workspace can read')).toBeVisible()
+  await expect(google.getByText('Members of the team see mail and meetings only')).toBeVisible()
   await expectAccessible(page)
 
   await consent(page, 'card@gmail.example')

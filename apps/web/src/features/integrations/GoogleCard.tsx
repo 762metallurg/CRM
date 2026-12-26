@@ -238,7 +238,7 @@ function Connected({
 
       <div className="flex flex-wrap gap-2">
         {owner && available && (broken || partial) && <ConnectLink label={t('integrations.google.reconnect')} />}
-        {available && !broken && (
+        {owner && available && !broken && (
           <Button
             variant="outline"
             disabled={checking}

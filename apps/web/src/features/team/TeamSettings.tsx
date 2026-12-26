@@ -182,7 +182,8 @@ function InviteForm() {
       ? t(
           refused === 'ALREADY_MEMBER'
             ? 'team.alreadyMember'
-            : refused === 'BAD_REQUEST'
+            : // The server is stricter about addresses than the form.
+              invite.error.data?.code === 'BAD_REQUEST'
               ? 'team.invalidEmail'
               : 'team.failed',
         )
