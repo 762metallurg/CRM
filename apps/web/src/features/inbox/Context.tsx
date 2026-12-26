@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { invalidateRecords } from '../../lib/invalidate.ts'
 import { formatMoney } from '../../lib/money.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { useIsOwner } from '../../lib/role.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { ContactPicker } from '../deals/ContactPicker.tsx'
 import { NextStep } from '../deals/NextStep.tsx'
@@ -41,6 +42,9 @@ export function Context({
   const { t } = useTranslation()
   const top = useRef<HTMLDivElement>(null)
 
+  const owner = useIsOwner()
+  // Unlinking a mail thread leaves it to the owner alone, so a member is not offered it.
+  const mayUnlink = owner || chat.provider !== 'google'
   const link = useMutation(trpc.conversations.link.mutationOptions())
   const unlink = useMutation(trpc.conversations.unlink.mutationOptions())
   const failed = () => void toast.error(t('inbox.context.failed'))
@@ -52,10 +56,12 @@ export function Context({
       await link.mutateAsync({ conversationId: chat.id, contactId: contact.id })
       await invalidateRecords()
       toast.success(t('inbox.context.linked', { name: contact.name }), {
-        action: {
-          label: t('inbox.context.undo'),
-          onClick: () => void unlink.mutateAsync({ id: chat.id }).then(invalidateRecords, failed),
-        },
+        action: mayUnlink
+          ? {
+              label: t('inbox.context.undo'),
+              onClick: () => void unlink.mutateAsync({ id: chat.id }).then(invalidateRecords, failed),
+            }
+          : undefined,
       })
     } catch {
       failed()
@@ -85,7 +91,7 @@ export function Context({
           contactId={chat.contactId}
           actions={actions}
           withButtons={withButtons}
-          onUnlink={() => void removeLink(chat.contactId as string)}
+          onUnlink={mayUnlink ? () => void removeLink(chat.contactId as string) : undefined}
         />
       ) : (
         <Unknown chat={chat} onCreate={actions.onCreateContact} onLink={(contact) => void linkTo(contact)} />
@@ -103,7 +109,7 @@ function Linked({
   contactId: string
   actions: ContextActions
   withButtons?: boolean
-  onUnlink: () => void
+  onUnlink?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
@@ -248,9 +254,11 @@ function Linked({
         </ul>
       </section>
 
-      <Button variant="link" size="sm" className="self-start px-0" onClick={onUnlink}>
-        {t('inbox.context.unlink')}
-      </Button>
+      {onUnlink && (
+        <Button variant="link" size="sm" className="self-start px-0" onClick={onUnlink}>
+          {t('inbox.context.unlink')}
+        </Button>
+      )}
     </>
   )
 }

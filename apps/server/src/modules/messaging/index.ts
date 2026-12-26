@@ -13,5 +13,6 @@ export {
 } from './google-accounts.ts'
 export { messagingRoutes } from './http.ts'
 export { startPolling } from './polling.ts'
+export { hasAccounts } from './presence.ts'
 export { conversationsRouter, integrationsRouter } from './router.ts'
 export { createMessaging, type Messaging } from './runtime.ts'

@@ -1,18 +1,19 @@
-import * as commandText from '../features/command/locales.ts'
-import * as companiesText from '../features/companies/locales.ts'
-import * as contactsText from '../features/contacts/locales.ts'
-import * as dealsText from '../features/deals/locales.ts'
-import * as exportText from '../features/export/locales.ts'
-import * as csvText from '../features/import/locales.ts'
-import * as inboxText from '../features/inbox/locales.ts'
-import * as integrationsText from '../features/integrations/locales.ts'
-import * as mailText from '../features/mail/locales.ts'
-import * as meetingsText from '../features/meetings/locales.ts'
-import * as pipelinesText from '../features/pipelines/locales.ts'
-import * as recordText from '../features/record/locales.ts'
-import * as searchText from '../features/search/locales.ts'
-import * as tasksText from '../features/tasks/locales.ts'
-import * as todayText from '../features/today/locales.ts'
+import * as commandText from '../features/command/locales.en.ts'
+import * as companiesText from '../features/companies/locales.en.ts'
+import * as contactsText from '../features/contacts/locales.en.ts'
+import * as dealsText from '../features/deals/locales.en.ts'
+import * as exportText from '../features/export/locales.en.ts'
+import * as csvText from '../features/import/locales.en.ts'
+import * as inboxText from '../features/inbox/locales.en.ts'
+import * as integrationsText from '../features/integrations/locales.en.ts'
+import * as mailText from '../features/mail/locales.en.ts'
+import * as meetingsText from '../features/meetings/locales.en.ts'
+import * as pipelinesText from '../features/pipelines/locales.en.ts'
+import * as recordText from '../features/record/locales.en.ts'
+import * as searchText from '../features/search/locales.en.ts'
+import * as tasksText from '../features/tasks/locales.en.ts'
+import * as teamText from '../features/team/locales.en.ts'
+import * as todayText from '../features/today/locales.en.ts'
 
 export const en = {
   contacts: contactsText.en,
@@ -30,6 +31,7 @@ export const en = {
   inbox: inboxText.en,
   meetings: meetingsText.en,
   mail: mailText.en,
+  team: teamText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

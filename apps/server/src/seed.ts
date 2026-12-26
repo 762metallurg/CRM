@@ -41,7 +41,7 @@ if (!account) {
 }
 const membership = await ensureMembership(db, account)
 const { workspaceId } = membership
-const created = await seedWorkspace({ db, workspaceId, userId: account.id }, { count })
+const created = await seedWorkspace({ db, workspaceId, userId: account.id, role: 'owner' }, { count })
 const messaging = createMessaging(config)
 const google = createGoogle(db, config, messaging)
 const sales = await seedSales({ db, messaging, google, user: { ...account, email }, membership })

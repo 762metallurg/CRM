@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eb9bcd18-62ac-4c0a-9f45-3c52da4bb7de",
+  "prevIds": [
+    "c6870298-1621-4ed0-864f-757121422aeb"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contact",
+        "deleted_by_owner"
+      ],
+      "writes": [
+        "s|col|public.contact.deleted_by_owner",
+        "n|col|public.contact.deleted_by_owner",
+        "e|col|public.contact.deleted_by_owner"
+      ],
+      "reads": [
+        "n|tbl|public.contact",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contact_channel",
+        "vouched"
+      ],
+      "writes": [
+        "s|col|public.contact_channel.vouched",
+        "n|col|public.contact_channel.vouched",
+        "e|col|public.contact_channel.vouched"
+      ],
+      "reads": [
+        "n|tbl|public.contact_channel",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact",
+        "name": "deleted_by_owner",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "contact_channel",
+        "name": "vouched",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

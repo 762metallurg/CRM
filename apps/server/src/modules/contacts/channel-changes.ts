@@ -47,9 +47,14 @@ async function assertRoom(tx: Tx, ctx: ServiceContext, contactId: string) {
 export const addChannel = (ctx: ServiceContext, { contactId, kind, value }: z.infer<typeof channelAddSchema>) =>
   changeChannels(ctx, contactId, async (tx) => {
     await assertRoom(tx, ctx, contactId)
-    await tx
-      .insert(contactChannel)
-      .values({ workspaceId: ctx.workspaceId, contactId, kind, value, normalized: normalizeChannel({ kind, value }) })
+    await tx.insert(contactChannel).values({
+      workspaceId: ctx.workspaceId,
+      contactId,
+      kind,
+      value,
+      normalized: normalizeChannel({ kind, value }),
+      vouched: ctx.role === 'owner',
+    })
   })
 
 export const updateChannel = (ctx: ServiceContext, input: z.infer<typeof channelUpdateSchema>) =>
@@ -59,19 +64,28 @@ export const updateChannel = (ctx: ServiceContext, input: z.infer<typeof channel
     if (!current) throw new TRPCError({ code: 'NOT_FOUND' })
     const checked = channelInputSchema.safeParse({ kind: current.kind, value: input.value })
     if (!checked.success) throw new TRPCError({ code: 'BAD_REQUEST', message: 'INVALID_CHANNEL' })
+    const normalized = normalizeChannel(checked.data)
     await tx
       .update(contactChannel)
-      .set({ value: input.value, normalized: normalizeChannel(checked.data) })
+      .set({
+        value: input.value,
+        normalized,
+        // A member who changes an address puts in one of their own; writing the same one differently does not.
+        vouched:
+          ctx.role === 'owner' || sql`${contactChannel.vouched} and ${contactChannel.normalized} = ${normalized}`,
+      })
       .where(one(ctx, input))
   })
 
 /** Returns what was removed, for Undo to put back. Removing it a second time is not an error. */
 export const removeChannel = (ctx: ServiceContext, input: z.infer<typeof channelRemoveSchema>) =>
   changeChannels(ctx, input.contactId, async (tx) => {
-    const [removed] = await tx
-      .delete(contactChannel)
-      .where(one(ctx, input))
-      .returning({ kind: contactChannel.kind, value: contactChannel.value, primary: contactChannel.isPrimary })
+    const [removed] = await tx.delete(contactChannel).where(one(ctx, input)).returning({
+      kind: contactChannel.kind,
+      value: contactChannel.value,
+      primary: contactChannel.isPrimary,
+      vouched: contactChannel.vouched,
+    })
     return removed ?? null
   })
 
@@ -104,6 +118,15 @@ export const restoreChannel = (ctx: ServiceContext, input: z.infer<typeof channe
         value,
         normalized: normalizeChannel({ kind, value }),
         isPrimary: primary,
+        // What a member sends is not taken on trust. The owner's Undo puts back what was there.
+        vouched: ctx.role === 'owner' && (input.vouched ?? true),
       })
       .onConflictDoNothing()
+  })
+
+/** The owner takes an address as their own: from then on members see what was copied from Google about it. */
+export const shareChannel = (ctx: ServiceContext, input: z.infer<typeof channelRemoveSchema>) =>
+  changeChannels(ctx, input.contactId, async (tx) => {
+    const rows = await tx.update(contactChannel).set({ vouched: true }).where(one(ctx, input)).returning()
+    if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
   })

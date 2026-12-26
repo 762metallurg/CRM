@@ -172,7 +172,7 @@ export async function seedWorkspace(ctx: ServiceContext, options: SeedOptions) {
       updatedAt: c.createdAt,
     }))
     for (const rows of chunks(contactRows)) await tx.insert(contact).values(rows)
-    const channels = contacts.flatMap((c, i) => channelRows(workspaceId, contactIds[i] as string, c.channels))
+    const channels = contacts.flatMap((c, i) => channelRows(workspaceId, contactIds[i] as string, c.channels, true))
     for (const rows of chunks(channels)) await tx.insert(contactChannel).values(rows)
 
     const noteIds = await newIds(

@@ -12,7 +12,7 @@ import { searchWords } from './terms.ts'
 // A database of its own: the test depends on what the planner's statistics say.
 const url = testDatabaseUrl(`nytka_plan${process.env.TEST_DB_SUFFIX ?? ''}`)
 const db = createDb(url)
-let ctx: { db: typeof db; workspaceId: string; userId: string }
+let ctx: { db: typeof db; workspaceId: string; userId: string; role: 'owner' }
 
 /** As many deals as contacts, titled after them, written directly: the API would take minutes. */
 async function fillDeals(workspaceId: string, count: number) {
@@ -34,9 +34,9 @@ beforeAll(async () => {
   }
   const fill = async (count: number, seed: number) => {
     const { workspaceId, userId } = await testWorkspace(db)
-    await seedWorkspace({ db, workspaceId, userId }, { count, seed })
+    await seedWorkspace({ db, workspaceId, userId, role: 'owner' as const }, { count, seed })
     await fillDeals(workspaceId, count)
-    return { db, workspaceId, userId }
+    return { db, workspaceId, userId, role: 'owner' as const }
   }
   // Statistics taken before one workspace grew large, as after a bulk import and before autovacuum.
   await fill(200, 2)

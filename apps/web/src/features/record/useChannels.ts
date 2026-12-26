@@ -21,7 +21,8 @@ export function useChannels(contactId: string) {
     ...trpc.contacts.addChannel.mutationOptions(
       change<{ kind: ChannelKind; value: string }>((channels, { kind, value }) => [
         ...channels,
-        { id: `pending-${channels.length}`, kind, value },
+        // Whether it is shared is the server's to say.
+        { id: `pending-${channels.length}`, kind, value, shared: true },
       ]),
     ),
     scope,
@@ -40,6 +41,14 @@ export function useChannels(contactId: string) {
     ),
     scope,
   })
+  const share = useMutation({
+    ...trpc.contacts.shareChannel.mutationOptions(
+      change<{ channelId: string }>((channels, { channelId }) =>
+        channels.map((c) => (c.id === channelId ? { ...c, shared: true } : c)),
+      ),
+    ),
+    scope,
+  })
   // Where it belongs is the server's to say, so it appears with the answer.
   const restore = useMutation({
     ...trpc.contacts.restoreChannel.mutationOptions(change((channels) => channels)),
@@ -50,7 +59,8 @@ export function useChannels(contactId: string) {
     add: (kind: ChannelKind, value: string) => add.mutateAsync({ contactId, kind, value }),
     update: (channelId: string, value: string) => update.mutateAsync({ contactId, channelId, value }),
     remove: (channelId: string) => remove.mutateAsync({ contactId, channelId }),
-    restore: (channelId: string, removed: { kind: ChannelKind; value: string; primary: boolean }) =>
+    share: (channelId: string) => share.mutateAsync({ contactId, channelId }),
+    restore: (channelId: string, removed: { kind: ChannelKind; value: string; primary: boolean; vouched: boolean }) =>
       restore.mutateAsync({ contactId, channelId, ...removed }),
   }
 }

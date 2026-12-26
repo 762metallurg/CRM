@@ -1,37 +1,5 @@
 // Owned by the today feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
-export const en = {
-  who: { label: 'Whose work to show', mine: 'Mine', all: 'Everyone' },
-  addTask: 'Task',
-  addDeal: 'Deal',
-  addContact: 'Contact',
-  overdue: 'Overdue',
-  today: 'Due today',
-  noneToday: 'Nothing else is due today.',
-  unplanned: 'Deals with no next step',
-  unanswered: 'Unanswered messages',
-  noUnanswered: 'Every message has an answer.',
-  unknownSender: 'Unknown: {{name}}',
-  testChat: 'Test',
-  kind: {
-    photo: 'Photo',
-    document: 'File',
-    voice: 'Voice message',
-    video: 'Video',
-    sticker: 'Sticker',
-    other: 'Attachment',
-  },
-  idle_one: '{{count}} day without activity',
-  idle_other: '{{count}} days without activity',
-  plan: 'Plan',
-  planFor: 'Plan a next step for “{{title}}”',
-  loading: 'Loading your day…',
-  loadFailed: 'Could not load your day. Check your connection and try again.',
-  retry: 'Try again',
-  startTitle: 'Start with your first customer',
-  startBody: 'Import your contacts, or add a contact or a deal. What needs doing each day then shows up here.',
-  clearTitle: 'All clear',
-  clearBody: 'Nothing is overdue or due today, and every open deal has a next step.',
-}
+import type { en } from './locales.en.ts'
 
 export const uk: typeof en & { idle_few: string; idle_many: string } = {
   who: { label: 'Чиї справи показати', mine: 'Мої', all: 'Усі' },

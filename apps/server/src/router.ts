@@ -6,6 +6,7 @@ import { identityRouter } from './modules/identity/index.ts'
 import { conversationsRouter, emailRouter, integrationsRouter } from './modules/messaging/index.ts'
 import { searchRouter } from './modules/search/index.ts'
 import { tasksRouter } from './modules/tasks/index.ts'
+import { teamRouter } from './modules/team/index.ts'
 import { timelineRouter } from './modules/timeline/index.ts'
 import { router } from './platform/trpc.ts'
 
@@ -23,6 +24,7 @@ export const appRouter = router({
   google: googleRouter,
   email: emailRouter,
   calendar: calendarRouter,
+  team: teamRouter,
 })
 
 export type AppRouter = typeof appRouter

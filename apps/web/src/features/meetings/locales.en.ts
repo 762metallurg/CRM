@@ -1,0 +1,23 @@
+// Owned by the meetings feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
+export const en = {
+  meeting: 'Meeting',
+  today: 'Meetings today',
+  upcoming: 'Upcoming meetings',
+  noTitle: '(No title)',
+  testTitle: 'Test meeting',
+  test: 'Test',
+  testNote: 'Made up by the simulator to try the app. It is not in any calendar.',
+  allDay: 'All day',
+  until: 'until {{time}}',
+  join: 'Join',
+  joinLabel: 'Join: {{title}} (opens in a new tab)',
+  openInCalendar: 'Open in Google Calendar',
+  location: 'Where',
+  people: 'With',
+  when: 'When',
+  close: 'Close',
+  loadFailed: 'Could not load meetings.',
+  retry: 'Try again',
+  count_one: '{{count}} meeting',
+  count_other: '{{count}} meetings',
+}

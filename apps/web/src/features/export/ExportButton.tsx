@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
+import { idList } from '../../lib/search-params.ts'
 
 const ExportDialog = lazy(() => import('./ExportDialog.tsx'))
 
@@ -37,7 +38,7 @@ export function ExportButton() {
             filters={{
               q: search.q,
               sort: search.sort as 'name' | 'recent' | 'created' | undefined,
-              ownerIds: search.owner ? [search.owner] : undefined,
+              ownerIds: search.owner ? idList(search.owner) : undefined,
               activeWithinDays: search.active,
             }}
           />

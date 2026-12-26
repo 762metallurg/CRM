@@ -58,6 +58,8 @@ export const channelRestoreSchema = z.object({
   kind: z.enum(channelKinds),
   value: channelValue,
   primary: z.boolean(),
+  /** As removed. Only the owner is believed. */
+  vouched: z.boolean().optional(),
 })
 
 export const contactCreateSchema = z.object({
@@ -150,5 +152,10 @@ export const contactImportSchema = z.object({ rows: z.array(importRowSchema).min
 export type ImportSkipReason = 'noName' | 'tooLong' | 'noteTooLong' | 'duplicateEmail' | 'duplicatePhone'
 /** Why a value was left out of a row that was imported. */
 export type ImportDropReason = 'invalidEmail' | 'invalidPhone' | 'invalidTelegram'
+
+export const inviteCreateSchema = z.object({ email: string().trim().toLowerCase().max(200).pipe(z.email()) })
+export const inviteTokenSchema = z.object({ token: string().min(1).max(100) })
+/** Ids of people are better-auth's, which are UUIDs made by the database like the rest. */
+export const memberRemoveSchema = z.object({ userId: id })
 
 export const searchSchema = z.object({ q: string().trim().max(200) })

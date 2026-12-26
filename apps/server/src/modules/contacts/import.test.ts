@@ -209,7 +209,7 @@ describe('seed', () => {
     const now = new Date('2026-12-01T12:00:00Z')
     const run = async () => {
       const workspace = await testWorkspace(db)
-      const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId }
+      const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId, role: 'owner' as const }
       const created = await seedWorkspace(ctx, { count: 120, now })
       const rows = await workspace.api.contacts.export({})
       return { ...workspace, created, data: rows.map((r) => [r.name, r.companyName, r.emails, r.phones]) }
@@ -234,7 +234,7 @@ describe('seed', () => {
 
   it('gives distinct company names at size', async () => {
     const { api, workspaceId, userId } = await testWorkspace(db)
-    await seedWorkspace({ db, workspaceId, userId }, { count: 5000 })
+    await seedWorkspace({ db, workspaceId, userId, role: 'owner' as const }, { count: 5000 })
     const companies = await db.execute<{ total: number; distinct: number }>(
       `select count(*)::int as total, count(distinct name)::int as distinct from company where workspace_id = '${workspaceId}'`,
     )

@@ -20,7 +20,8 @@ Fastify ── tRPC routers ──┐
 ```
 apps/server/src
   modules/
-    identity/     users, workspaces, roles
+    identity/     users, workspaces, roles, invitations
+    team/         joining and leaving a workspace, across the modules that hold its data
     contacts/     contacts, companies, channels, import, dedup
     deals/        pipelines, stages, deals, stage history
     tasks/
@@ -51,7 +52,8 @@ what a task is about, `messaging` joins `contact`, `company` and `user` to say w
 joins `deal`, `message` and `calendar_event`. Writes and checks, such as whether someone is a member
 of the workspace, go through the other module's `index.ts`.
 
-On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
+On the web, each feature keeps its translations in `features/<name>/locales.en.ts` and `locales.uk.ts`, so that each language is a chunk of its own and
+only the one shown is loaded. The open record panel is
 the `?contact=` or `?company=` URL parameter.
 
 ## 3. Web
@@ -207,6 +209,11 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 
 Rules that hold in every phase:
 
+- **Roles:** `ownerProcedure` refuses members. `ServiceContext.role` narrows what a member reads of copied Google
+  data: a new query over meetings or mail has to apply `meetingShared` (`calendar/visibility.ts`) or `threadShared`
+  (`messaging/visibility.ts`). Both rest on `contact_channel.vouched`, which only an owner's own action sets.
+  A removal locks the membership before any record, so a write that names a member does too (`assertMember` first).
+  `team.test.ts` fails when a procedure is added without saying who may call it.
 - **Markup:** stored text is rendered as text. A link built from stored data allows only `http`, `https`, `mailto`
   and `tel`. `scripts/check-banned.ts` fails lint on `innerHTML` and its relatives, `eval` and `sql.raw`.
 - **SQL:** values reach the database only as parameters, through Drizzle or its `sql` template. Sort and filter

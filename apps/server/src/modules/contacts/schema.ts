@@ -46,6 +46,8 @@ export const contact = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: time('deleted_at'),
+    /** A contact the owner deleted stays deleted for members: bringing it back would share its mail again. */
+    deletedByOwner: boolean('deleted_by_owner').notNull().default(false),
   },
   (t) => [
     unique('contact_workspace_id_key').on(t.workspaceId, t.id),
@@ -71,6 +73,11 @@ export const contactChannel = pgTable(
     /** Used for duplicate warnings and to match incoming messages. */
     normalized: text('normalized').notNull(),
     isPrimary: boolean('is_primary').notNull().default(false),
+    /**
+     * The owner put this address here, or took it over. Only such an address shows members what was copied from
+     * Google about it.
+     */
+    vouched: boolean('vouched').notNull().default(false),
   },
   (t) => [
     foreignKey({

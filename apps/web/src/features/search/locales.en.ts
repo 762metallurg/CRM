@@ -1,0 +1,20 @@
+// Owned by the search feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
+export const en = {
+  open: 'Search',
+  title: 'Search and commands',
+  placeholder: 'Search or command…',
+  close: 'Esc, close search',
+  hint: 'Type at least two characters to search records.',
+  loading: 'Searching…',
+  emptyTitle: 'Nothing found',
+  emptyHint: 'Check the spelling or try part of a name.',
+  error: 'Search did not work. Check your connection and try again.',
+  retry: 'Try again',
+  results: 'Results',
+  contacts: 'Contacts',
+  companies: 'Companies',
+  deals: 'Deals',
+  notes: 'Notes',
+  count_one: '{{count}} result',
+  count_other: '{{count}} results',
+}

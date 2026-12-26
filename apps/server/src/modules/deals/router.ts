@@ -17,7 +17,7 @@ import {
   stageReorderSchema,
   stageUpdateSchema,
 } from '@nytka/shared'
-import { router, workspaceProcedure } from '../../platform/trpc.ts'
+import { ownerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
 import {
   addStage,
   createPipeline,
@@ -47,27 +47,22 @@ import {
 
 export const pipelinesRouter = router({
   list: workspaceProcedure.query(({ ctx }) => listPipelines(ctx.service)),
+  // Open to members: it only makes the first pipeline of a workspace that has never had one.
   ensure: workspaceProcedure
     .input(pipelineCreateSchema)
     .mutation(({ ctx, input }) => ensurePipeline(ctx.service, input)),
-  create: workspaceProcedure
-    .input(pipelineCreateSchema)
-    .mutation(({ ctx, input }) => createPipeline(ctx.service, input)),
-  rename: workspaceProcedure
+  create: ownerProcedure.input(pipelineCreateSchema).mutation(({ ctx, input }) => createPipeline(ctx.service, input)),
+  rename: ownerProcedure
     .input(pipelineRenameSchema)
     .mutation(({ ctx, input }) => renamePipeline(ctx.service, input.id, input.name)),
-  delete: workspaceProcedure.input(idSchema).mutation(({ ctx, input }) => deletePipeline(ctx.service, input.id)),
-  restore: workspaceProcedure.input(idSchema).mutation(({ ctx, input }) => restorePipeline(ctx.service, input.id)),
-  addStage: workspaceProcedure.input(stageAddSchema).mutation(({ ctx, input }) => addStage(ctx.service, input)),
-  updateStage: workspaceProcedure
-    .input(stageUpdateSchema)
-    .mutation(({ ctx, input }) => updateStage(ctx.service, input)),
-  reorderStages: workspaceProcedure
+  delete: ownerProcedure.input(idSchema).mutation(({ ctx, input }) => deletePipeline(ctx.service, input.id)),
+  restore: ownerProcedure.input(idSchema).mutation(({ ctx, input }) => restorePipeline(ctx.service, input.id)),
+  addStage: ownerProcedure.input(stageAddSchema).mutation(({ ctx, input }) => addStage(ctx.service, input)),
+  updateStage: ownerProcedure.input(stageUpdateSchema).mutation(({ ctx, input }) => updateStage(ctx.service, input)),
+  reorderStages: ownerProcedure
     .input(stageReorderSchema)
     .mutation(({ ctx, input }) => reorderStages(ctx.service, input)),
-  deleteStage: workspaceProcedure
-    .input(stageDeleteSchema)
-    .mutation(({ ctx, input }) => deleteStage(ctx.service, input)),
+  deleteStage: ownerProcedure.input(stageDeleteSchema).mutation(({ ctx, input }) => deleteStage(ctx.service, input)),
 })
 
 export const dealsRouter = router({

@@ -1,30 +1,5 @@
 // Owned by the mail feature. Both languages must have the same keys.
-export const en = {
-  write: 'Email',
-  title: 'New email',
-  contact: 'Contact',
-  to: 'To',
-  change: 'Choose another contact',
-  subject: 'Subject',
-  text: 'Message',
-  hint: 'Plain text, sent from the connected Google account. Everyone in the workspace can read it.',
-  send: 'Send',
-  cancel: 'Cancel',
-  close: 'Close',
-  sent: 'Email to {{name}} is on its way',
-  noContact: 'Choose a contact.',
-  badAddress: 'Mail cannot be sent to this address. Check it on the contact.',
-  noAddress: 'This contact has no email address. Add one on the contact first.',
-  needsSubject: 'Enter a subject.',
-  needsText: 'Write the message.',
-  failed: 'Could not send. Your text is kept: check your connection and try again.',
-  disconnected: 'Google is not connected. The workspace owner can connect it under Settings, Integrations.',
-  reconnect: 'Google needs to be connected again, under Settings, Integrations.',
-  noSend: 'Sending mail was not allowed when Google was connected.',
-  off: 'Email is switched off on this server.',
-  unknownAddress: 'That address is no longer saved on the contact. Check the recipient and send again.',
-  simulated: 'The simulator is on and no Google account is connected: nothing is really sent.',
-}
+import type { en } from './locales.en.ts'
 
 export const uk: typeof en = {
   write: 'Лист',

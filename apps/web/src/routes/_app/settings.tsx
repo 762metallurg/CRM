@@ -11,16 +11,18 @@ import { openHelp } from '../../features/command/store.ts'
 import { IntegrationsSkeleton } from '../../features/integrations/IntegrationsSkeleton.tsx'
 import { PipelineSkeleton } from '../../features/pipelines/PipelineSkeleton.tsx'
 import { WorkspaceLinks } from '../../features/pipelines/WorkspaceLinks.tsx'
+import { useIsOwner } from '../../lib/role.ts'
 import { idParam } from '../../lib/search-params.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 
 // Brings the drag-and-drop library, so it is loaded only when asked for.
 const PipelineSettings = lazy(() => import('../../features/pipelines/PipelineSettings.tsx'))
 const IntegrationsSettings = lazy(() => import('../../features/integrations/IntegrationsSettings.tsx'))
+const TeamSettings = lazy(() => import('../../features/team/TeamSettings.tsx'))
 
 interface SettingsSearch {
   /** General settings when absent. */
-  section?: 'pipelines' | 'integrations'
+  section?: 'team' | 'pipelines' | 'integrations'
   pipeline?: string
   /** How an attempt to connect Google ended. */
   google?: GoogleConnectResult
@@ -28,12 +30,14 @@ interface SettingsSearch {
 
 export const Route = createFileRoute('/_app/settings')({
   validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
-    section: search.section === 'pipelines' || search.section === 'integrations' ? search.section : undefined,
+    section: (['team', 'pipelines', 'integrations'] as const).find((section) => section === search.section),
     pipeline: idParam(search.pipeline),
     google: googleConnectResults.find((result) => result === search.google),
   }),
   component: SettingsPage,
 })
+
+const titles = { team: 'team.title', pipelines: 'pipeline.title', integrations: 'integrations.title' } as const
 
 const sectionLink = 'flex min-h-9 items-center rounded-lg px-3 text-sm text-muted hover:bg-accent-soft hover:text-ink'
 const currentSection = { className: 'bg-accent-soft font-medium !text-ink' }
@@ -42,6 +46,7 @@ function SettingsPage() {
   const { t } = useTranslation()
   const { section, pipeline, google } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const owner = useIsOwner()
   useDocumentTitle(t('nav.settings'))
   return (
     <>
@@ -57,9 +62,21 @@ function SettingsPage() {
           >
             {t('pipeline.general')}
           </Link>
-          <Link to="/settings" search={{ section: 'pipelines' }} className={sectionLink} activeProps={currentSection}>
-            {t('pipeline.title')}
-          </Link>
+          {owner && (
+            <>
+              <Link to="/settings" search={{ section: 'team' }} className={sectionLink} activeProps={currentSection}>
+                {t('team.title')}
+              </Link>
+              <Link
+                to="/settings"
+                search={{ section: 'pipelines' }}
+                className={sectionLink}
+                activeProps={currentSection}
+              >
+                {t('pipeline.title')}
+              </Link>
+            </>
+          )}
           <Link
             to="/settings"
             search={{ section: 'integrations' }}
@@ -76,10 +93,14 @@ function SettingsPage() {
               <ChevronLeft size={16} aria-hidden />
               {t('pipeline.back')}
             </Link>
-            <h2 className="mb-3 text-lg font-semibold md:sr-only">
-              {t(section === 'pipelines' ? 'pipeline.title' : 'integrations.title')}
-            </h2>
-            {section === 'pipelines' ? (
+            <h2 className="mb-3 text-lg font-semibold md:sr-only">{t(titles[section])}</h2>
+            {section !== 'integrations' && !owner ? (
+              <p className="text-sm text-muted">{t('team.ownerOnly')}</p>
+            ) : section === 'team' ? (
+              <Suspense fallback={<PipelineSkeleton />}>
+                <TeamSettings />
+              </Suspense>
+            ) : section === 'pipelines' ? (
               <Suspense fallback={<PipelineSkeleton />}>
                 <PipelineSettings
                   selected={pipeline}

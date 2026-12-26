@@ -8,8 +8,11 @@ const dist = 'apps/web/dist'
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean; src?: string }
 const manifest: Record<string, Chunk> = JSON.parse(readFileSync(`${dist}/.vite/manifest.json`, 'utf8'))
 
-// The entry plus everything the signed-in home page loads.
+// The entry, one language (the larger one) and everything the signed-in home page loads.
+const language = 'src/locales/uk.ts'
+if (!manifest[language]) throw new Error(`${language} is not a chunk of its own: update this script`)
 const roots = Object.keys(manifest).filter((key) => manifest[key]?.isEntry || /routes\/_app(\/index)?\.tsx/.test(key))
+roots.push(language)
 const seen = new Set<string>()
 const visit = (key: string) => {
   const chunk = manifest[key]

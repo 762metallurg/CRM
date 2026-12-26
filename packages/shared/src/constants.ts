@@ -5,6 +5,9 @@ export type Locale = (typeof locales)[number]
 export const workspaceRoles = ['owner', 'member'] as const
 export type WorkspaceRole = (typeof workspaceRoles)[number]
 
+/** An invite link stops working after this long. */
+export const inviteLifetimeDays = 7
+
 export const passwordMinLength = 8
 export const passwordMaxLength = 128
 

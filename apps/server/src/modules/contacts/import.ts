@@ -2,6 +2,7 @@ import type { ImportDropReason, ImportRow, ImportSkipReason } from '@nytka/share
 import { isEmail, isPhone, isTelegram, normalizeText } from '@nytka/shared'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
+import { assertMember } from '../identity/index.ts'
 import { insertNotes, recordActivities } from '../timeline/index.ts'
 import { type ChannelInput, channelRows, contactSearchText, normalizeChannel } from './channels.ts'
 import { companySearchText } from './companies.ts'
@@ -197,6 +198,7 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
     for (const { index, dropped: problems } of accepted) if (problems.length) dropped.push({ index, problems })
     if (accepted.length === 0) return 0
 
+    await assertMember(tx, ctx.workspaceId, ctx.userId)
     const companies = await findOrCreateCompanies(
       tx,
       ctx,
@@ -213,7 +215,9 @@ export async function importContacts(ctx: ServiceContext, rows: ImportRow[]) {
     }))
     await tx.insert(contact).values(contacts)
 
-    const channels = accepted.flatMap((c, i) => channelRows(ctx.workspaceId, ids[i] as string, c.channels))
+    const channels = accepted.flatMap((c, i) =>
+      channelRows(ctx.workspaceId, ids[i] as string, c.channels, ctx.role === 'owner'),
+    )
     if (channels.length) await tx.insert(contactChannel).values(channels)
 
     await recordActivities(tx, ctx, [

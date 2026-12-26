@@ -8,7 +8,7 @@ import { createDb } from '../../platform/db.ts'
 import { testDatabaseUrl } from '../../test/database.ts'
 import { type FakeMail, parseRaw } from '../../test/fake-gmail.ts'
 import { createFakeGoogle, fakeClient } from '../../test/fake-google.ts'
-import { testWorkspace } from '../../test/workspace.ts'
+import { testMember, testWorkspace } from '../../test/workspace.ts'
 import { createGoogle, syncAccount } from '../google/index.ts'
 import { googleAccount } from '../google/schema.ts'
 import { activity } from '../timeline/schema.ts'
@@ -333,6 +333,131 @@ describe('copying mail', () => {
     await sync()
     expect(await chats()).toEqual([])
     expect(await db.select().from(mailSyncedAddress).where(eq(mailSyncedAddress.accountId, accountId))).toEqual([])
+  })
+})
+
+describe('what a member sees', () => {
+  it('reads and answers mail with contacts, and nothing else copied from Google', async () => {
+    const t = await setUp()
+    const known = address('known')
+    const gone = address('gone')
+    const loose = address('loose')
+    const { id: knownId } = await t.addContact('Відомий', known)
+    const { id: goneId } = await t.addContact('Видалений', gone)
+    await t.addContact('Відчеплений', loose)
+    for (const from of [known, gone, loose]) t.mail({ from, to: t.own, subject: from })
+    await t.sync()
+    const all = await t.chats()
+    const chatOf = (subject: string) => all.find((chat) => chat.subject === subject)?.id as string
+    await t.api.contacts.delete({ ids: [goneId] })
+    await t.api.conversations.unlink({ id: chatOf(loose) })
+
+    const member = await testMember(db, t.workspaceId, 'Софія', t.messaging)
+    const { api } = member
+    expect((await api.conversations.list({})).items.map((chat) => chat.subject)).toEqual([known])
+    expect(await api.conversations.counts()).toEqual({ unread: 0, unanswered: 1 })
+    for (const conversationId of [chatOf(gone), chatOf(loose)]) {
+      await expect(api.conversations.get({ id: conversationId })).rejects.toThrow('NOT_FOUND')
+      expect((await api.conversations.messages({ conversationId })).items).toEqual([])
+      await expect(api.conversations.send({ conversationId, text: 'x' })).rejects.toThrow('NOT_FOUND')
+      await expect(api.conversations.link({ conversationId, contactId: knownId })).rejects.toThrow('NOT_FOUND')
+      await expect(api.conversations.createContact({ conversationId, name: 'x' })).rejects.toThrow('NOT_FOUND')
+    }
+    expect((await t.api.conversations.list({})).items).toHaveLength(3)
+
+    // Unlinking would take the thread from the whole team.
+    await expect(api.conversations.unlink({ id: chatOf(known) })).rejects.toThrow('FORBIDDEN')
+    await api.conversations.send({ conversationId: chatOf(known), text: 'відповідь' })
+    await t.send()
+    expect(t.box.sent).toHaveLength(1)
+  })
+})
+
+describe('mail with an address the owner has not vouched for', () => {
+  async function team() {
+    const t = await setUp()
+    const member = await testMember(db, t.workspaceId, 'Софія', t.messaging)
+    const { api } = member
+    const subjects = async () => (await api.conversations.list({})).items.map((chat) => chat.subject)
+    async function hidden(conversationId: string, contactId: string) {
+      await expect(api.conversations.get({ id: conversationId })).rejects.toThrow('NOT_FOUND')
+      expect((await api.conversations.messages({ conversationId })).items).toEqual([])
+      await expect(api.conversations.send({ conversationId, text: 'x' })).rejects.toThrow('NOT_FOUND')
+      await expect(api.conversations.link({ conversationId, contactId })).rejects.toThrow('NOT_FOUND')
+      expect((await api.conversations.list({ contactId })).items.map((chat) => chat.id)).not.toContain(conversationId)
+      const entries = (await api.timeline.list({ record: { contactId } })).items
+      expect(entries.filter((item) => item.conversationId === conversationId)).toEqual([])
+    }
+    return { ...t, member, subjects, hidden }
+  }
+
+  it('is not shown for a member’s contact, not even as a count or a time of activity', async () => {
+    const t = await team()
+    const doctor = address('doctor')
+    t.mail({ from: doctor, to: t.own, subject: 'Аналізи' })
+    const { id } = await t.member.api.contacts.create({ name: 'Лікар', channels: [{ kind: 'email', value: doctor }] })
+    await t.sync()
+    const before = (await t.member.api.contacts.get({ id })).lastActivityAt
+    t.mail({ from: doctor, to: t.own, subject: 'Ще', sentAt: new Date() })
+    await t.sync()
+
+    expect(await t.chats()).toHaveLength(2)
+    expect(await t.subjects()).toEqual([])
+    expect(await t.member.api.conversations.counts()).toEqual({ unread: 0, unanswered: 0 })
+    expect((await t.member.api.contacts.get({ id })).lastActivityAt).toEqual(before)
+    const [chat] = await t.chats()
+    await t.hidden(chat?.id as string, id)
+
+    const [channel] = (await t.api.contacts.get({ id })).channels
+    await t.api.contacts.shareChannel({ contactId: id, channelId: channel?.id as string })
+    expect((await t.subjects()).sort()).toEqual(['Аналізи', 'Ще'])
+  })
+
+  it('stays hidden when the thread is linked to another contact, or the address is on the owner’s', async () => {
+    const t = await team()
+    const doctor = address('doctor')
+    const client = address('client')
+    const { id: clientId } = await t.addContact('Клієнт', client)
+    await t.member.api.contacts.addChannel({ contactId: clientId, kind: 'email', value: doctor })
+    t.mail({ from: doctor, to: t.own, subject: 'Аналізи' })
+    await t.sync()
+    const [chat] = await t.chats()
+    expect(await t.subjects()).toEqual([])
+    await t.hidden(chat?.id as string, clientId)
+    const other = await t.addContact('Інший', address('other'))
+    await t.api.conversations.link({ conversationId: chat?.id as string, contactId: other.id })
+    await t.hidden(chat?.id as string, other.id)
+  })
+
+  it('takes a whole thread from members once it is forwarded to such an address', async () => {
+    const t = await team()
+    const doctor = address('doctor')
+    const client = address('client')
+    const { id: clientId } = await t.addContact('Клієнт', client)
+    const first = t.mail({ from: client, to: t.own, subject: 'Договір' })
+    await t.sync()
+    expect(await t.subjects()).toEqual(['Договір'])
+    const [chat] = await t.chats()
+
+    await t.member.api.contacts.create({ name: 'Лікар', channels: [{ kind: 'email', value: doctor }] })
+    t.mail({ from: t.own, to: doctor, subject: 'Fwd', text: 'особисте', threadId: first.threadId, sentAt: new Date() })
+    await t.sync()
+    expect(await t.messages(chat?.id as string)).toHaveLength(2)
+    expect(await t.subjects()).toEqual([])
+    await t.hidden(chat?.id as string, clientId)
+  })
+
+  it('shows a member their own letter to their own contact, and no answer to it until it is shared', async () => {
+    const t = await team()
+    const lead = address('lead')
+    const { id } = await t.member.api.contacts.create({ name: 'Новий', channels: [{ kind: 'email', value: lead }] })
+    const input = { contactId: id, to: lead, subject: 'Вітаю', text: 'Добрий день', clientKey: randomUUID() }
+    const { conversationId } = await t.member.api.email.send(input)
+    expect(await t.subjects()).toEqual(['Вітаю'])
+    await t.send()
+    t.mail({ from: lead, to: t.own, subject: 'Re: Вітаю', threadId: t.box.mail.at(-1)?.threadId, sentAt: new Date() })
+    await t.sync()
+    await t.hidden(conversationId, id)
   })
 })
 

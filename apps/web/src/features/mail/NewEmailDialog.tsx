@@ -145,7 +145,8 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
       submit={t('mail.send')}
       cancel={t('mail.cancel')}
       close={t('mail.close')}
-      busy={send.isPending || !!blocked}
+      // Send waits for the chosen contact: until it arrives there is no address to send to.
+      busy={send.isPending || !!blocked || (!!recipient && !contact)}
       error={problem}
       onCancel={clear}
       onSubmit={submit}

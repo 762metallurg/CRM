@@ -8,8 +8,7 @@ import {
   messageSendSchema,
   simulateSchema,
 } from '@nytka/shared'
-import { TRPCError } from '@trpc/server'
-import { router, workspaceProcedure } from '../../platform/trpc.ts'
+import { ownerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
 import { addTestMeetings, removeTestMeetings } from '../calendar/index.ts'
 import { connectTelegram, disconnect, enableSimulator, listAccounts } from './accounts.ts'
 import {
@@ -24,12 +23,6 @@ import {
   setConversationContact,
   simulate,
 } from './conversations.ts'
-
-/** Connecting and disconnecting accounts decides where the workspace's messages go. */
-const ownerProcedure = workspaceProcedure.use(({ ctx, next }) => {
-  if (ctx.membership.role !== 'owner') throw new TRPCError({ code: 'FORBIDDEN' })
-  return next()
-})
 
 export const integrationsRouter = router({
   list: workspaceProcedure.query(({ ctx }) => listAccounts(ctx.service)),
@@ -76,7 +69,7 @@ export const conversationsRouter = router({
   createContact: workspaceProcedure
     .input(conversationContactSchema)
     .mutation(({ ctx, input }) => createContactFromChat(ctx.service, ctx.messaging, input)),
-  simulate: workspaceProcedure
+  simulate: ownerProcedure
     .input(simulateSchema)
     .mutation(({ ctx, input }) => simulate(ctx.service, ctx.messaging, input)),
 })

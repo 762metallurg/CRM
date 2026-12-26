@@ -1,47 +1,5 @@
 // Owned by the companies feature. Both languages must have the same keys; Ukrainian also needs _few and _many plurals.
-export const en = {
-  add: 'Company',
-  addTitle: 'New company',
-  search: 'Name, domain or phone',
-  table: 'Companies',
-  columns: {
-    name: 'Name',
-    domain: 'Domain',
-    owner: 'Owner',
-    contacts: 'Contacts',
-    actions: 'Actions',
-  },
-  contacts_one: '{{count}} contact',
-  contacts_other: '{{count}} contacts',
-  total_one: '{{count}} company',
-  total_other: '{{count}} companies',
-  shown_one: '{{count}} company shown',
-  shown_other: '{{count}} companies shown',
-  loading: 'Loading companies…',
-  loadFailed: 'Could not load companies. Check your connection.',
-  retry: 'Try again',
-  emptyTitle: 'No companies yet',
-  emptyBody: 'Add one here, or type a company name when you add a contact.',
-  noResultsTitle: 'Nothing found',
-  noResultsBody: 'No company matches this search.',
-  clearSearch: 'Clear search',
-  createNamed: 'Create “{{name}}”',
-  delete: 'Delete {{name}}',
-  deleted: '{{name}} deleted',
-  undo: 'Undo',
-  actionFailed: 'That did not work. Check your connection and try again.',
-  form: {
-    name: 'Company name',
-    nameRequired: 'Enter the company name.',
-    domain: 'Domain',
-    phone: 'Phone',
-    save: 'Create',
-    cancel: 'Cancel',
-    close: 'Close',
-    failed: 'Could not save. Check the fields and your connection, then try again.',
-    created: '{{name}} added',
-  },
-}
+import type { en } from './locales.en.ts'
 
 export const uk: typeof en & Record<`${'contacts' | 'shown' | 'total'}_${'few' | 'many'}`, string> = {
   add: 'Компанія',

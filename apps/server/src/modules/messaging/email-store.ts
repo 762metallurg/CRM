@@ -15,7 +15,7 @@ export interface EmailAccount {
 }
 
 /** Contacts' addresses: what mail is matched by. */
-export type AddressBook = Map<string, { contactId: string; companyId: string | null }>
+export type AddressBook = Map<string, { contactId: string; companyId: string | null; vouched: boolean }>
 
 /** The account was disconnected while its mail was being copied: nothing more is saved. */
 export class AccountGone extends Error {}
@@ -270,7 +270,10 @@ export function storeEmail(
       .set({ lastMessageAt: sql`greatest(${integrationAccount.lastMessageAt}, ${sentAt.toISOString()}::timestamptz)` })
       .where(and(eq(integrationAccount.workspaceId, account.workspaceId), eq(integrationAccount.id, account.id)))
 
-    const linked = live && chat.contactId ? await markContactActive(tx, account.workspaceId, chat.contactId) : undefined
+    // Mail with an address the owner has not taken over must not show members even that something arrived.
+    const shared = [email.from, ...email.to, ...email.cc].some((one) => book.get(one.address)?.vouched)
+    const linked =
+      live && shared && chat.contactId ? await markContactActive(tx, account.workspaceId, chat.contactId) : undefined
     const companyId =
       linked?.companyId ?? [...book.values()].find((one) => one.contactId === chat.contactId)?.companyId ?? null
     await recordMessage(tx, {
