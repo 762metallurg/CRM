@@ -1,16 +1,17 @@
 import type { DealSort, DealStatus } from '@nytka/shared/constants'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
-import { Plus, Settings, User } from 'lucide-react'
-import { DropdownMenu } from 'radix-ui'
+import { Plus, Settings } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RemovableChip } from '../../components/FilterChip.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
+import { OwnerFilter } from '../../components/OwnerFilter.tsx'
 import { PageTitle } from '../../components/Page.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
 import { useMediaQuery } from '../../lib/media.ts'
+import { useIsOwner } from '../../lib/role.ts'
+import { idList } from '../../lib/search-params.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { useDealActions } from './actions.ts'
@@ -50,7 +51,7 @@ export function DealsPage() {
   const phone = !useMediaQuery('(min-width: 48rem)')
   const { pipelines, failed, retry } = usePipelines()
   const pipeline = pipelines?.find((p) => p.id === wanted) ?? pipelines?.[0]
-  const members = useQuery(trpc.identity.members.queryOptions()).data ?? []
+  const isOwner = useIsOwner()
   const actions = useDealActions()
   const [adding, setAdding] = useState<{ open: boolean; stageId?: string }>({ open: false })
   const [losing, setLosing] = useState<Card | null>(null)
@@ -58,7 +59,8 @@ export function DealsPage() {
   const setSearch = (changes: DealsSearch) =>
     void navigate({ search: (previous) => ({ ...previous, ...changes }), replace: true, resetScroll: false })
 
-  const ownerIds = owner ? [owner] : undefined
+  const owners = idList(owner)
+  const ownerIds = owner ? owners : undefined
   const board = useQuery(
     trpc.deals.board.queryOptions(
       { pipelineId: pipeline?.id ?? '', ownerIds },
@@ -80,7 +82,6 @@ export function DealsPage() {
     onShowAll: () => setSearch({ view: 'table' }),
   }
 
-  const ownerName = members.find((m) => m.id === owner)?.name
   const skeleton = (
     <div role="status" className="mt-4 flex gap-4 overflow-hidden">
       <span className="sr-only">{t('deals.loading')}</span>
@@ -120,7 +121,7 @@ export function DealsPage() {
             </option>
           ))}
         </select>
-        {pipeline && (
+        {pipeline && isOwner && (
           <Link
             to="/settings"
             search={{ section: 'pipelines', pipeline: pipeline.id }}
@@ -131,37 +132,7 @@ export function DealsPage() {
             <Settings size={16} aria-hidden />
           </Link>
         )}
-        {owner ? (
-          <RemovableChip removeLabel={t('deals.clearOwner')} onRemove={() => setSearch({ owner: undefined })}>
-            {t('deals.ownerIs', { name: ownerName ?? t('record.unknown') })}
-          </RemovableChip>
-        ) : (
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-              <Button variant="ghost">
-                <User size={16} aria-hidden />
-                {t('deals.ownerFilter')}
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="start"
-                sideOffset={4}
-                className="z-30 min-w-44 rounded-lg border border-line bg-surface p-1 text-ink shadow-lg"
-              >
-                {members.map((member) => (
-                  <DropdownMenu.Item
-                    key={member.id}
-                    className="flex min-h-9 cursor-pointer items-center rounded-md px-3 text-sm outline-none data-highlighted:bg-accent-soft"
-                    onSelect={() => setSearch({ owner: member.id })}
-                  >
-                    {member.name}
-                  </DropdownMenu.Item>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        )}
+        <OwnerFilter selected={owners} onChange={(ids) => setSearch({ owner: ids.join(',') || undefined })} />
         <fieldset className="flex gap-1 rounded-lg border border-line bg-surface p-0.5 sm:ml-auto">
           <legend className="sr-only">{t('deals.view')}</legend>
           {(['board', 'table'] as const).map((value) => {

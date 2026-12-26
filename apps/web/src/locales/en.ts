@@ -12,6 +12,7 @@ import * as pipelinesText from '../features/pipelines/locales.en.ts'
 import * as recordText from '../features/record/locales.en.ts'
 import * as searchText from '../features/search/locales.en.ts'
 import * as tasksText from '../features/tasks/locales.en.ts'
+import * as teamText from '../features/team/locales.en.ts'
 import * as todayText from '../features/today/locales.en.ts'
 
 export const en = {
@@ -30,6 +31,7 @@ export const en = {
   inbox: inboxText.en,
   meetings: meetingsText.en,
   mail: mailText.en,
+  team: teamText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

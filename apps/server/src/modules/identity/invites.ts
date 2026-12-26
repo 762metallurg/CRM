@@ -60,7 +60,7 @@ export async function revokeInvite(ctx: ServiceContext, id: string) {
   if (rows.length === 0) throw new TRPCError({ code: 'NOT_FOUND' })
 }
 
-const stateOf = (row: typeof invite.$inferSelect) =>
+const stateOf = (row: typeof invite.$inferSelect): 'revoked' | 'used' | 'expired' | 'ok' =>
   row.revokedAt ? 'revoked' : row.acceptedAt ? 'used' : row.expiresAt <= new Date() ? 'expired' : 'ok'
 
 /** What the holder of a link may know before signing in. */

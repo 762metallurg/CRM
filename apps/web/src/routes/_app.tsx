@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { lazy, Suspense } from 'react'
 import { AppShell } from '../components/AppShell.tsx'
 import { useLiveUpdates } from '../lib/live.ts'
+import { pendingInvite } from '../lib/pending-invite.ts'
 import { type RecordSearch, useOpenRecord } from '../lib/record.ts'
 import { idParam } from '../lib/search-params.ts'
 import { isUnauthorized, queryClient, trpc } from '../lib/trpc.ts'
@@ -22,6 +23,8 @@ export const Route = createFileRoute('/_app')({
       if (isUnauthorized(error)) throw redirect({ to: '/login' })
       throw error
     }
+    // Signed in by whatever way, with an invitation still to answer.
+    if (pendingInvite()) throw redirect({ to: '/invite' })
   },
   component: Layout,
 })

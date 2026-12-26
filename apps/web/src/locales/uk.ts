@@ -12,6 +12,7 @@ import * as pipelinesText from '../features/pipelines/locales.uk.ts'
 import * as recordText from '../features/record/locales.uk.ts'
 import * as searchText from '../features/search/locales.uk.ts'
 import * as tasksText from '../features/tasks/locales.uk.ts'
+import * as teamText from '../features/team/locales.uk.ts'
 import * as todayText from '../features/today/locales.uk.ts'
 import type { en } from './en.ts'
 
@@ -48,6 +49,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   inbox: inboxText.uk,
   meetings: meetingsText.uk,
   mail: mailText.uk,
+  team: teamText.uk,
   nav: {
     today: 'Сьогодні',
     inbox: 'Вхідні',

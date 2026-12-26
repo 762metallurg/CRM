@@ -11,7 +11,7 @@ import { type Account, invalidateMessaging } from './data.ts'
 
 const pick = <T,>(from: readonly T[]) => from[Math.floor(Math.random() * from.length)] as T
 
-/** Made-up incoming messages. Anyone may send one; only the owner switches the simulator on and off. */
+/** Made-up incoming messages, the owner's to switch on and to send. */
 export function SimulatorCard({ account, owner }: { account?: Account; owner: boolean }) {
   const { t } = useTranslation()
   const id = useId()
@@ -69,7 +69,7 @@ export function SimulatorCard({ account, owner }: { account?: Account; owner: bo
           className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-control before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-surface checked:bg-accent checked:before:translate-x-4 disabled:cursor-default disabled:opacity-60 motion-safe:before:transition-transform"
         />
       </div>
-      {account && <TestMessages />}
+      {account && owner && <TestMessages />}
     </Card>
   )
 }

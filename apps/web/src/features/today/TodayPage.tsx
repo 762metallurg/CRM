@@ -10,6 +10,7 @@ import { EmptyState, PageTitle } from '../../components/Page.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
 import { addDays, dayOf, isOverdue, timeZone } from '../../lib/due.ts'
+import { useIsOwner } from '../../lib/role.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { openCreate } from '../command/store.ts'
@@ -320,6 +321,7 @@ function Skeleton() {
 /** Nothing to do. A workspace with no contacts yet is told where to begin. */
 function Nothing() {
   const { t } = useTranslation()
+  const owner = useIsOwner()
   const contacts = useQuery(trpc.contacts.count.queryOptions({}))
   if (contacts.isPending) return <Skeleton />
   const fresh = contacts.data === 0
@@ -328,7 +330,7 @@ function Nothing() {
       title={t(fresh ? 'agenda.startTitle' : 'agenda.clearTitle')}
       body={t(fresh ? 'agenda.startBody' : 'agenda.clearBody')}
     >
-      {fresh && <ImportButton />}
+      {fresh && owner && <ImportButton />}
       <Button variant={fresh ? 'primary' : 'outline'} onClick={() => openCreate('contact')}>
         <Plus size={16} aria-hidden />
         {t('agenda.addContact')}

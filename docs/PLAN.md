@@ -42,7 +42,7 @@ first; Google Calendar meetings join it in Phase 4.
 Decided for now:
 
 - CSV import skips a row whose email or phone already belongs to a contact; it does not update that contact.
-- Filtering a list by several owners waits until teammates can be invited.
+- Filtering a list by several owners came with teammates, in Phase 4b (section 12).
 
 ### The four extras, smallest useful version
 
@@ -254,3 +254,35 @@ Tick all the permissions; one left unticked switches that part off. This is allo
 Google account); Nytka then asks to connect again. A work account may be blocked by its administrator.
 
 The server polls only while it is awake, and a free host sleeps when idle.
+
+## 12. Phase 4b: team
+
+Started on 2026-12-26. Decided with the owner:
+
+- **Invite link.** The owner enters an email, copies a link and sends it themselves. It works once, only for that
+  address, for 7 days, and can be revoked. Only a hash of the token is stored; the token travels after the `#` of
+  the link and in request bodies, so it reaches no log.
+- **Members** see and edit all contacts, companies, deals and tasks and use the inbox, replying and sending mail
+  included. Only the owner manages people, integrations, pipelines, and import and export. The server enforces
+  this; the screens then hide what would be refused.
+- **Google data.** A member sees only what is about a contact: mail threads with one, and meetings that have one as
+  a guest. Other meetings are the owner's alone. A thread whose contact was deleted, or that the owner unlinked, is
+  hidden from members too.
+- Each pull request is merged once its review is resolved and CI has passed.
+
+Defaults taken:
+
+- One workspace per user. An invited person joins the inviting workspace; the empty one made at their first visit
+  is removed. A workspace that holds records or connected accounts, or has a team, is never removed or merged:
+  the invitation is refused and nothing changes. The owner can invite another address.
+- Removing a member ends their sessions and live streams at once and gives their contacts, companies, deals and
+  tasks, finished and deleted ones included, to the owner. Notes, messages and history stay under their name.
+  Signing in later, they get an empty workspace of their own.
+- There is one role to invite, so the invite form has no role to choose.
+- With email and password, the address of a new account is not verified, so the link itself is what proves the
+  invitation was received.
+- A member may still create the first pipeline of a workspace that has never had one, as work needs one. A member
+  may not restore a deal whose pipeline was deleted, or unlink a Google mail thread from its contact.
+- The owner filter on contacts and deals takes several owners.
+- Signing in by any other way (Google) needs nothing extra: the invite page keeps the token for the tab, and the
+  app returns there after sign-in. Acceptance is for the signed-in user whose address matches.

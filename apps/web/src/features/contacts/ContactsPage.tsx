@@ -14,12 +14,15 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cellClass, DataTable } from '../../components/DataTable.tsx'
 import { LoadError } from '../../components/LoadError.tsx'
+import { OwnerFilter } from '../../components/OwnerFilter.tsx'
 import { EmptyState, PageTitle } from '../../components/Page.tsx'
 import { SearchBox } from '../../components/SearchBox.tsx'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
 import { formatWhen } from '../../lib/format.ts'
 import { useOpenRecord } from '../../lib/record.ts'
+import { useIsOwner } from '../../lib/role.ts'
+import { idList } from '../../lib/search-params.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { ExportButton } from '../export/ExportButton.tsx'
@@ -71,7 +74,8 @@ export function ContactsPage() {
   const setSearch = (changes: { q?: string; sort?: ContactSort; owner?: string; active?: number }) =>
     void navigate({ search: (previous) => ({ ...previous, ...changes }), replace: true, resetScroll: false })
 
-  const filters = { q, ownerIds: owner ? [owner] : undefined, activeWithinDays: active }
+  const owners = idList(owner)
+  const filters = { q, ownerIds: owner ? owners : undefined, activeWithinDays: active }
   const list = useInfiniteQuery(
     trpc.contacts.list.infiniteQueryOptions(
       { ...filters, sort },
@@ -79,6 +83,7 @@ export function ContactsPage() {
     ),
   )
   const count = useQuery(trpc.contacts.count.queryOptions(filters, { placeholderData: keepPreviousData }))
+  const isOwner = useIsOwner()
   const members = useQuery(trpc.identity.members.queryOptions()).data ?? []
 
   const data = useMemo(() => list.data?.pages.flatMap((page) => page.items) ?? noRows, [list.data])
@@ -187,8 +192,12 @@ export function ContactsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>{t('nav.contacts')}</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
-          <ImportButton />
-          <ExportButton />
+          {isOwner && (
+            <>
+              <ImportButton />
+              <ExportButton />
+            </>
+          )}
           <Button onClick={() => add()}>
             <Plus size={16} aria-hidden />
             <span className="sr-only sm:not-sr-only">{t('contacts.add')}</span>
@@ -203,31 +212,7 @@ export function ContactsPage() {
           value={q ?? ''}
           onChange={(value) => setSearch({ q: value || undefined })}
         />
-        <span className="flex max-w-full items-center">
-          <select
-            aria-label={t('contacts.ownerFilter')}
-            className={chip}
-            value={owner ?? ''}
-            onChange={(event) => setSearch({ owner: event.target.value || undefined })}
-          >
-            <option value="">{t('contacts.allOwners')}</option>
-            {members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {t('contacts.ownerIs', { name: member.name })}
-              </option>
-            ))}
-          </select>
-          {owner && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('contacts.clearOwner')}
-              onClick={() => setSearch({ owner: undefined })}
-            >
-              <X size={16} aria-hidden />
-            </Button>
-          )}
-        </span>
+        <OwnerFilter selected={owners} onChange={(ids) => setSearch({ owner: ids.join(',') || undefined })} />
         <span className="flex max-w-full items-center">
           <select
             aria-label={t('contacts.activeFilter')}

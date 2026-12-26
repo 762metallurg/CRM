@@ -20,7 +20,8 @@ Fastify ── tRPC routers ──┐
 ```
 apps/server/src
   modules/
-    identity/     users, workspaces, roles
+    identity/     users, workspaces, roles, invitations
+    team/         joining and leaving a workspace, across the modules that hold its data
     contacts/     contacts, companies, channels, import, dedup
     deals/        pipelines, stages, deals, stage history
     tasks/
@@ -201,6 +202,9 @@ auth and public endpoints; sanitised rendering of email HTML in a sandbox.
 
 Rules that hold in every phase:
 
+- **Roles:** `ownerProcedure` refuses members. `ServiceContext.role` narrows what a member reads of copied Google
+  data, in `calendar/queries.ts` and `messaging/conversations.ts`; a new query over either has to apply the same rule.
+  `team.test.ts` fails when a procedure is added without saying who may call it.
 - **Markup:** stored text is rendered as text. A link built from stored data allows only `http`, `https`, `mailto`
   and `tel`. `scripts/check-banned.ts` fails lint on `innerHTML` and its relatives, `eval` and `sql.raw`.
 - **SQL:** values reach the database only as parameters, through Drizzle or its `sql` template. Sort and filter
