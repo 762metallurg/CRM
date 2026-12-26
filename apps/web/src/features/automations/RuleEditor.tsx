@@ -349,7 +349,12 @@ export function RuleEditor({ rule, start, owner, onClose, onSaved, onRestored }:
       {owner && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {rule && (
-            <Button variant="ghost" className="mr-auto max-sm:order-last max-sm:basis-full" disabled={busy} onClick={() => void deleteRule(rule)}>
+            <Button
+              variant="ghost"
+              className="mr-auto max-sm:order-last max-sm:basis-full"
+              disabled={busy}
+              onClick={() => void deleteRule(rule)}
+            >
               {t('automation.delete')}
             </Button>
           )}
