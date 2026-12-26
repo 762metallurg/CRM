@@ -131,6 +131,13 @@ own interfaces; do not force them into the chat one.
 
 Expose the reply window in the UI before the user types, not as a send error.
 
+### Google (sign-in)
+
+`modules/identity/google.ts` configures better-auth's Google provider; `GET /api/sign-in-options` says whether to
+show the button, and Google returns to `/api/auth/callback/google`. It asks for `openid email profile` only, without
+`include_granted_scopes`, stores no Google token, accepts only a confirmed address and links no accounts by email
+(see PLAN.md, "Phase 4b").
+
 ### Google (email and calendar)
 
 - One account per workspace, connected by the owner at `/oauth/google/start`; Google returns to

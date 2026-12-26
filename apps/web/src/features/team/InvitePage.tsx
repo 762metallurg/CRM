@@ -22,6 +22,9 @@ const refusals = [
 
 const action = 'flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink'
 
+/** Brings whoever signs in, by password or by Google, back here. The token waits in the tab, not in an address. */
+const toInvite = { redirect: '/invite' }
+
 /** Where an invite link leads, signed in or not. */
 export function InvitePage() {
   const { t } = useTranslation()
@@ -65,7 +68,7 @@ export function InvitePage() {
     const { error } = await authClient.signOut().catch(() => ({ error: true }))
     if (error) return setSignOutFailed(true)
     queryClient.clear()
-    await router.navigate({ to: '/login' })
+    await router.navigate({ to: '/login', search: toInvite })
   }
 
   const invited = info.data?.status === 'ok' ? info.data : undefined
@@ -102,7 +105,7 @@ export function InvitePage() {
         <>
           {heading}
           <p className="text-muted">{t('team.invite.signInFirst', { email })}</p>
-          <Link to="/login" className={action}>
+          <Link to="/login" search={toInvite} className={action}>
             {t('team.invite.signIn')}
           </Link>
         </>

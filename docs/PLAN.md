@@ -284,5 +284,41 @@ Defaults taken:
 - A member may still create the first pipeline of a workspace that has never had one, as work needs one. A member
   may not restore a deal whose pipeline was deleted, or unlink a Google mail thread from its contact.
 - The owner filter on contacts and deals takes several owners.
-- Signing in by any other way (Google) needs nothing extra: the invite page keeps the token for the tab, and the
-  app returns there after sign-in. Acceptance is for the signed-in user whose address matches.
+- A signed-out invitee is sent to `/login?redirect=/invite` and comes back after signing in either way; the token
+  waits in the tab's storage, never in an address. Acceptance takes the link and a matching address; a confirmed
+  address is not required.
+
+### Sign in with Google
+
+It uses the same client as section 11 (`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`); without them there is no
+button. `GOOGLE_ALLOWED_EMAILS` does not limit who may sign in, only which mailbox may be connected.
+
+**To do once, by the owner:** in Google Cloud console, **Google Auth Platform → Clients →** the existing client
+**→ Authorised redirect URIs**, add exactly:
+
+- `https://nytka.onrender.com/api/auth/callback/google`
+- `http://localhost:5173/api/auth/callback/google` (local work)
+
+The two `/oauth/google/callback` addresses stay. Any difference in scheme, path or trailing slash gives
+`redirect_uri_mismatch`, and a change in the console can take a few minutes to apply.
+
+**Test users.** While the publishing status is "Testing", people who only sign in (`openid`, `email`, `profile`)
+do **not** have to be listed as test users: Google names this as the only exception, with no warning screen and no
+7-day expiry ([Manage app audience](https://support.google.com/cloud/answer/15549945)). The exception ends for a
+request that asks for anything else, so connecting Gmail and Calendar in "Testing" still needs the test user list.
+The project is "In production" (section 11), where the list does not apply.
+
+**The 100-user cap** of an unverified app counts people who are shown the "unverified app" screen
+([Google's page](https://support.google.com/cloud/answer/7454865)), which Google shows for sensitive and restricted
+scopes. That sign-in alone therefore does not count is our reading; Google does not say so outright.
+
+**Accounts with the same email.** Password sign-up does not prove who owns an address, so a Google sign-in is never
+joined to a password account: anyone who registered someone else's address first would end up sharing the account
+with them. Such a person is told to use the password. The other way round, sign-up refuses an address that a Google
+account already has. The cost: Nytka sends no email, so someone whose address was registered by another person
+cannot reclaim it by themselves, and an existing user cannot add Google to their account. Joining them would need
+proof of the address first.
+
+**For invitations:** `/login?redirect=/some/path` returns to that path after signing in by either way (only paths
+on this site). Google's address is confirmed and a password account's is not, so an invitation rests on its secret
+link as well as the matching address.

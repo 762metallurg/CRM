@@ -5,12 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher, ThemeToggle } from '../components/Preferences.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Field } from '../components/ui/field.tsx'
+import { GoogleSignIn } from '../features/google-signin/GoogleSignIn.tsx'
 import { authClient } from '../lib/auth.ts'
+import { localPath } from '../lib/local-path.ts'
 import { useDocumentTitle } from '../lib/title.ts'
 import { queryClient, trpc } from '../lib/trpc.ts'
 
 export const Route = createFileRoute('/login')({
-  async beforeLoad() {
+  // `redirect` is where to go once signed in, such as an invite link. `error` comes back from Google.
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; error?: string } => ({
+    redirect: localPath(search.redirect),
+    error: typeof search.error === 'string' ? search.error : undefined,
+  }),
+  async beforeLoad({ search }) {
     try {
       // Ask the server, not the cache, and do not hold the form back with retries.
       await queryClient.fetchQuery({ ...trpc.identity.me.queryOptions(), staleTime: 0, retry: false })
@@ -18,7 +25,7 @@ export const Route = createFileRoute('/login')({
       // Signed out, offline or broken: in every case the form is the way forward.
       return
     }
-    throw redirect({ to: '/' })
+    throw redirect({ href: search.redirect ?? '/' })
   },
   component: LoginPage,
 })
@@ -38,6 +45,7 @@ function errorKey(error: { status: number; code?: string }): ErrorKey {
 function LoginPage() {
   const { t } = useTranslation()
   const router = useRouter()
+  const search = Route.useSearch()
   const [mode, setMode] = useState<Mode>('signIn')
   const [error, setError] = useState<ErrorKey>()
   const [pending, setPending] = useState(false)
@@ -68,7 +76,7 @@ function LoginPage() {
       if (typeof result === 'string') return setError(result)
       if (result.error) return setError(errorKey(result.error))
       queryClient.clear()
-      await router.navigate({ to: '/' })
+      await router.navigate({ href: search.redirect ?? '/' })
     } catch {
       setError('generic')
     } finally {
@@ -109,6 +117,7 @@ function LoginPage() {
           <Button type="submit" disabled={pending}>
             {t(`auth.${mode}`)}
           </Button>
+          <GoogleSignIn returnTo={search.redirect} error={search.error} />
           <Button
             variant="link"
             size="sm"

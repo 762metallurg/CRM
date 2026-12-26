@@ -11,6 +11,8 @@ export const fakeClient = { id: 'fake-client-id', secret: 'fake-client-secret' }
 export interface Consent {
   email: string
   verified?: boolean
+  /** The name on the Google account. */
+  name?: string
   /** What the person allows of what was asked. Everything when not given. */
   scopes?: string[]
   /** Faults: an ID token that does not check out, and no refresh token. */
@@ -20,6 +22,7 @@ export interface Consent {
 
 interface Grant {
   email: string
+  name?: string
   verified: boolean
   scope: string
   revoked: boolean
@@ -53,6 +56,7 @@ export function createFakeGoogle() {
     const redirectUri = asked.get('redirect_uri') ?? ''
     codes.set(code, {
       email: consent.email,
+      name: consent.name,
       verified: consent.verified ?? true,
       scope: ['openid', ...(consent.scopes ?? (asked.get('scope') ?? '').split(' ').slice(1))].join(' '),
       revoked: false,
@@ -85,6 +89,7 @@ export function createFakeGoogle() {
       sub: grant.email,
       email: grant.email,
       email_verified: grant.verified,
+      name: grant.name,
     }
     const idToken = `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
     return {

@@ -39,6 +39,7 @@ test('the owner invites a colleague, who works in the same records until removed
   await colleague.getByRole('link', { name: 'Увійти або зареєструватися' }).click()
   await register(colleague, 'Софія', email)
   // Signing up comes back to the invitation.
+  await expect(colleague).toHaveURL(/\/invite$/)
   await colleague.getByRole('button', { name: 'Приєднатися' }).click()
   await expect(colleague.getByRole('heading', { name: 'Сьогодні' })).toBeVisible()
 
@@ -69,9 +70,33 @@ test('the owner invites a colleague, who works in the same records until removed
   await page.goto('/settings?section=team')
   await page.getByRole('button', { name: 'Вилучити з команди: Софія' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Вилучити' }).click()
+  // The open dialog hides the page from role queries; it closes once the member is gone.
+  await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Вилучити з команди: Софія' })).toBeHidden()
   await colleague.goto('/contacts')
   await expect(colleague).toHaveURL('/login')
+  await context.close()
+})
+
+test('an invitee signs in with Google and joins', async ({ page, browser }) => {
+  await page.goto('/login')
+  await register(page, 'Олексій', address('oleksii'))
+  await expect(page.getByRole('heading', { name: 'Сьогодні' })).toBeVisible()
+  const email = `e2e-${crypto.randomUUID()}@gmail.example`
+  const invited = await post(page, '/trpc/team.invite', { email })
+  const { token } = (await invited.json()).result.data
+
+  const context = await browser.newContext({ locale: 'uk-UA' })
+  const consent = Buffer.from(JSON.stringify({ email, name: 'Тарас' })).toString('base64url')
+  await context.addCookies([{ name: 'fake_google', value: consent, domain: '127.0.0.1', path: '/' }])
+  const colleague = await context.newPage()
+  await colleague.goto(`/invite#${token}`)
+  await colleague.getByRole('link', { name: 'Увійти або зареєструватися' }).click()
+  await colleague.getByRole('button', { name: /Google/ }).click()
+  await colleague.getByRole('button', { name: 'Приєднатися' }).click()
+  await expect(colleague.getByRole('heading', { name: 'Сьогодні' })).toBeVisible()
+  const me = await colleague.request.get('/trpc/identity.me')
+  expect(await me.json()).toMatchObject({ result: { data: { role: 'member' } } })
   await context.close()
 })
 
