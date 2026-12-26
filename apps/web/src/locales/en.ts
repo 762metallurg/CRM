@@ -1,3 +1,4 @@
+import * as automationText from '../features/automations/locales.en.ts'
 import * as commandText from '../features/command/locales.en.ts'
 import * as companiesText from '../features/companies/locales.en.ts'
 import * as contactsText from '../features/contacts/locales.en.ts'
@@ -32,6 +33,7 @@ export const en = {
   meetings: meetingsText.en,
   mail: mailText.en,
   team: teamText.en,
+  automation: automationText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

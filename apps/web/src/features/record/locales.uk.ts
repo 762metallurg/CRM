@@ -65,6 +65,7 @@ export const uk: typeof en = {
     contactCreated: 'Контакт створено',
     contactAdded: 'Додано контакт',
     companyCreated: 'Компанію створено',
+    byRule: 'Автоматизація «{{name}}»',
     dealCreated: 'Угоду створено',
     meeting: 'Зустріч: {{title}}',
     stageChanged: 'Етап: {{from}} → {{to}}',

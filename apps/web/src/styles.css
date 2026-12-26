@@ -18,6 +18,8 @@
   --danger: var(--color-red-700);
   --warning: var(--color-amber-800);
   --warning-soft: var(--color-amber-50);
+  --success: var(--color-green-800);
+  --success-soft: var(--color-green-50);
 }
 
 .dark {
@@ -34,6 +36,8 @@
   --danger: var(--color-red-400);
   --warning: var(--color-amber-300);
   --warning-soft: var(--color-amber-950);
+  --success: var(--color-green-400);
+  --success-soft: var(--color-green-950);
 }
 
 @theme inline {
@@ -49,6 +53,8 @@
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 

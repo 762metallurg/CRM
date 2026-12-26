@@ -88,6 +88,8 @@ sign-in and the uk/en switch were checked.
 then found by name, part of a name, a typo, phone or email in 81-93 ms (global search, median, including about
 50 ms of network). The slowest query, a word matching every contact, took 153 ms. Measured through the API.
 
+**Phase 5 status:** built on 2026-12-26, see section 13.
+
 **Phase 2 status:** done on 2026-12-25. The keyboard-only flow from lead to won (`e2e/keyboard.spec.ts`) was run
 against the live site and passed. Pipeline settings were included; importing deals and saved views were not.
 
@@ -285,90 +287,6 @@ Started on 2026-12-26. Decided with the owner:
   - Other meetings are the owner's alone, as are threads whose contact was deleted or unlinked.
 - Each pull request is merged once its review is resolved and CI has passed.
 
-Order of work: the server (tables, adapters, webhook, send job, live stream, API), then the screens in parallel
-(inbox; settings, simulator, Today and timelines), then a medium review and a test with a real bot on the live site.
-
-Left open after Phase 3:
-
-- A change still waiting out its Undo window is lost if the tab is reloaded or closed, though the screen shows it
-  as done. A leave-page warning is one option.
-- A failed reply that the server holds can be retried but not deleted.
-- On touch screens Enter makes a new line and the button sends.
-- What a member who is not the owner sees has not been checked on screen: members cannot be added yet.
-- A browser test can still time out when the machine is overloaded.
-
-Left open after Phase 2:
-
-- Not built from the mockups: a day view in the calendar, the phone day sheet, deal import and export, bulk actions
-  in the deals table.
-- Filter chips are on the new screens; the contact and company lists do not use them yet.
-- The command menu has not been tried with a real screen reader.
-
-The owner's way of working: ask when something is unclear; independent work goes to parallel agents, each in its
-own worktree and pull request; a light review on each pull request and a medium review at the end of a phase;
-merge after review and passing CI; free tiers only.
-
-## 11. Phase 4
-
-Started on 2026-12-26. Decided with the owner:
-
-- **Gmail:** only mail to or from an email address saved on a contact is copied, the last 30 days at first.
-  Everything else never leaves Gmail.
-- Only the addresses in `GOOGLE_ALLOWED_EMAILS` may be connected. An empty list means nobody.
-- **Calendar:** read-only meetings from the primary calendar.
-- Each pull request is merged once its review is resolved and CI has passed.
-
-Defaults taken: email bodies are plain text (HTML is converted to text and never rendered, which replaces the
-sandboxed frame in section 9); you can reply in a thread and write a new email to a contact; one Google account
-per workspace, connected by the owner; members see the copied mail; polling, no push.
-
-Order of work: the foundation (connecting, tables, interfaces, sync job), then in parallel Gmail sync and send,
-Calendar sync, and the screens; then a medium review and a test with a real account on the live site.
-
-### Google Cloud setup, once
-
-Done by the owner in [Google Cloud console](https://console.cloud.google.com). It is free.
-
-1. Create a project, for example `nytka`.
-2. **APIs & Services → Library:** enable **Gmail API** and **Google Calendar API**.
-3. **Google Auth Platform → Branding:** app name, support email, developer contact email.
-4. **Audience:** user type **External**. Then **Publish app**, so that the publishing status is
-   **In production**. In "Testing" the access expires after 7 days. Do not submit for verification.
-5. **Data access → Add or remove scopes:** `openid`, `.../auth/userinfo.email`,
-   `https://www.googleapis.com/auth/gmail.readonly`, `https://www.googleapis.com/auth/gmail.send`,
-   `https://www.googleapis.com/auth/calendar.events.readonly`.
-6. **Clients → Create client:** type **Web application**, with these **Authorised redirect URIs**, exactly:
-   - `https://nytka.onrender.com/oauth/google/callback`
-   - `http://localhost:5173/oauth/google/callback`
-
-   No JavaScript origins are needed. Copy the client ID and the client secret; keep the secret out of the
-   repository.
-7. On Render, under the service's **Environment**, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
-   `GOOGLE_ALLOWED_EMAILS` (your Google address; several are separated by commas). For local work put the same
-   three in `.env`.
-
-When connecting, Google warns "Google hasn't verified this app": choose **Advanced**, then continue to the app.
-Tick all the permissions; one left unticked switches that part off. This is allowed for an app with fewer than
-100 users. Google can also end the access later (a changed password, six months unused, or removed in the
-Google account); Nytka then asks to connect again. A work account may be blocked by its administrator.
-
-The server polls only while it is awake, and a free host sleeps when idle.
-
-## 12. Phase 4b: team
-
-Started on 2026-12-26. Decided with the owner:
-
-- **Invite link.** The owner enters an email, copies a link and sends it themselves. It works once, only for that
-  address, for 7 days, and can be revoked. Only a hash of the token is stored; the token travels after the `#` of
-  the link and in request bodies, so it reaches no log.
-- **Members** see and edit all contacts, companies, deals and tasks and use the inbox, replying and sending mail
-  included. Only the owner manages people, integrations, pipelines, and import and export. The server enforces
-  this; the screens then hide what would be refused.
-- **Google data.** A member sees only what is about a contact: mail threads with one, and meetings that have one as
-  a guest. Other meetings are the owner's alone. A thread whose contact was deleted, or that the owner unlinked, is
-  hidden from members too.
-- Each pull request is merged once its review is resolved and CI has passed.
-
 Defaults taken:
 
 - One workspace per user. An invited person joins the inviting workspace; the empty one made at their first visit
@@ -422,3 +340,30 @@ proof of the address first.
 **For invitations:** `/login?redirect=/some/path` returns to that path after signing in by either way (only paths
 on this site). Google's address is confirmed and a password account's is not, so an invitation rests on its secret
 link as well as the matching address.
+
+## 13. Phase 5: automation
+
+Started on 2026-12-26, before the Phase 4 test with a real Google account was done. Decided with the owner:
+
+- **Notification** in "new lead → contact, deal and notification" is a task, which shows on Today.
+- **Only the owner** creates, edits, switches and deletes rules. Members see the rules and the run log.
+
+What a rule can do:
+
+| Trigger | Conditions | Actions |
+| --- | --- | --- |
+| Deal has no activity for N days | stages, amount at least | tasks |
+| Deal is won | stages, amount at least | tasks |
+| New person writes to the Telegram bot (or the simulator) | none | contact, deal, tasks |
+
+Defaults taken:
+
+- Activity is the deal's own (notes, stage moves, finished tasks) and that of its contacts (their messages).
+- A deal gets one run for each stretch without activity, and one for being won, however often it is checked.
+- An event's rules run about 10 seconds later, so that taking the change back in that time cancels them.
+- What a rule does sets off no other rule. The timeline says which rule did it.
+- Time-based rules are checked every 15 minutes while the server is awake, when it starts and when a rule changes.
+  A free host that sleeps checks them when it wakes.
+- A rule switched on over many neglected deals catches up 100 at a time.
+- The log shows the latest 50 runs. A deal or chat that a condition leaves out is logged as skipped for "won"
+  rules only; idle rules would otherwise log every deal they pass over.

@@ -63,6 +63,7 @@ export const en = {
     contactCreated: 'Contact created',
     contactAdded: 'Contact added',
     companyCreated: 'Company created',
+    byRule: 'Automation “{{name}}”',
     dealCreated: 'Deal created',
     meeting: 'Meeting: {{title}}',
     stageChanged: 'Stage: {{from}} → {{to}}',
