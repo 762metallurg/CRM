@@ -14,6 +14,7 @@ See the roadmap in [docs/PLAN.md](docs/PLAN.md).
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Writing any server, database or integration code |
 | [docs/UX.md](docs/UX.md) | Building or changing anything on screen |
 | [docs/REFERENCES.md](docs/REFERENCES.md) | Needing library docs, API limits or research sources |
+| [docs/BUGS.md](docs/BUGS.md) | Fixing a problem seen in use, or recording one |
 
 ## Stack
 
