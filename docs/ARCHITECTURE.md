@@ -170,14 +170,16 @@ show the button, and Google returns to `/api/auth/callback/google`. It asks for 
 
 ## 6. Events and automation
 
-- Services enqueue a domain event (`deal.stage_changed`, `message.received`, ...) in the same transaction
-  as the change, so neither is lost: `boss.send(queue, data, { db: fromDrizzle(tx, sql) })`
-  (proven by `apps/server/src/platform/jobs.test.ts`).
-- A rule is `trigger + conditions + actions`, stored as JSON and validated with Zod. Each trigger and action
-  is one file registered in a map: adding one needs no engine changes.
-- Time-based triggers ("idle for N days") run from a scheduled job.
-- Changes made by automation do not trigger further rules in the first version.
-- Every run is logged with its result, and the log is visible to the user.
+- A service announces a change with `ctx.jobs.emit(tx, event)` (`deal.won`, `lead.new`), which queues a pg-boss
+  job in the same transaction, so neither is lost (`platform/jobs.ts`).
+- A rule is a trigger with its conditions and actions, stored as JSON and validated with Zod
+  (`packages/shared/src/automation.ts`). Each trigger is a file in `modules/automation/triggers`, which turns a
+  rule into occasions: what set it off, under what key, and what to do.
+- The engine saves the run and what it did in one transaction. The run's key is unique, so a job delivered
+  twice acts once. A refusal (no owner, stage deleted) is logged; anything else is thrown and retried.
+- Actions go through the other modules' services, as the workspace owner, with `ctx.automation` set and no
+  `ctx.jobs`: the timeline names the rule, and nothing further is set off.
+- Time-based triggers run from a scheduled job.
 
 ## 7. Search, sorting and Ukrainian text
 

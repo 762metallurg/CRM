@@ -108,3 +108,11 @@ export async function assertMember(tx: Tx, workspaceId: string, userId: string) 
     .for('share')
   if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_OWNER' })
 }
+
+export async function ownerOf(db: Db | Tx, workspaceId: string) {
+  const [row] = await db
+    .select({ userId: membership.userId })
+    .from(membership)
+    .where(and(eq(membership.workspaceId, workspaceId), eq(membership.role, 'owner')))
+  return row?.userId
+}

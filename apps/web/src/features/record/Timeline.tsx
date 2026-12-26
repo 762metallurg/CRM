@@ -199,7 +199,7 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
   })
 
   // Written with the entry, so it reads the same after a stage is renamed.
-  const data = item.data as { from?: string; to?: string; title?: string; reason?: string }
+  const data = item.data as { from?: string; to?: string; title?: string; reason?: string; automation?: string }
   const titles = {
     note: () => t('record.timeline.note'),
     imported: () => t('record.timeline.imported'),
@@ -255,7 +255,13 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="min-w-0 text-sm font-semibold break-words">
-            {[title, onDeal ? null : item.dealTitle, about, item.type === 'note' && !own && item.actorName]
+            {[
+              title,
+              onDeal ? null : item.dealTitle,
+              about,
+              item.type === 'note' && !own && item.actorName,
+              data.automation && t('record.timeline.byRule', { name: data.automation }),
+            ]
               .filter(Boolean)
               .join(' · ')}
           </p>

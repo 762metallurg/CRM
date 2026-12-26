@@ -31,7 +31,13 @@ export const workspaceProcedure = t.procedure.use(({ ctx, next }) => {
   const { user, membership } = ctx
   if (!user || !membership) throw new TRPCError({ code: 'UNAUTHORIZED' })
   const { workspaceId } = membership
-  const service: ServiceContext = { db: ctx.db, workspaceId, userId: user.id, role: membership.role }
+  const service: ServiceContext = {
+    db: ctx.db,
+    workspaceId,
+    userId: user.id,
+    role: membership.role,
+    jobs: ctx.messaging.jobs,
+  }
   return next({ ctx: { ...ctx, user, membership, workspaceId, service } })
 })
 

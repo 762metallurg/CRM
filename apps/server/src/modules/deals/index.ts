@@ -1,3 +1,4 @@
+export { dealFacts, idleDeals } from './automation.ts'
 export { hasDeals, reassignDeals } from './ownership.ts'
 export { createPipeline, ensurePipeline, listPipelines } from './pipelines.ts'
 export { dealsRouter, pipelinesRouter } from './router.ts'

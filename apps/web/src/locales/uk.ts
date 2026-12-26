@@ -1,3 +1,4 @@
+import * as automationText from '../features/automations/locales.uk.ts'
 import * as commandText from '../features/command/locales.uk.ts'
 import * as companiesText from '../features/companies/locales.uk.ts'
 import * as contactsText from '../features/contacts/locales.uk.ts'
@@ -50,6 +51,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   meetings: meetingsText.uk,
   mail: mailText.uk,
   team: teamText.uk,
+  automation: automationText.uk,
   nav: {
     today: 'Сьогодні',
     inbox: 'Вхідні',

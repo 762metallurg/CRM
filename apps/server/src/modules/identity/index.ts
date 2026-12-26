@@ -22,5 +22,6 @@ export {
   lockMembership,
   lockWorkspace,
   type Membership,
+  ownerOf,
   removeMembership,
 } from './service.ts'

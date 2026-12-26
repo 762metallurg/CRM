@@ -29,7 +29,16 @@ export interface NewActivity {
 /** Call inside the transaction that makes the change. */
 export async function recordActivities(tx: Tx, ctx: ServiceContext, entries: NewActivity[]) {
   if (entries.length === 0) return
-  await tx.insert(activity).values(entries.map((e) => ({ ...e, workspaceId: ctx.workspaceId, actorId: ctx.userId })))
+  const { workspaceId, userId, automation } = ctx
+  await tx.insert(activity).values(
+    entries.map((e) => ({
+      ...e,
+      workspaceId,
+      // Nobody did what a rule did.
+      actorId: automation ? null : userId,
+      ...(automation && { data: { ...e.data, automation } }),
+    })),
+  )
 }
 
 /** The timeline orders by id, which for something that happened earlier has to be of that time. */

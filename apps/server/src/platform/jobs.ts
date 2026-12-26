@@ -5,11 +5,29 @@ import type { Tx } from './context.ts'
 const sendQueue = 'messaging.send'
 const tickQueue = 'google.tick'
 const syncQueue = 'google.sync'
+const eventQueue = 'automation.event'
+const checkQueue = 'automation.check'
+/** Time for an Undo of what set the rule off. */
+const eventDelaySeconds = 10
+const checkEveryMinutes = 15
+
+/** A change that automation rules may act on. */
+export type DomainEvent =
+  | { type: 'deal.won'; workspaceId: string; dealId: string; closedAt: string }
+  | { type: 'lead.new'; workspaceId: string; conversationId: string }
 
 /** Work that waits until the change that asked for it is saved. */
 export interface Jobs {
   /** Queued in the same transaction as the message, so neither is lost without the other. */
   sendMessage(tx: Tx, messageId: string): Promise<void>
+  emit(tx: Tx, event: DomainEvent): Promise<void>
+  /** Runs the time-based rules now rather than at the next scheduled check. */
+  checkRules(): Promise<void>
+}
+
+export interface AutomationJobs {
+  event(event: DomainEvent): Promise<void>
+  check(): Promise<void>
 }
 
 export interface SyncJobs {
@@ -23,6 +41,7 @@ export async function startJobs(
   deliver: (messageId: string) => Promise<void>,
   /** Null when there is nothing to sync. */
   sync: (SyncJobs & { everyMinutes: number }) | null = null,
+  automation: AutomationJobs | null = null,
 ) {
   const boss = new PgBoss(databaseUrl)
   boss.on('error', (error) => console.error('Job queue:', error.message))
@@ -50,7 +69,27 @@ export async function startJobs(
   } else {
     await boss.unschedule(tickQueue)
   }
+  // Retried: a rule's run has a key, so doing it again does nothing.
+  await boss.createQueue(eventQueue, { retryLimit: 3, retryDelay: 30 })
+  // "stately": one waiting behind the one running, which may have read the rules before the latest change.
+  await boss.createQueue(checkQueue, { policy: 'stately', retryLimit: 0, expireInSeconds: 10 * 60 })
+  const checkRules = async () => {
+    await boss.send(checkQueue, {})
+  }
+  if (automation) {
+    await boss.work<DomainEvent>(eventQueue, { pollingIntervalSeconds: 1 }, async (batch) => {
+      for (const job of batch) await automation.event(job.data)
+    })
+    await boss.work(checkQueue, { pollingIntervalSeconds: 1 }, () => automation.check())
+    await boss.schedule(checkQueue, `*/${checkEveryMinutes} * * * *`)
+    // A host that was asleep missed its checks.
+    await checkRules()
+  }
   const jobs: Jobs = {
+    checkRules,
+    async emit(tx, event) {
+      await boss.send(eventQueue, event, { db: fromDrizzle(tx, sql), startAfter: eventDelaySeconds })
+    },
     async sendMessage(tx, messageId) {
       await boss.send(sendQueue, { messageId }, { db: fromDrizzle(tx, sql) })
     },
