@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
 import { authClient } from '../../lib/auth.ts'
@@ -30,6 +30,13 @@ export function GoogleSignIn({ returnTo, error }: { returnTo?: string; error?: s
   const [problem, setProblem] = useState<Problem | undefined>(error ? (problems[error] ?? 'failed') : undefined)
   const [pending, setPending] = useState(false)
   const options = useQuery({ queryKey: ['sign-in-options'], queryFn: fetchOptions, staleTime: Infinity })
+
+  // Back from Google can bring this page out of the browser's cache as it was left, with the button disabled.
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => event.persisted && setPending(false)
+    addEventListener('pageshow', restore)
+    return () => removeEventListener('pageshow', restore)
+  }, [])
 
   async function start() {
     setProblem(undefined)

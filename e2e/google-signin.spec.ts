@@ -44,3 +44,14 @@ test('an address from the URL bar cannot send anyone to another site', async ({ 
   await button(page).click()
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/)
 })
+
+test('the button works again on a page restored by Back from Google', async ({ page }) => {
+  // Google never answers, so the button stays as it is while the browser is leaving.
+  await page.route('**/api/auth/sign-in/social', (route) => route.fulfill({ json: { redirect: false } }))
+  await page.goto('/login')
+  await button(page).click()
+  await expect(button(page)).toBeDisabled()
+  // Headless browsers do not reliably keep a page in the back/forward cache, so say that it came from there.
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+  await expect(button(page)).toBeEnabled()
+})
