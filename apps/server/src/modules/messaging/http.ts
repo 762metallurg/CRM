@@ -17,7 +17,7 @@ export function messagingRoutes(
   app: FastifyInstance,
   db: Db,
   messaging: Messaging,
-  workspaceOf: (request: FastifyRequest) => Promise<string | null>,
+  memberOf: (request: FastifyRequest) => Promise<{ workspaceId: string; userId: string } | null>,
 ) {
   // No origin check: Telegram is not a browser. The secret it was given at setup proves who is calling.
   app.post<{ Params: { id: string } }>('/webhooks/telegram/:id', { bodyLimit: 256 * 1024 }, async (request, reply) => {
@@ -47,8 +47,9 @@ export function messagingRoutes(
   })
 
   app.get('/events', async (request, reply) => {
-    const workspaceId = await workspaceOf(request)
-    if (!workspaceId) return reply.status(401).send({ error: 'Unauthorized' })
+    const member = await memberOf(request)
+    if (!member) return reply.status(401).send({ error: 'Unauthorized' })
+    const { workspaceId, userId } = member
     reply.hijack()
     const stream = reply.raw
     stream.writeHead(200, {
@@ -63,7 +64,9 @@ export function messagingRoutes(
     )
     const beat = setInterval(() => stream.write(': beat\n\n'), heartbeat)
     const life = setTimeout(() => end(), streamLifetime)
+    let release = () => {}
     const end = () => {
+      release()
       clearInterval(beat)
       clearTimeout(life)
       unsubscribe()
@@ -71,8 +74,12 @@ export function messagingRoutes(
       stream.end()
     }
     streams.add(end)
+    release = messaging.events.hold(workspaceId, userId, end)
     stream.on('close', end)
     // The browser may have left while the session was being checked, before anything listened.
-    if (stream.destroyed || request.raw.socket.destroyed) end()
+    if (stream.destroyed || request.raw.socket.destroyed) return end()
+    // Nor may they have been removed in that time.
+    const still = await memberOf(request).catch(() => null)
+    if (still?.workspaceId !== workspaceId) end()
   })
 }

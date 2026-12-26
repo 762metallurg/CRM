@@ -1,9 +1,9 @@
 import type { WorkspaceRole } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import type { Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
-import { membership, user, workspace } from './schema.ts'
+import { membership, session, user, workspace } from './schema.ts'
 
 export interface Membership {
   workspaceId: string
@@ -56,11 +56,55 @@ export const listMembers = (db: Db, workspaceId: string) =>
     .where(eq(membership.workspaceId, workspaceId))
     .orderBy(user.name)
 
+/** Everyone in the workspace with their address and role, the owner first. For the owner's eyes only. */
+export const listTeam = (db: Db | Tx, workspaceId: string) =>
+  db
+    .select({ id: user.id, name: user.name, email: user.email, role: membership.role })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(eq(membership.workspaceId, workspaceId))
+    .orderBy(asc(membership.role), asc(user.name))
+
+/** The person's membership, locked until the transaction ends. */
+export async function lockMembership(tx: Tx, userId: string) {
+  const [row] = await tx
+    .select({ workspaceId: membership.workspaceId, role: membership.role })
+    .from(membership)
+    .where(eq(membership.userId, userId))
+    .for('update')
+  return row
+}
+
+export const countMembers = (tx: Tx, workspaceId: string) =>
+  tx.$count(membership, eq(membership.workspaceId, workspaceId))
+
+/** Nothing can be added to the workspace until the transaction ends: every new row has to lock it too. */
+export async function lockWorkspace(tx: Tx, workspaceId: string) {
+  await tx.select({ id: workspace.id }).from(workspace).where(eq(workspace.id, workspaceId)).for('update')
+}
+
+/** Everything in it goes too, so the caller has made sure that it holds nothing. */
+export async function deleteWorkspace(tx: Tx, workspaceId: string) {
+  await tx.delete(workspace).where(eq(workspace.id, workspaceId))
+}
+
+export async function addMember(tx: Tx, workspaceId: string, userId: string) {
+  await tx.insert(membership).values({ workspaceId, userId, role: 'member' })
+}
+
+/** Takes the person out of the workspace and signs them out everywhere. */
+export async function removeMembership(tx: Tx, workspaceId: string, userId: string) {
+  await tx.delete(membership).where(and(eq(membership.workspaceId, workspaceId), eq(membership.userId, userId)))
+  await tx.delete(session).where(eq(session.userId, userId))
+}
+
 /** Ids of people arrive from the client, so check they belong to this workspace before storing them. */
 export async function assertMember(tx: Tx, workspaceId: string, userId: string) {
   const [row] = await tx
     .select({ id: membership.id })
     .from(membership)
     .where(and(eq(membership.workspaceId, workspaceId), eq(membership.userId, userId)))
+    // Removing the person waits for what is being given to them, and then takes it back.
+    .for('share')
   if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'UNKNOWN_OWNER' })
 }

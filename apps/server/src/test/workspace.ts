@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createGoogle } from '../modules/google/index.ts'
-import { ensureMembership, user } from '../modules/identity/index.ts'
+import { ensureMembership, membership, user } from '../modules/identity/index.ts'
 import { createMessaging, type Messaging } from '../modules/messaging/index.ts'
 import { type Config, loadConfig } from '../platform/config.ts'
 import type { Db } from '../platform/db.ts'
@@ -18,13 +18,36 @@ export async function testWorkspace(
   const [created] = await db.insert(user).values({ name, email }).returning({ id: user.id })
   if (!created) throw new Error('user insert returned no row')
   const account = { id: created.id, name, email }
-  const membership = await ensureMembership(db, account)
+  const own = await ensureMembership(db, account)
   const api = createCallerFactory(appRouter)({
     db,
     messaging,
     google: createGoogle(db, config, messaging),
     user: account,
-    membership,
+    membership: own,
   })
-  return { api, messaging, userId: account.id, workspaceId: membership.workspaceId }
+  return { api, messaging, userId: account.id, email, workspaceId: own.workspaceId }
+}
+
+/** A second person in a workspace, with the role a teammate has. */
+export async function testMember(
+  db: Db,
+  workspaceId: string,
+  name = 'Софія',
+  messaging: Messaging = createMessaging(loadConfig({})),
+  config: Config = loadConfig({}),
+) {
+  const email = `${randomUUID()}@example.com`
+  const [created] = await db.insert(user).values({ name, email }).returning({ id: user.id })
+  if (!created) throw new Error('user insert returned no row')
+  await db.insert(membership).values({ workspaceId, userId: created.id, role: 'member' })
+  const account = { id: created.id, name, email }
+  const api = createCallerFactory(appRouter)({
+    db,
+    messaging,
+    google: createGoogle(db, config, messaging),
+    user: account,
+    membership: await ensureMembership(db, account),
+  })
+  return { api, userId: account.id, email }
 }

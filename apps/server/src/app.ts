@@ -93,7 +93,9 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
 
   messagingRoutes(app, db, messaging, async (request) => {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
-    return session ? (await ensureMembership(db, session.user)).workspaceId : null
+    if (!session) return null
+    const { workspaceId } = await ensureMembership(db, session.user)
+    return { workspaceId, userId: session.user.id }
   })
 
   googleRoutes(app, {

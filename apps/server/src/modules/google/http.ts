@@ -103,7 +103,7 @@ export function googleRoutes(
       return finish(reply, error === 'access_denied' ? 'denied' : 'failed')
     }
     try {
-      const ctx = { db, workspaceId: session.workspaceId, userId: session.userId }
+      const ctx = { db, workspaceId: session.workspaceId, userId: session.userId, role: session.role }
       const grant = { code, verifier: asked.verifier, redirectUri }
       return finish(reply, await connectGoogle(ctx, { google, messaging }, grant))
     } catch (failure) {

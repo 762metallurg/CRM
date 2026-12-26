@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { boolean, index, pgEnum, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { createdAt, id, time, updatedAt } from '../../platform/columns.ts'
 
@@ -86,4 +87,30 @@ export const membership = pgTable(
   },
   // One workspace per user for now.
   (t) => [uniqueIndex('membership_user_idx').on(t.userId), index('membership_workspace_idx').on(t.workspaceId)],
+)
+
+/** An invitation to join a workspace as a member. The link's token is never stored, only its hash. */
+export const invite = pgTable(
+  'invite',
+  {
+    id: id(),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    /** Lower case. The invitation is for this address alone. */
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    invitedById: uuid('invited_by_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    expiresAt: time('expires_at').notNull(),
+    acceptedAt: time('accepted_at'),
+    acceptedById: uuid('accepted_by_id').references(() => user.id, { onDelete: 'set null' }),
+    revokedAt: time('revoked_at'),
+  },
+  // One open invitation per address: inviting again replaces the link.
+  (t) => [
+    uniqueIndex('invite_open_key')
+      .on(t.workspaceId, t.email)
+      .where(sql`${t.acceptedAt} is null and ${t.revokedAt} is null`),
+  ],
 )

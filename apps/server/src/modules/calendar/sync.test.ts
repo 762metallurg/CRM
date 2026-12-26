@@ -7,7 +7,7 @@ import { createDb } from '../../platform/db.ts'
 import { testDatabaseUrl } from '../../test/database.ts'
 import { expireSyncTokens, type FakeEvent } from '../../test/fake-calendar.ts'
 import { createFakeGoogle, fakeClient } from '../../test/fake-google.ts'
-import { testWorkspace } from '../../test/workspace.ts'
+import { testMember, testWorkspace } from '../../test/workspace.ts'
 import { connectGoogle } from '../google/account.ts'
 import { createGoogle } from '../google/runtime.ts'
 import { googleAccount } from '../google/schema.ts'
@@ -59,7 +59,7 @@ async function setUp(events: FakeEvent[] = []) {
   const workspace = await testWorkspace(db, 'Олексій', messaging, config)
   const box = fake.account(email)
   box.events.push(...events)
-  const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId }
+  const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId, role: 'owner' as const }
 
   async function connect(scopes: string[] = [googleScopes.calendar]) {
     const verifier = randomUUID()
@@ -188,6 +188,40 @@ describe('losing the calendar permission', () => {
   })
 })
 
+describe('what a member sees', () => {
+  it('shows only meetings with a contact, on the calendar, a contact and a deal', async () => {
+    const t = await setUp([
+      meeting('private', 1),
+      meeting('with client', 2, withPeople('olha@client.example')),
+      meeting('with a stranger', 3, withPeople('stranger@elsewhere.example')),
+    ])
+    const { id } = await t.contact('Ольга', 'olha@client.example')
+    await t.sync()
+    const member = await testMember(db, t.workspaceId, 'Софія', t.messaging)
+    const range = { from: dayAt(-30), to: dayAt(30) }
+    const seen = async () => (await member.api.calendar.list(range)).map((row) => row.title)
+
+    expect(await t.titles()).toEqual(['private', 'with client', 'with a stranger'])
+    expect(await seen()).toEqual(['with client'])
+    expect((await member.api.calendar.upcoming({ contactId: id })).map((row) => row.title)).toEqual(['with client'])
+    const entries = (await member.api.timeline.list({ record: { contactId: id } })).items
+    expect(entries.filter((item) => item.type === 'meeting').map((item) => item.meetingTitle)).toEqual(['with client'])
+    await member.api.pipelines.ensure({ name: 'Продажі', stages: [{ name: 'Новий', probability: 10 }] })
+    const stageId = (await member.api.pipelines.list())[0]?.stages[0]?.id as string
+    const deal = await member.api.deals.create({ title: 'Угода', stageId, contactIds: [id] })
+    expect((await member.api.deals.get({ id: deal.id })).nextStep).toMatchObject({ title: 'with client' })
+
+    // With the contact deleted, the meeting is about nobody the team knows.
+    await t.api.contacts.delete({ ids: [id] })
+    expect(await seen()).toEqual([])
+    expect(await member.api.calendar.upcoming({ contactId: id })).toEqual([])
+    expect(
+      (await member.api.timeline.list({ record: { contactId: id } })).items.filter((i) => i.type === 'meeting'),
+    ).toEqual([])
+    expect(await t.titles()).toEqual(['private', 'with client', 'with a stranger'])
+  })
+})
+
 describe('matching contacts', () => {
   it('links attendees and the organizer by address, once on each timeline', async () => {
     const t = await setUp([
@@ -273,7 +307,7 @@ describe('matching contacts', () => {
     ])
     const person = await t.contact('A', 'a@client.example')
     await t.sync()
-    const ctx = { db, workspaceId: t.workspaceId, userId: t.userId }
+    const ctx = { db, workspaceId: t.workspaceId, userId: t.userId, role: 'owner' as const }
     // Kyiv is 2 or 3 hours ahead of UTC, so 20:00 UTC is still the same day there and 22:30 UTC is the next.
     const upcoming = (days: number, time: string) =>
       upcomingMeetings(ctx, person.id, new Date(`${dayAt(days)}T${time}Z`))

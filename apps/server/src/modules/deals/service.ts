@@ -7,7 +7,7 @@ import type {
 } from '@nytka/shared'
 import { boardColumnSize, maxDealContacts, normalizeText, timeZone } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { type AnyColumn, and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
+import { type AnyColumn, and, asc, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
 import type { SelectedFields } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
@@ -498,6 +498,16 @@ export async function removeDealContact(ctx: ServiceContext, dealId: string, con
 
 export async function setDealsDeleted(ctx: ServiceContext, ids: string[], deleted: boolean) {
   await ctx.db.transaction(async (tx) => {
+    // A deal that comes back would bring its deleted pipeline with it, which only the owner may do.
+    if (!deleted && ctx.role !== 'owner') {
+      const [gone] = await tx
+        .select({ id: deal.id })
+        .from(deal)
+        .innerJoin(pipeline, eq(pipeline.id, deal.pipelineId))
+        .where(and(eq(deal.workspaceId, ctx.workspaceId), inArray(deal.id, ids), isNotNull(pipeline.deletedAt)))
+        .limit(1)
+      if (gone) throw new TRPCError({ code: 'FORBIDDEN' })
+    }
     const rows = await tx
       .update(deal)
       .set({ deletedAt: deleted ? new Date() : null, updatedAt: new Date() })

@@ -31,6 +31,12 @@ export const workspaceProcedure = t.procedure.use(({ ctx, next }) => {
   const { user, membership } = ctx
   if (!user || !membership) throw new TRPCError({ code: 'UNAUTHORIZED' })
   const { workspaceId } = membership
-  const service: ServiceContext = { db: ctx.db, workspaceId, userId: user.id }
+  const service: ServiceContext = { db: ctx.db, workspaceId, userId: user.id, role: membership.role }
   return next({ ctx: { ...ctx, user, membership, workspaceId, service } })
+})
+
+/** People, integrations, pipelines, and import and export are the owner's alone. */
+export const ownerProcedure = workspaceProcedure.use(({ ctx, next }) => {
+  if (ctx.membership.role !== 'owner') throw new TRPCError({ code: 'FORBIDDEN' })
+  return next()
 })

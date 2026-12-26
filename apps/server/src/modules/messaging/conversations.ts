@@ -24,8 +24,21 @@ import { receive } from './inbound.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
 
+/**
+ * What a member sees of the copied mail: threads with a live contact. One whose contact was deleted, or that was
+ * unlinked, is left to the owner. Chats and made-up mail are not Google's, and are everybody's.
+ */
+const visibleTo = (ctx: ServiceContext) =>
+  ctx.role === 'owner'
+    ? undefined
+    : sql`(not exists (select 1 from ${integrationAccount} where ${integrationAccount.id} = ${conversation.accountId}
+          and ${integrationAccount.provider} = 'google')
+        or exists (select 1 from ${contact} where ${contact.id} = ${conversation.contactId}
+          and ${contact.deletedAt} is null))`
+
+/** One conversation, when this person may see it. */
 const own = (ctx: ServiceContext, id: string) =>
-  and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id))
+  and(eq(conversation.workspaceId, ctx.workspaceId), eq(conversation.id, id), visibleTo(ctx))
 const notFound = () => new TRPCError({ code: 'NOT_FOUND' })
 const refused = (message: string) => new TRPCError({ code: 'BAD_REQUEST', message })
 
@@ -81,6 +94,7 @@ export async function listConversations(ctx: ServiceContext, input: z.infer<type
     .where(
       and(
         eq(conversation.workspaceId, ctx.workspaceId),
+        visibleTo(ctx),
         input.filter === 'unanswered' ? unanswered : undefined,
         input.filter === 'email' ? isNotNull(conversation.subject) : undefined,
         input.filter === 'telegram' ? isNull(conversation.subject) : undefined,
@@ -127,12 +141,14 @@ export async function conversationCounts(ctx: ServiceContext) {
     })
     .from(conversation)
     .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
-    .where(eq(conversation.workspaceId, ctx.workspaceId))
+    .where(and(eq(conversation.workspaceId, ctx.workspaceId), visibleTo(ctx)))
   return row ?? { unread: 0, unanswered: 0 }
 }
 
 /** Newest first. */
 export async function listMessages(ctx: ServiceContext, input: z.infer<typeof messageListSchema>) {
+  const [chat] = await ctx.db.select({ id: conversation.id }).from(conversation).where(own(ctx, input.conversationId))
+  if (!chat) return { items: [], nextCursor: null }
   const rows = await ctx.db
     .select({
       id: message.id,
@@ -285,7 +301,15 @@ const messagesOf = (conversationId: string) =>
   sql`(select ${message.id} from ${message} where ${message.conversationId} = ${conversationId})`
 
 async function setContact(tx: Tx, ctx: ServiceContext, conversationId: string, contactId: string | null) {
-  await lockConversation(tx, ctx, conversationId)
+  const chat = await lockConversation(tx, ctx, conversationId)
+  // Unlinking a mail thread would take it away from every member, the one asking included.
+  if (contactId === null && ctx.role !== 'owner' && chat.subject !== null) {
+    const [account] = await tx
+      .select({ provider: integrationAccount.provider })
+      .from(integrationAccount)
+      .where(and(eq(integrationAccount.workspaceId, ctx.workspaceId), eq(integrationAccount.id, chat.accountId)))
+    if (account?.provider === 'google') throw new TRPCError({ code: 'FORBIDDEN' })
+  }
   const linked = contactId ? await touchContact(tx, ctx, contactId) : undefined
   await tx.update(conversation).set({ contactId }).where(own(ctx, conversationId))
   await relinkMessages(tx, ctx, messagesOf(conversationId), contactId, linked?.companyId ?? null)
