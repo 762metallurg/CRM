@@ -164,8 +164,8 @@ show the button, and Google returns to `/api/auth/callback/google`. It asks for 
   messages and their timeline entries are made for the time the mail was sent, as ids give the order.
 - **Sent mail** carries a `Message-ID` saved before the send, by which its copy in the mailbox is recognised; an
   advisory lock per account makes the sync and the send job take turns.
-- Google's answers are checked with Zod (`integrations/google/http.ts`). Request logs drop the query of
-  `/oauth/` addresses, which holds the authorization code.
+- Google's answers are checked with Zod (`integrations/google/http.ts`). Request logs drop every query
+  string: Google's redirect holds the authorization code, and tRPC reads hold search text.
 - Tests use `test/fake-google.ts`, which `GOOGLE_API_URL` points the app at.
 
 ## 6. Events and automation

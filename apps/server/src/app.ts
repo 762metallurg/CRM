@@ -45,10 +45,11 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
       level: config.production ? 'info' : 'error',
       ...(logStream && { stream: logStream }),
       serializers: {
-        // Google sends the authorization code in the address it redirects to, which must not be logged.
+        // No query strings: they carry what people search for (names, phones, emails) and Google's
+        // authorization code.
         req: (request) => ({
           method: request.method,
-          url: /^\/(oauth|api\/auth\/callback)\//.test(request.url) ? request.url.replace(/\?.*/, '') : request.url,
+          url: request.url.replace(/\?.*/, ''),
           host: request.host,
           remoteAddress: request.ip,
         }),

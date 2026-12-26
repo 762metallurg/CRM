@@ -218,6 +218,25 @@ describe('logging', () => {
   })
 })
 
+describe('the request log', () => {
+  it('leaves out query strings, which hold what people search for', async () => {
+    const lines: string[] = []
+    const logged = await buildApp(
+      db,
+      { ...config, production: true },
+      { logStream: { write: (line) => lines.push(line) } },
+    )
+    const cookie = await signUp('search-log@example.com')
+    const input = encodeURIComponent(JSON.stringify({ q: 'Mariia' }))
+    const response = await logged.inject({ url: `/trpc/search.global?input=${input}`, headers: { cookie } })
+    await logged.close()
+
+    expect(response.statusCode).toBe(200)
+    expect(lines.join('')).toContain('"url":"/trpc/search.global"')
+    expect(lines.join('')).not.toContain('Mariia')
+  })
+})
+
 describe('database pool', () => {
   it('survives the server closing its connections', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
