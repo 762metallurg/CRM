@@ -6,8 +6,10 @@ import { LanguageSwitcher, ThemeToggle } from '../components/Preferences.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Field } from '../components/ui/field.tsx'
 import { GoogleSignIn } from '../features/google-signin/GoogleSignIn.tsx'
+import { CopyInviteLink } from '../features/team/CopyInviteLink.tsx'
 import { authClient } from '../lib/auth.ts'
 import { localPath } from '../lib/local-path.ts'
+import { pendingInvite } from '../lib/pending-invite.ts'
 import { useDocumentTitle } from '../lib/title.ts'
 import { queryClient, trpc } from '../lib/trpc.ts'
 
@@ -50,6 +52,7 @@ function LoginPage() {
   const [error, setError] = useState<ErrorKey>()
   const [pending, setPending] = useState(false)
   useDocumentTitle(t(`auth.${mode}Title`))
+  const invite = pendingInvite()
 
   async function authenticate(values: Record<string, unknown>) {
     if (mode === 'signUp') {
@@ -117,7 +120,8 @@ function LoginPage() {
           <Button type="submit" disabled={pending}>
             {t(`auth.${mode}`)}
           </Button>
-          <GoogleSignIn returnTo={search.redirect} error={search.error} />
+          <GoogleSignIn returnTo={search.redirect} error={search.error} invited={!!invite} />
+          {invite && <CopyInviteLink token={invite} />}
           <Button
             variant="link"
             size="sm"

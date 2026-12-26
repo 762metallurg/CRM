@@ -55,3 +55,56 @@ test('the button works again on a page restored by Back from Google', async ({ p
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await expect(button(page)).toBeEnabled()
 })
+
+test('Telegram browser gets a hint beside the button, others do not', async ({ page }) => {
+  await page.goto('/login')
+  await expect(button(page)).toBeVisible()
+  await expect(page.getByText('inside Telegram')).toBeHidden()
+  // Nothing to copy without an invitation.
+  await expect(page.getByRole('button', { name: 'Copy invite link' })).toBeHidden()
+
+  // What Telegram's apps add to the pages they open.
+  await page.addInitScript(() => Object.assign(window, { TelegramWebviewProxy: {} }))
+  await page.reload()
+  await expect(button(page)).toHaveAccessibleDescription(/open this page in Safari or Chrome/)
+  await expectAccessible(page)
+})
+
+test('a pending invitation can be copied whole from the invite and sign-in screens', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.addInitScript(() => Object.assign(window, { TelegramWebviewProxy: {} }))
+  const owner = { name: 'Оля', email: newEmail(), password: 'correct-horse' }
+  expect((await post(page, '/api/auth/sign-up/email', owner)).ok()).toBe(true)
+  const invited = await post(page, '/trpc/team.invite', { email: newEmail() })
+  const { token } = (await invited.json()).result.data
+  await context.clearCookies()
+
+  const requested: string[] = []
+  page.on('request', (request) => requested.push(request.url()))
+  await page.goto(`/invite#${token}`)
+  const copy = page.getByRole('button', { name: 'Copy invite link' })
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  const link = new URL(`/invite#${token}`, page.url()).href
+  await copy.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Link copied')
+  expect(await clipboard()).toBe(link)
+
+  await page.getByRole('link', { name: 'Sign in or create an account' }).click()
+  await expect(button(page)).toHaveAccessibleDescription(/copy the invite link/)
+  await page.evaluate(() => navigator.clipboard.writeText(''))
+  await copy.click()
+  await expect(page.getByRole('status')).toHaveText('Link copied')
+  expect(await clipboard()).toBe(link)
+  await expectAccessible(page)
+
+  // Where the clipboard is refused, the link is there to select by hand.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'))
+  })
+  await copy.click()
+  await expect(page.getByLabel('Invite link')).toHaveValue(link)
+  await expectAccessible(page)
+  // Nothing asked of the server ever carries the token in its address. The page's own has it only after the #.
+  expect(requested.filter((url) => url.split('#')[0]?.includes(token))).toEqual([])
+})

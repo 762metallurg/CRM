@@ -20,11 +20,15 @@ async function fetchOptions(): Promise<{ google: boolean }> {
   return response.json()
 }
 
+// Both of Telegram's apps put this object into pages opened in their own browser. Their user agents do not say
+// Telegram there, so it is the only sign.
+const inTelegram = () => 'TelegramWebviewProxy' in window
+
 /**
  * The button, and what went wrong last time. No button where Google is not set up.
  * `returnTo` is the path on this site to land on once signed in.
  */
-export function GoogleSignIn({ returnTo, error }: { returnTo?: string; error?: string }) {
+export function GoogleSignIn({ returnTo, error, invited }: { returnTo?: string; error?: string; invited?: boolean }) {
   const { i18n } = useTranslation()
   const text = texts[i18n.language === 'uk' ? 'uk' : 'en']
   const [problem, setProblem] = useState<Problem | undefined>(error ? (problems[error] ?? 'failed') : undefined)
@@ -66,9 +70,21 @@ export function GoogleSignIn({ returnTo, error }: { returnTo?: string; error?: s
         </p>
       )}
       {options.data?.google && (
-        <Button variant="outline" onClick={() => void start()} disabled={pending}>
-          {text.button}
-        </Button>
+        <>
+          <Button
+            variant="outline"
+            onClick={() => void start()}
+            disabled={pending}
+            aria-describedby={inTelegram() ? 'google-hint' : undefined}
+          >
+            {text.button}
+          </Button>
+          {inTelegram() && (
+            <p id="google-hint" className="text-sm text-muted">
+              {invited ? text.inTelegramInvited : text.inTelegram}
+            </p>
+          )}
+        </>
       )}
     </>
   )
