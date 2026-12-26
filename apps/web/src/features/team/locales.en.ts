@@ -48,6 +48,8 @@ export const en = {
     sharing: 'You will work with the team’s contacts, deals, tasks and messages.',
     accept: 'Join the team',
     decline: 'Not now',
+    copy: 'Copy invite link',
+    link: 'Invite link',
     errors: {
       WRONG_EMAIL: 'The invitation is for another email address.',
       HAS_DATA:

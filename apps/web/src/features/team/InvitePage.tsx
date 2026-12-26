@@ -8,6 +8,7 @@ import { authClient } from '../../lib/auth.ts'
 import { forgetInvite, onInviteOpened, pendingInvite } from '../../lib/pending-invite.ts'
 import { useDocumentTitle } from '../../lib/title.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
+import { CopyInviteLink } from './CopyInviteLink.tsx'
 
 const refusals = [
   'WRONG_EMAIL',
@@ -168,6 +169,8 @@ function Invitation({ token }: { token: string | null }) {
         <div className="mt-6 flex flex-col gap-4 rounded-xl border border-line bg-surface p-6 text-sm">
           <h1 className="text-lg font-semibold">{t('team.invite.title')}</h1>
           {body()}
+          {/* Not for a link that no longer works, which is forgotten. */}
+          {token && !loading && (status === 'ok' || (info.isError && !malformed)) && <CopyInviteLink token={token} />}
         </div>
       </main>
     </div>
