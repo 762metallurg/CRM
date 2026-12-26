@@ -1,7 +1,7 @@
-import { and, desc, eq, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { ProviderError } from '../../integrations/channel.ts'
-import { GoogleError } from '../../integrations/google/http.ts'
 import type { Db } from '../../platform/db.ts'
+import { replyRecipients } from './email-recipients.ts'
 import { dropIfEmpty, joinThread, lockMail } from './email-store.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
@@ -31,37 +31,16 @@ export async function sendEmail(
   const { email } = messaging
   if (!found || !email) throw new ProviderError('UNAVAILABLE')
   const { message: saved, from } = found
+  const thisMessage = and(eq(message.workspaceId, saved.workspaceId), eq(message.id, saved.id))
 
-  // What it answers: the latest message before it that the other side has, or else whatever was there.
-  const earlier = await db
-    .select({
-      direction: message.direction,
-      status: message.status,
-      subject: message.subject,
-      rfcMessageId: message.rfcMessageId,
-      references: message.rfcReferences,
-      from: message.fromAddress,
-      to: message.toAddresses,
-    })
-    .from(message)
-    .where(
-      and(
-        eq(message.workspaceId, saved.workspaceId),
-        eq(message.conversationId, saved.conversationId),
-        lt(message.id, saved.id),
-      ),
-    )
-    .orderBy(desc(message.id))
-    .limit(50)
-  const answered = earlier.find((one) => one.status === 'sent' || one.status === 'received')
-  const addressed = answered ?? earlier.find((one) => one.to?.length)
-
+  const { answered, to: recipients } = await replyRecipients(db, {
+    workspaceId: saved.workspaceId,
+    conversationId: saved.conversationId,
+    own: from,
+    before: saved.id,
+  })
   // Set on a new email, and kept from the first attempt of a reply.
-  const to = saved.toAddresses?.length
-    ? saved.toAddresses
-    : addressed?.direction === 'in' && addressed.from
-      ? [addressed.from]
-      : (addressed?.to ?? [])
+  const to = saved.toAddresses?.length ? saved.toAddresses : recipients
   if (to.length === 0) throw new ProviderError('UNAVAILABLE')
   const subject = saved.subject ?? replySubject(answered?.subject ?? found.subject ?? '')
   const inReplyTo = answered?.rfcMessageId ?? null
@@ -73,7 +52,7 @@ export async function sendEmail(
   await db
     .update(message)
     .set({ subject, toAddresses: to, fromAddress: from, inReplyTo, rfcReferences: references, rfcMessageId })
-    .where(eq(message.id, saved.id))
+    .where(thisMessage)
 
   let sent: { externalId: string; threadId: string }
   try {
@@ -89,7 +68,7 @@ export async function sendEmail(
     })
   } catch (error) {
     // Refused, so nothing went. A new token is fetched for the next attempt, which is the sender's to make.
-    if (error instanceof GoogleError && error.status === 401) {
+    if (error instanceof ProviderError && error.code === 'INVALID_TOKEN') {
       await email.accessToken(accountId, { fresh: true }).catch(() => {})
     }
     throw error
@@ -111,21 +90,18 @@ export async function sendEmail(
         ),
       )
     for (const copy of copies) {
-      await tx.delete(message).where(eq(message.id, copy.id))
-      await dropIfEmpty(tx, copy.conversationId)
+      await tx.delete(message).where(and(eq(message.workspaceId, saved.workspaceId), eq(message.id, copy.id)))
+      await dropIfEmpty(tx, saved.workspaceId, copy.conversationId)
     }
     await tx
       .update(message)
       .set({ externalId: sent.externalId, status: 'sent', error: null, statusAt: sql`now()` })
-      .where(eq(message.id, saved.id))
+      .where(thisMessage)
     // Read again: a sync may have moved it to the thread's conversation.
-    const [current] = await tx
-      .select({ conversationId: message.conversationId })
-      .from(message)
-      .where(eq(message.id, saved.id))
+    const [current] = await tx.select({ conversationId: message.conversationId }).from(message).where(thisMessage)
     return joinThread(
       tx,
-      { id: accountId },
+      { id: accountId, workspaceId: saved.workspaceId },
       { messageId: saved.id, conversationId: current?.conversationId ?? saved.conversationId, threadId: sent.threadId },
     )
   })
@@ -136,7 +112,7 @@ export async function sendEmail(
   // Gmail may give it another `Message-ID`, which a later reply has to name. Not worth failing a sent email.
   try {
     const copy = await email.adapter.get(await email.accessToken(accountId), sent.externalId)
-    if (copy?.messageId) await db.update(message).set({ rfcMessageId: copy.messageId }).where(eq(message.id, saved.id))
+    if (copy?.messageId) await db.update(message).set({ rfcMessageId: copy.messageId }).where(thisMessage)
   } catch {
     console.error('The sent email could not be read back')
   }

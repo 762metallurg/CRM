@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { ServiceContext } from '../../platform/context.ts'
 // A read-only join, for the names of the people a meeting is with.
 import { contact } from '../contacts/schema.ts'
+import { notEnded } from './ended.ts'
 import { calendarEvent, calendarEventContact, testPrefix } from './schema.ts'
 
 const day = 86_400_000
@@ -66,7 +67,7 @@ export async function listMeetings(ctx: ServiceContext, { from, to }: { from: st
 }
 
 /** What has not ended yet with one contact, the soonest first. */
-export async function upcomingMeetings(ctx: ServiceContext, contactId: string) {
+export async function upcomingMeetings(ctx: ServiceContext, contactId: string, now = new Date()) {
   const rows = await ctx.db
     .select(columns)
     .from(calendarEventContact)
@@ -75,7 +76,7 @@ export async function upcomingMeetings(ctx: ServiceContext, contactId: string) {
       and(
         eq(calendarEventContact.workspaceId, ctx.workspaceId),
         eq(calendarEventContact.contactId, contactId),
-        gt(calendarEvent.endsAt, sql`now()`),
+        notEnded(now),
       ),
     )
     .orderBy(asc(calendarEvent.startsAt), asc(calendarEvent.id))

@@ -2,9 +2,12 @@ import type { Locale } from '@nytka/shared/constants'
 import { useQuery } from '@tanstack/react-query'
 import type { inferOutput } from '@trpc/tanstack-react-query'
 import { useTranslation } from 'react-i18next'
-import { addDays, dayOf, timeOf } from '../../lib/due.ts'
+import { addDays, timeOf } from '../../lib/due.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { formatDay } from '../tasks/format.ts'
+import { meetingSpan } from './span.ts'
+
+export { meetingSpan }
 
 export type Meeting = inferOutput<typeof trpc.calendar.list>[number]
 
@@ -21,14 +24,6 @@ export const useMeetings = (from: string, to: string) => useQuery(trpc.calendar.
 
 export const useUpcomingMeetings = (contactId: string) =>
   useQuery(trpc.calendar.upcoming.queryOptions({ contactId }, fresh))
-
-/** The first and last day a meeting is on. An all-day one has dates of its own, the same in every zone. */
-export function meetingSpan({ startsAt, endsAt, allDay }: Pick<Meeting, 'startsAt' | 'endsAt' | 'allDay'>) {
-  if (allDay) return { first: startsAt.slice(0, 10), last: addDays(endsAt.slice(0, 10), -1) }
-  // One that ends at midnight is not on the next day.
-  const end = Math.max(Date.parse(startsAt), Date.parse(endsAt) - 1)
-  return { first: dayOf(new Date(startsAt)), last: dayOf(new Date(end)) }
-}
 
 /** The meetings of each day between two days, those filling the day first, then by the clock. */
 export function meetingsByDay(meetings: Meeting[], from: string, to: string) {

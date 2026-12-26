@@ -78,6 +78,8 @@ export const en = {
     from: 'From {{address}}',
     to: 'To {{address}}',
     cc: 'Cc {{address}}',
+    replyTo: 'Your reply goes to {{to}}',
+    replyElsewhere: 'The sender asked for this. It is not the address the letter came from: {{from}}.',
   },
   emailError: {
     BLOCKED: 'Gmail refused to send this email.',
@@ -235,6 +237,8 @@ export const uk: Omit<typeof en, Plural> & {
     from: 'Від {{address}}',
     to: 'Кому {{address}}',
     cc: 'Копія {{address}}',
+    replyTo: 'Відповідь піде на {{to}}',
+    replyElsewhere: 'Так просить відправник. Лист надійшов з іншої адреси: {{from}}.',
   },
   emailError: {
     BLOCKED: 'Gmail відмовився надсилати цей лист.',

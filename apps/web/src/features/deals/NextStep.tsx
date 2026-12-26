@@ -28,10 +28,14 @@ export function NextStep({ deal, className }: { deal: Pick<Card, 'status' | 'nex
   const { t, i18n } = useTranslation()
   if (deal.status !== 'open') return null
   const step = deal.nextStep
-  const overdue = !!step && isOverdue(step)
-  const Icon = !step ? TriangleAlert : overdue ? CalendarClock : Calendar
+  // A meeting that has started is going on, not late.
+  const overdue = step?.kind === 'task' && isOverdue(step)
+  const Icon = !step ? TriangleAlert : overdue || step.kind === 'meeting' ? CalendarClock : Calendar
   const when = step && formatDue(step, i18n.language as Locale)
-  const title = step?.title
+  const title =
+    step?.kind === 'meeting'
+      ? t('deals.next.meeting', { title: step.title || t(step.test ? 'meetings.testTitle' : 'meetings.noTitle') })
+      : step?.title
   return (
     <p
       className={cn(

@@ -107,6 +107,8 @@ export const message = pgTable(
     fromAddress: text('from_address'),
     toAddresses: text('to_addresses').array(),
     ccAddresses: text('cc_addresses').array(),
+    /** The `Reply-To` header: where the sender asks for answers to go. */
+    replyToAddresses: text('reply_to_addresses').array(),
     /** Null until the provider has accepted an outgoing message. */
     externalId: text('external_id'),
     /** The sender's own key for an outgoing message: see `messageSendSchema`. */

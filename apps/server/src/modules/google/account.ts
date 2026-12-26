@@ -127,6 +127,8 @@ export async function connectGoogle(
     if (old) await endGrant(google, old)
     await forgetUpcoming(ctx.db, ctx.workspaceId, saved.replaced.id)
   }
+  // Without the calendar permission nothing would ever correct them again.
+  if (!featuresOf(scopes).calendar) await forgetUpcoming(ctx.db, ctx.workspaceId, saved.id)
   try {
     await google.requestSync(saved.id)
   } catch (error) {

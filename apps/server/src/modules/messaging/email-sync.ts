@@ -99,39 +99,45 @@ export async function syncMail(
   const changed = new Set<string>()
   let fetches = fetchesPerRun
 
-  /** False when the run's share of fetches ran out before the end. */
+  /**
+   * Copies oldest first: a thread then takes its subject and name from its first letter, and each later one counts
+   * as it comes. False when the run's share of fetches ran out before the end.
+   */
   async function copy(group: string[], after: Date, live: boolean) {
+    // The search lists the newest first, so every page is read before anything is fetched.
+    const found: string[] = []
     let pageToken: string | undefined
     do {
       const page = await adapter.find(await account.accessToken(), { addresses: group, after, pageToken })
       pageToken = page.nextPageToken ?? undefined
-      if (page.ids.length === 0) continue
-      const saved = await db
-        .select({ externalId: message.externalId })
-        .from(message)
-        .innerJoin(conversation, eq(conversation.id, message.conversationId))
-        .where(
-          and(
-            eq(message.workspaceId, account.workspaceId),
-            eq(conversation.accountId, account.id),
-            inArray(message.externalId, page.ids),
-          ),
-        )
-      const have = new Set(saved.map((row) => row.externalId))
-      for (const id of page.ids) {
-        if (have.has(id) || skipped.has(id)) continue
-        if (fetches === 0) return false
-        fetches--
-        const email = await adapter.get(await account.accessToken(), id)
-        // Gmail's search is looser than an exact match, so what it returns is checked again.
-        if (!email || !counterpart(email, book, isOutgoing(account, email))) {
-          skipped.add(id)
-          continue
-        }
-        const conversationId = await storeEmail(db, account, email, book, live)
-        if (conversationId) changed.add(conversationId)
-      }
+      found.push(...page.ids)
     } while (pageToken)
+    if (found.length === 0) return true
+    const saved = await db
+      .select({ externalId: message.externalId })
+      .from(message)
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .where(
+        and(
+          eq(message.workspaceId, account.workspaceId),
+          eq(conversation.accountId, account.id),
+          inArray(message.externalId, found),
+        ),
+      )
+    const have = new Set(saved.map((row) => row.externalId))
+    for (const id of found.reverse()) {
+      if (have.has(id) || skipped.has(id)) continue
+      if (fetches === 0) return false
+      fetches--
+      const email = await adapter.get(await account.accessToken(), id)
+      // Gmail's search is looser than an exact match, so what it returns is checked again.
+      if (!email || !counterpart(email, book, isOutgoing(account, email))) {
+        skipped.add(id)
+        continue
+      }
+      const conversationId = await storeEmail(db, account, email, book, live)
+      if (conversationId) changed.add(conversationId)
+    }
     return true
   }
 

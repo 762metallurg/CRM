@@ -1,9 +1,9 @@
 // The RFC 5322 text of an outgoing email. Every value that goes into a header is checked or encoded here, so that
 // nothing typed by a person or copied from someone's mail can add a header of its own.
+import { sendableEmail } from '@nytka/shared'
 import type { OutgoingEmail } from '../email.ts'
 import { oneLine } from './text.ts'
 
-const plainAddress = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/
 const messageId = /^<[!-;=?-~]+>$/
 /** Enough to keep a thread together; a long one would make an ever longer header. */
 const maxReferences = 20
@@ -11,7 +11,7 @@ const maxReferences = 20
 export class UnsendableAddress extends Error {}
 
 function address(value: string) {
-  if (!plainAddress.test(value)) throw new UnsendableAddress()
+  if (!sendableEmail.test(value)) throw new UnsendableAddress()
   return value
 }
 

@@ -174,6 +174,36 @@ describe('copying mail', () => {
     expect(new Set(box.fetched).size).toBe(box.fetched.length)
   })
 
+  it('counts every new letter of a thread and names it after the first', async () => {
+    const { own, sync, addContact, mail, chats } = await setUp()
+    const from = address('two')
+    await addContact('Двоє', from)
+    const first = mail({ from: `"Перший Підпис" <${from}>`, to: own, subject: 'Договір', sentAt: ago(2 * day) })
+    mail({ from: `"Пізніший" <${from}>`, to: own, threadId: first.threadId, subject: 'Re: Договір', sentAt: ago(day) })
+    await sync()
+    // Copied for the first time: named after the first letter, and nothing is unread.
+    expect(await chats()).toMatchObject([{ subject: 'Договір', unread: 0 }])
+    for (const minutes of [2, 1]) mail({ from, to: own, threadId: first.threadId, sentAt: ago(minutes * 60_000) })
+    await sync()
+    expect(await chats()).toMatchObject([{ subject: 'Договір', unread: 2 }])
+  })
+
+  it('does not mark unread what is older than our last answer, however late it turns up', async () => {
+    const { own, sync, addContact, mail, chats, messages } = await setUp()
+    const from = address('slow')
+    await addContact('Повільно', from)
+    const first = mail({ from, to: own, sentAt: ago(day) })
+    await sync()
+    const threadId = first.threadId
+    mail({ from: own, to: from, threadId, labels: ['SENT'], sentAt: ago(10 * 60_000), text: 'відповідь' })
+    await sync()
+    mail({ from, to: own, threadId, sentAt: ago(30 * 60_000), text: 'запізнілий' })
+    await sync()
+    const [chat] = await chats()
+    expect(chat).toMatchObject({ unread: 0, lastDirection: 'out' })
+    expect(await messages(chat?.id as string)).toHaveLength(3)
+  })
+
   it('looks again at what it passed over once another address is saved', async () => {
     const { own, sync, addContact, mail, chats } = await setUp()
     const first = address('first')
@@ -218,6 +248,13 @@ describe('copying mail', () => {
     const marked = () => db.select().from(mailSyncedAddress).where(eq(mailSyncedAddress.accountId, accountId))
     await sync()
     expect(await count()).toBe(80)
+    // The oldest go first.
+    const [oldest] = await db
+      .select({ at: sql<string>`min(${message.sentAt})` })
+      .from(message)
+      .innerJoin(conversation, eq(conversation.id, message.conversationId))
+      .where(eq(conversation.accountId, accountId))
+    expect(Date.parse(oldest?.at as string)).toBeLessThan(Date.now() - day - 128_000)
     expect(await marked()).toEqual([])
     await sync()
     expect(await count()).toBe(130)
@@ -336,6 +373,62 @@ describe('sending', () => {
     expect(await api.email.send(input)).toEqual(first)
     await send()
     expect(box.sent).toHaveLength(1)
+  })
+
+  it('answers to the Reply-To address, and says so beforehand', async () => {
+    const { own, api, box, sync, addContact, mail, chats, send } = await setUp()
+    const from = address('form')
+    const elsewhere = 'sales+deals@client.example'
+    await addContact('Форма', from)
+    mail({ from, to: own, replyTo: `"Відділ" <${elsewhere}>` })
+    await sync()
+    const id = (await chats())[0]?.id as string
+    expect((await api.conversations.get({ id })).reply).toEqual({ to: [elsewhere], insteadOf: from })
+    await api.conversations.send({ conversationId: id, text: 'Так', clientKey: randomUUID() })
+    await send()
+    expect(parseRaw(box.sent[0]?.raw as string).headers.To).toBe(elsewhere)
+  })
+
+  it.each(['пошта@укр.укр', 'own'])('passes over a Reply-To it should not use (%s)', async (kind) => {
+    const { own, api, box, sync, addContact, mail, chats, send } = await setUp()
+    const from = address('odd')
+    await addContact('Дивна', from)
+    mail({ from, to: own, replyTo: kind === 'own' ? own : kind })
+    await sync()
+    const id = (await chats())[0]?.id as string
+    expect((await api.conversations.get({ id })).reply).toEqual({ to: [from], insteadOf: null })
+    await api.conversations.send({ conversationId: id, text: 'Так', clientKey: randomUUID() })
+    await send()
+    expect(parseRaw(box.sent[0]?.raw as string).headers.To).toBe(from)
+  })
+
+  it('writes to any saved address that can stand in a header, and to no other', async () => {
+    const { api, box, addContact, send } = await setUp()
+    // Saved on contacts alike; only the first is ASCII.
+    const odd = `a..b-${randomUUID().slice(0, 8)}@client.example`
+    const cyrillic = 'олена@пошта.укр'
+    const { id: contactId } = await addContact('Адреси', odd, cyrillic)
+    const letter = { contactId, subject: 's', text: 't' }
+    await api.email.send({ ...letter, to: odd, clientKey: randomUUID() })
+    await send()
+    expect(parseRaw(box.sent[0]?.raw as string).headers.To).toBe(odd)
+    for (const to of [cyrillic, `${odd}\r\nBcc: x@evil.example`, `${odd},x@evil.example`]) {
+      await expect(api.email.send({ ...letter, to, clientKey: randomUUID() })).rejects.toThrow('invalid_format')
+    }
+  })
+
+  it('fetches a new token when Gmail refuses the one it had', async () => {
+    const { api, box, addContact, messages, send } = await setUp()
+    const to = address('expired')
+    const { id: contactId } = await addContact('Токен', to)
+    box.sendStatus = 401
+    const tokens = () => fake.calls.filter((call) => call === 'POST /token').length
+    const { conversationId } = await api.email.send({ contactId, to, subject: 's', text: 't', clientKey: randomUUID() })
+    const before = tokens()
+    await send()
+    expect((await messages(conversationId))[0]).toMatchObject({ status: 'failed', error: 'INVALID_TOKEN' })
+    // One for the attempt, and a fresh one for the next.
+    expect(tokens() - before).toBe(2)
   })
 
   it('refuses an address the contact does not have', async () => {

@@ -147,6 +147,7 @@ export async function simulateEmail(
     to: [{ address: to, name: null }],
     cc: [],
     bcc: [],
+    replyTo: [],
     sent: false,
     subject: input.conversationId ? `Re: ${subject}` : (subject as string),
     text: input.text,

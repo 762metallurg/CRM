@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn.ts'
 import { dayOf, timeOf } from '../../lib/due.ts'
 import { formatShortDay } from '../tasks/format.ts'
 import { type Meeting, meetingSpan, useMeetingTitle } from './data.ts'
+import { timeToday } from './span.ts'
 import { TestBadge } from './TestBadge.tsx'
 
 // The dialog's library is kept off the first screen.
@@ -32,12 +33,14 @@ export function MeetingList({ meetings, labelledBy, dated }: Props) {
         {meetings.map((meeting) => {
           const { first } = meetingSpan(meeting)
           const today = dayOf()
-          const time = meeting.allDay
-            ? t('meetings.allDay')
-            : // One that began on an earlier day has no start to show for today.
-              !dated && first < today
-              ? t('meetings.allDay')
-              : `${timeOf(meeting.startsAt)}–${timeOf(meeting.endsAt)}`
+          // A dated row is for one meeting as a whole; the others are about today.
+          const when = dated && !meeting.allDay ? null : timeToday(meeting, today)
+          const time =
+            !when || when.key === 'range'
+              ? `${timeOf(meeting.startsAt)}–${timeOf(meeting.endsAt)}`
+              : when.key === 'until'
+                ? t('meetings.until', { time: when.to })
+                : t('meetings.allDay')
           const over = Date.parse(meeting.endsAt) < Date.now() && !meeting.allDay
           const names = meeting.contacts.map((contact) => contact.name).join(', ')
           return (

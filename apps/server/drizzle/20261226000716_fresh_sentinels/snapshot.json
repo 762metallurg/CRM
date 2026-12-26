@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f5781031-3e34-4b4e-b926-47cd5c7b8c40",
+  "prevIds": [
+    "b7def048-1c46-41f9-b3ae-05f8457fd1b6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "reply_to_addresses"
+      ],
+      "writes": [
+        "s|col|public.message.reply_to_addresses",
+        "n|col|public.message.reply_to_addresses",
+        "e|col|public.message.reply_to_addresses"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "reply_to_addresses",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -5,13 +5,16 @@ import type {
   dealStatusSchema,
   dealUpdateSchema,
 } from '@nytka/shared'
-import { boardColumnSize, maxDealContacts, normalizeText } from '@nytka/shared'
+import { boardColumnSize, maxDealContacts, normalizeText, timeZone } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
-import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
+import { type AnyColumn, and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
 import type { SelectedFields } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
+import { notEnded } from '../calendar/index.ts'
+// Read-only joins: a meeting with a deal's contact is a next step of the deal.
+import { calendarEvent, calendarEventContact, testPrefix } from '../calendar/schema.ts'
 import { assertCompany, findOrCreateCompany, matchesSearch, touchContact } from '../contacts/index.ts'
 // Read-only joins, for showing names and each deal's next step.
 import { company, contact } from '../contacts/schema.ts'
@@ -25,17 +28,33 @@ const byTitle = sql`${deal.title} collate "uk-x-icu"`
 const notFound = () => new TRPCError({ code: 'NOT_FOUND' })
 
 export interface NextStep {
+  kind: 'task' | 'meeting'
   id: string
+  /** Empty for a meeting with no name. */
   title: string
+  /** A task's due day and time; a meeting's day when it lasts all day, else its start. */
   dueOn: string | null
   dueAt: string | null
+  /** A meeting made up by the simulator. */
+  test: boolean
 }
 
 const openTaskOfDeal = sql`${task.workspaceId} = ${deal.workspaceId} and ${task.dealId} = ${deal.id}
   and ${task.doneAt} is null and ${task.deletedAt} is null
   and not exists (select 1 from ${contact} where ${contact.id} = ${task.contactId} and ${contact.deletedAt} is not null)`
 
-const columns = {
+/** A meeting still ahead, or going on, with one of the deal's contacts. */
+const openMeetingOfDeal = () => sql`${calendarEvent.workspaceId} = ${deal.workspaceId} and ${notEnded()} and exists (
+  select 1 from ${calendarEventContact}
+  inner join ${dealContact} on ${dealContact.workspaceId} = ${calendarEventContact.workspaceId}
+    and ${dealContact.contactId} = ${calendarEventContact.contactId}
+  inner join ${contact} on ${contact.id} = ${dealContact.contactId} and ${contact.deletedAt} is null
+  where ${calendarEventContact.workspaceId} = ${deal.workspaceId}
+    and ${calendarEventContact.eventId} = ${calendarEvent.id} and ${dealContact.dealId} = ${deal.id})`
+
+const moment = (column: AnyColumn) => sql`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+
+const columns = () => ({
   id: deal.id,
   title: deal.title,
   amount: deal.amount,
@@ -51,15 +70,31 @@ const columns = {
   expectedCloseOn: deal.expectedCloseOn,
   lastActivityAt: deal.lastActivityAt,
   createdAt: deal.createdAt,
-  /** The open task due soonest. An open deal without one is flagged. */
-  nextStep: sql<NextStep | null>`(select json_build_object('id', ${task.id}, 'title', ${task.title},
-    'dueOn', ${task.dueOn}, 'dueAt', to_char(${task.dueAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
-    from ${task} where ${openTaskOfDeal} order by ${task.dueOn} nulls last, ${task.dueAt} nulls first, ${task.id} limit 1)`,
-}
+  /**
+   * The open task or meeting that comes soonest, in the order of days and then times; a date-only one comes first
+   * on its day, and an undated task last. An open deal without either is flagged.
+   */
+  nextStep: sql<NextStep | null>`(select step from (
+    select json_build_object('kind', 'task', 'id', ${task.id}, 'title', ${task.title}, 'dueOn', ${task.dueOn},
+        'dueAt', ${moment(task.dueAt)}, 'test', false) as step,
+      ${task.dueOn} as day, ${task.dueAt} as at, ${task.id} as id
+    from ${task} where ${openTaskOfDeal}
+    union all
+    select json_build_object('kind', 'meeting', 'id', ${calendarEvent.id}, 'title', ${calendarEvent.title},
+        'dueOn', case when ${calendarEvent.allDay} then (${calendarEvent.startsAt} at time zone 'UTC')::date end,
+        'dueAt', case when not ${calendarEvent.allDay} then ${moment(calendarEvent.startsAt)} end,
+        'test', starts_with(${calendarEvent.externalId}, ${testPrefix})),
+      case when ${calendarEvent.allDay} then (${calendarEvent.startsAt} at time zone 'UTC')::date
+        else (${calendarEvent.startsAt} at time zone ${timeZone})::date end,
+      case when not ${calendarEvent.allDay} then ${calendarEvent.startsAt} end,
+      ${calendarEvent.id}
+    from ${calendarEvent} where ${openMeetingOfDeal()}
+  ) as steps order by day nulls last, at nulls first, id limit 1)`,
+})
 
 const selectDeals = <T extends SelectedFields>(ctx: ServiceContext, extra: T) =>
   ctx.db
-    .select({ ...columns, ...extra })
+    .select({ ...columns(), ...extra })
     .from(deal)
     .innerJoin(stage, eq(stage.id, deal.stageId))
     .leftJoin(company, and(eq(company.id, deal.companyId), isNull(company.deletedAt)))
@@ -183,7 +218,11 @@ export async function listDeals(ctx: ServiceContext, input: z.infer<typeof dealL
               and ${dealContact.dealId} = ${deal.id} and ${dealContact.contactId} = ${input.contactId})`
           : undefined,
         input.noNextStep
-          ? and(eq(deal.status, 'open'), sql`not exists (select 1 from ${task} where ${openTaskOfDeal})`)
+          ? and(
+              eq(deal.status, 'open'),
+              sql`not exists (select 1 from ${task} where ${openTaskOfDeal})`,
+              sql`not exists (select 1 from ${calendarEvent} where ${openMeetingOfDeal()})`,
+            )
           : undefined,
         after ? sort.after(...after) : undefined,
       ),

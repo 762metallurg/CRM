@@ -19,6 +19,7 @@ import { user } from '../identity/index.ts'
 import { recordMessage, relinkMessages } from '../timeline/index.ts'
 import { stuck } from './delivery.ts'
 import { simulateEmail } from './email-compose.ts'
+import { replyRecipients } from './email-recipients.ts'
 import { receive } from './inbound.ts'
 import type { Messaging } from './runtime.ts'
 import { conversation, integrationAccount, message } from './schema.ts'
@@ -103,7 +104,19 @@ export async function getConversation(ctx: ServiceContext, id: string) {
   const [row] = await selectConversations(ctx).where(own(ctx, id))
   if (!row) throw notFound()
   const { sortValue: _, ...item } = row
-  return item
+  if (item.subject === null) return { ...item, reply: null }
+  const [account] = await ctx.db
+    .select({ address: integrationAccount.externalId })
+    .from(conversation)
+    .innerJoin(integrationAccount, eq(integrationAccount.id, conversation.accountId))
+    .where(own(ctx, id))
+  const { to, insteadOf } = await replyRecipients(ctx.db, {
+    workspaceId: ctx.workspaceId,
+    conversationId: id,
+    own: account?.address ?? '',
+  })
+  /** Where a reply to an email thread would go. */
+  return { ...item, reply: to.length ? { to, insteadOf } : null }
 }
 
 export async function conversationCounts(ctx: ServiceContext) {

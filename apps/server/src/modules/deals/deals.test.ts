@@ -211,6 +211,8 @@ describe('deals', () => {
       due: { on: '2027-01-02', at: '2027-01-02T09:00:00.000Z' },
     })
     expect((await api.deals.get({ id })).nextStep).toEqual({
+      kind: 'task',
+      test: false,
       id: soon.id,
       title: 'Дзвінок',
       dueOn: '2027-01-02',
