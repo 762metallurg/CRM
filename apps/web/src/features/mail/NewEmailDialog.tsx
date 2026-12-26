@@ -100,9 +100,12 @@ function EmailForm({ open, onOpenChange, contactId }: Props) {
       ? t('mail.noAddress')
       : submitted && !recipient
         ? t('mail.noContact')
-        : send.isError
-          ? t(`mail.${refusal(send.error.message)}`)
-          : undefined
+        : // An address can be saved on a contact and still not be one that mail can be sent to.
+          submitted && to && !emailSendSchema.shape.to.safeParse(to).success
+          ? t('mail.badAddress')
+          : send.isError
+            ? t(`mail.${refusal(send.error.message)}`)
+            : undefined
 
   function submit() {
     setSubmitted(true)

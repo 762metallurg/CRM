@@ -1,5 +1,7 @@
 // A task is due on a calendar day, and optionally at a time of it, both as the workspace's clock shows them.
-export const timeZone = 'Europe/Kyiv'
+import { timeZone } from '@nytka/shared/constants'
+
+export { timeZone }
 
 const parts = (date: Date) =>
   Object.fromEntries(

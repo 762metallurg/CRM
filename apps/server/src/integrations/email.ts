@@ -19,6 +19,8 @@ export interface EmailMessage {
   cc: EmailAddress[]
   /** Only ever known for mail the account itself sent. */
   bcc: EmailAddress[]
+  /** Where the sender asks for answers to go, if the letter says. */
+  replyTo: EmailAddress[]
   /** The account's owner sent it. */
   sent: boolean
   subject: string

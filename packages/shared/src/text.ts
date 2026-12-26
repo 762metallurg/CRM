@@ -38,6 +38,12 @@ export const emailPattern = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
 export const isEmail = (value: string) => emailPattern.test(value)
 
 /**
+ * An address that may stand in a header of an outgoing email: ASCII, with no space, comma, bracket or line break
+ * that could add an address or a header of its own.
+ */
+export const sendableEmail = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/
+
+/**
  * At least five digits; letters are allowed for extensions ("доб. 12"). A spreadsheet's "3,80671E+11" has lost
  * the number's last digits and is not one.
  */

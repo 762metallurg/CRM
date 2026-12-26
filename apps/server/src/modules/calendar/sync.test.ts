@@ -13,6 +13,7 @@ import { createGoogle } from '../google/runtime.ts'
 import { googleAccount } from '../google/schema.ts'
 import { syncAccount } from '../google/sync.ts'
 import { createMessaging } from '../messaging/index.ts'
+import { upcomingMeetings } from './queries.ts'
 import { calendarEvent } from './schema.ts'
 
 const db = createDb(testDatabaseUrl())
@@ -60,12 +61,12 @@ async function setUp(events: FakeEvent[] = []) {
   box.events.push(...events)
   const ctx = { db, workspaceId: workspace.workspaceId, userId: workspace.userId }
 
-  async function connect() {
+  async function connect(scopes: string[] = [googleScopes.calendar]) {
     const verifier = randomUUID()
     const redirectUri = 'http://crm.example/oauth/google/callback'
     const challenge = (await import('../../integrations/google/oauth.ts')).challengeOf(verifier)
     const consentUrl = `http://fake/?redirect_uri=${encodeURIComponent(redirectUri)}&code_challenge=${challenge}`
-    const back = new URL(fake.approve(consentUrl, { email, scopes: [googleScopes.calendar] }))
+    const back = new URL(fake.approve(consentUrl, { email, scopes }))
     const code = back.searchParams.get('code') as string
     const result = await connectGoogle(ctx, { google, messaging }, { code, verifier, redirectUri })
     expect(result).toBe('connected')
@@ -178,6 +179,15 @@ describe('copying meetings', () => {
   })
 })
 
+describe('losing the calendar permission', () => {
+  it('forgets what was upcoming when connected again without it', async () => {
+    const t = await setUp([meeting('past', -3), meeting('next', 2)])
+    await t.sync()
+    await t.connect([googleScopes.mailRead])
+    expect(await t.titles()).toEqual(['past'])
+  })
+})
+
 describe('matching contacts', () => {
   it('links attendees and the organizer by address, once on each timeline', async () => {
     const t = await setUp([
@@ -231,6 +241,74 @@ describe('matching contacts', () => {
     t.box.events.length = 0
     await t.sync()
     expect(await t.timeline(person.id)).toHaveLength(0)
+  })
+
+  it('shows one entry for a meeting on a company’s timeline, naming everyone', async () => {
+    const t = await setUp([meeting('demo', 1, withPeople('a@acme.example', 'b@acme.example'))])
+    const person = (name: string, value: string) =>
+      t.api.contacts.create({ name, companyName: 'Acme', channels: [{ kind: 'email', value }] })
+    const a = await person('Анна', 'a@acme.example')
+    const b = await person('Борис', 'b@acme.example')
+    await t.sync()
+    const companyId = (await t.api.contacts.get({ id: a.id })).companyId as string
+    const onCompany = async () =>
+      (await t.api.timeline.list({ record: { companyId } })).items.filter((item) => item.type === 'meeting')
+    expect(await onCompany()).toMatchObject([{ contactName: 'Анна, Борис' }])
+    expect(await t.timeline(a.id)).toHaveLength(1)
+    expect(await t.timeline(b.id)).toHaveLength(1)
+    // Whichever of them is left still carries it.
+    for (const [gone, left] of [
+      [a, 'Борис'],
+      [b, 'Анна'],
+    ] as const) {
+      await t.api.contacts.delete({ ids: [gone.id] })
+      expect(await onCompany()).toMatchObject([{ contactName: left }])
+      await t.api.contacts.restore({ ids: [gone.id] })
+    }
+  })
+
+  it('counts an all-day meeting as upcoming until its day ends in Kyiv', async () => {
+    const t = await setUp([
+      meeting('all day', 1, { start: { date: dayAt(1) }, end: { date: dayAt(2) }, ...withPeople('a@client.example') }),
+    ])
+    const person = await t.contact('A', 'a@client.example')
+    await t.sync()
+    const ctx = { db, workspaceId: t.workspaceId, userId: t.userId }
+    // Kyiv is 2 or 3 hours ahead of UTC, so 20:00 UTC is still the same day there and 22:30 UTC is the next.
+    const upcoming = (days: number, time: string) =>
+      upcomingMeetings(ctx, person.id, new Date(`${dayAt(days)}T${time}Z`))
+    expect(await upcoming(1, '18:00:00')).toHaveLength(1)
+    expect(await upcoming(1, '22:30:00')).toHaveLength(0)
+  })
+
+  it('is a next step for the deals of the people it is with', async () => {
+    const t = await setUp([meeting('demo', 3, withPeople('a@client.example'))])
+    const person = await t.contact('A', 'a@client.example')
+    await t.api.pipelines.ensure({ name: 'P', stages: [{ name: 'S', probability: 10 }] })
+    const [pipeline] = await t.api.pipelines.list()
+    const stageId = pipeline?.stages[0]?.id as string
+    const { id } = await t.api.deals.create({ title: 'CRM', stageId, contactIds: [person.id] })
+    const step = async () => (await t.api.deals.get({ id })).nextStep
+    const unplanned = async () => (await t.api.deals.list({ noNextStep: true })).items.length
+    expect(await step()).toBeNull()
+    await t.sync()
+    expect(await step()).toMatchObject({ kind: 'meeting', title: 'demo', dueAt: at(3), dueOn: null, test: false })
+    expect(await unplanned()).toBe(0)
+
+    // Whichever comes first is shown; an undated task waits behind a meeting.
+    await t.api.tasks.create({ title: 'колись', dealId: id })
+    await t.api.tasks.create({ title: 'потім', dealId: id, due: { on: dayAt(5) } })
+    expect(await step()).toMatchObject({ kind: 'meeting' })
+    await t.api.tasks.create({ title: 'спершу', dealId: id, due: { on: dayAt(3) } })
+    expect(await step()).toMatchObject({ kind: 'task', title: 'спершу' })
+
+    // A meeting that is over is not a next step.
+    t.box.events.splice(0, 1, meeting('demo', -3, withPeople('a@client.example')))
+    await t.sync()
+    const { items } = await t.api.tasks.list({ dealId: id })
+    for (const task of items) await t.api.tasks.delete({ ids: [task.id] })
+    expect(await step()).toBeNull()
+    expect(await unplanned()).toBe(1)
   })
 
   it('is not seen from another workspace', async () => {

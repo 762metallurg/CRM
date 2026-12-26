@@ -7,6 +7,7 @@ export interface FakeMail {
   to: string
   cc?: string
   bcc?: string
+  replyTo?: string
   subject: string
   text: string
   sentAt: Date
@@ -114,6 +115,7 @@ export function fakeGmail(box: FakeMailbox, method: string, path: string, url: U
     To: mail.to,
     Cc: mail.cc,
     Bcc: mail.bcc,
+    'Reply-To': mail.replyTo,
     Subject: mail.subject,
     Date: mail.sentAt.toUTCString(),
     'Message-ID': mail.messageId ?? `<${mail.id}@mail.example>`,

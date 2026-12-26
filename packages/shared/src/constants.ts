@@ -89,3 +89,6 @@ export const mailHistoryDays = 30
 export const googleSyncMinutes = 2
 export const maxEmailSubjectLength = 500
 export const maxEmailLength = 20_000
+
+/** Where the workspace's days begin and end. */
+export const timeZone = 'Europe/Kyiv'

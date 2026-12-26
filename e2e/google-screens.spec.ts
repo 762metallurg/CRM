@@ -98,6 +98,7 @@ test('mail threads show their subject and address, and can be told from chats', 
   await expect(thread.getByText('From iryna@irys.example')).toBeVisible()
   const composer = page.getByRole('textbox', { name: 'Message' })
   await expect(composer).toBeFocused()
+  await expect(thread.getByText('Your reply goes to iryna@irys.example')).toBeVisible()
   await expect(composer).toHaveAttribute('placeholder', 'Reply by email…')
   await composer.fill('Thank you')
   await composer.press('Enter')
@@ -222,4 +223,20 @@ test('the command menu writes an email, to a different contact after a failure',
   const threads = (await found.json()).result.data.items
   expect(threads).toHaveLength(2)
   expect(threads[0]).toMatchObject({ contactId: other.id, subject: 'Invoice' })
+})
+
+test('an address mail cannot go to is said, and nothing is sent', async ({ page }) => {
+  await signUp(page)
+  await call(page, 'integrations.enableSimulator')
+  const contact = await call(page, 'contacts.create', {
+    name: 'Олена',
+    channels: [{ kind: 'email', value: 'олена@пошта.укр' }],
+  })
+  await page.goto(`/contacts?contact=${contact.id}`)
+  await page.getByRole('button', { name: 'Email', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'New email' })
+  await dialog.getByLabel('Subject').fill('Offer')
+  await dialog.getByLabel('Message').fill('Hello')
+  await dialog.getByRole('button', { name: 'Send' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('cannot be sent to this address')
 })

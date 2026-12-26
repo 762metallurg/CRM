@@ -135,6 +135,7 @@ export function gmailAdapter(config: GoogleConfig): EmailAdapter {
         to: parseAddresses(headerOf(payload, 'to')),
         cc: parseAddresses(headerOf(payload, 'cc')),
         bcc: parseAddresses(headerOf(payload, 'bcc')),
+        replyTo: parseAddresses(headerOf(payload, 'reply-to')),
         sent: labels.includes('SENT'),
         subject: oneLine(decodeWords(headerOf(payload, 'subject'))).toWellFormed(),
         text: cleanBody(await textOf(token, found.id, payload)),

@@ -1,5 +1,5 @@
 import { googleScopes } from '@nytka/shared'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { ProviderError } from '../../integrations/channel.ts'
 import type { SyncAccount } from '../../integrations/sync.ts'
 import type { Db } from '../../platform/db.ts'
@@ -17,7 +17,8 @@ export async function syncAccount(db: Db, deps: { google: Google; messaging: Mes
   const { setup } = google
   const found = setup && (await googleAccountById(db, accountId))
   if (!setup || !found?.sealedToken || !setup.config.allowedEmails.has(found.email)) return
-  const [state] = await db.select().from(googleAccount).where(eq(googleAccount.accountId, accountId))
+  const ofAccount = and(eq(googleAccount.workspaceId, found.workspaceId), eq(googleAccount.accountId, accountId))
+  const [state] = await db.select().from(googleAccount).where(ofAccount)
   if (!state) return
   const account: SyncAccount = {
     id: accountId,
@@ -26,7 +27,7 @@ export async function syncAccount(db: Db, deps: { google: Google; messaging: Mes
     accessToken: () => google.accessToken(accountId),
   }
   const save = (values: Partial<typeof googleAccount.$inferInsert>) =>
-    db.update(googleAccount).set(values).where(eq(googleAccount.accountId, accountId))
+    db.update(googleAccount).set(values).where(ofAccount)
 
   async function run(name: string, sync: () => Promise<string | null>, saved: (cursor: string | null) => object) {
     try {

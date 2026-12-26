@@ -1,7 +1,7 @@
 import type { Locale } from '@nytka/shared/constants'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarCheck, Plus } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { CalendarCheck, CalendarClock, Plus } from 'lucide-react'
+import { lazy, Suspense, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '../../components/ui/button.tsx'
@@ -11,10 +11,14 @@ import { useOpenRecord } from '../../lib/record.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { ContactPicker } from '../deals/ContactPicker.tsx'
 import { NextStep } from '../deals/NextStep.tsx'
+import { formatMeetingWhen, useMeetingTitle, useUpcomingMeetings } from '../meetings/data.ts'
+import { isSooner } from '../meetings/span.ts'
 import type { Task } from '../tasks/data.ts'
 import { DueLabel } from '../tasks/TaskRow.tsx'
 import { Avatar } from './Avatar.tsx'
 import type { Conversation } from './data.ts'
+
+const MeetingDialog = lazy(() => import('../meetings/MeetingDialog.tsx'))
 
 export interface ContextActions {
   onTask: () => void
@@ -107,8 +111,15 @@ function Linked({
   const contact = useQuery(trpc.contacts.get.queryOptions({ id: contactId }))
   const tasks = useQuery(trpc.tasks.list.queryOptions({ contactId, limit: 50 }))
   const deals = useQuery(trpc.deals.list.queryOptions({ contactId, status: 'open', limit: 20 }))
+  const meetings = useUpcomingMeetings(contactId)
+  const meetingTitle = useMeetingTitle()
+  const [openMeeting, setOpenMeeting] = useState(false)
   // The soonest first, as the server orders them.
-  const next = tasks.data?.items.find((task) => !task.doneAt)
+  const task = tasks.data?.items.find((one) => !one.doneAt)
+  const meeting = meetings.data?.[0]
+  // A meeting is the next step when it comes before the task, or there is none.
+  const meetingFirst = !!meeting && (!task || isSooner(meeting, task))
+  const next = meetingFirst ? undefined : task
 
   if (!contact.data)
     return contact.isError ? (
@@ -177,7 +188,20 @@ function Linked({
         <h3 id={`${id}-next`} className="text-sm font-semibold">
           {t('inbox.context.nextStep')}
         </h3>
-        {next ? (
+        {meetingFirst ? (
+          <button
+            type="button"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3 text-left text-sm hover:bg-accent-soft"
+            onClick={() => setOpenMeeting(true)}
+          >
+            <CalendarClock size={16} aria-hidden className="shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 break-words">
+              <span className="sr-only">{t('meetings.meeting')}: </span>
+              {meetingTitle(meeting)}
+            </span>
+            <span className="text-xs text-muted">{formatMeetingWhen(meeting, i18n.language as Locale)}</span>
+          </button>
+        ) : next ? (
           <button
             type="button"
             className="flex flex-wrap items-center gap-2 rounded-lg border border-line p-3 text-left text-sm hover:bg-accent-soft"
@@ -188,9 +212,14 @@ function Linked({
             <DueLabel task={next} />
           </button>
         ) : (
-          tasks.data && <p className="text-sm text-muted">{t('inbox.context.noNextStep')}</p>
+          tasks.data && meetings.data && <p className="text-sm text-muted">{t('inbox.context.noNextStep')}</p>
         )}
       </section>
+      {openMeeting && meeting && (
+        <Suspense fallback={null}>
+          <MeetingDialog meeting={meeting} onClose={() => setOpenMeeting(false)} />
+        </Suspense>
+      )}
 
       <section aria-labelledby={`${id}-deals`} className="flex flex-col gap-2">
         <h3 id={`${id}-deals`} className="text-sm font-semibold">

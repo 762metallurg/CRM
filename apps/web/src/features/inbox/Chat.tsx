@@ -198,6 +198,16 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
           </div>
         )}
         <Messages conversationId={id} name={name} email={email} connected={!blocked} />
+        {!blocked && query.data?.reply && (
+          <p className="mx-3 mb-1 text-xs text-muted [overflow-wrap:anywhere] md:mx-4">
+            {t('inbox.email.replyTo', { to: query.data.reply.to.join(', ') })}
+            {query.data.reply.insteadOf && (
+              <span className="block text-warning">
+                {t('inbox.email.replyElsewhere', { from: query.data.reply.insteadOf })}
+              </span>
+            )}
+          </p>
+        )}
         {!blocked ? (
           <Composer
             ref={(element) => {

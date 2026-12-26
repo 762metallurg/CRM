@@ -136,6 +136,12 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       : 'companyId' in record
         ? eq(activity.companyId, record.companyId)
         : eq(activity.dealId, record.dealId)
+  // Each contact at a meeting has an entry for it: a company's timeline shows one of them, naming them all.
+  const onCompany = 'companyId' in record
+  const sameMeeting = sql`from ${activity} as other
+    inner join ${contact} as person on person.id = other.contact_id and person.deleted_at is null
+    where other.workspace_id = ${activity.workspaceId} and other.company_id = ${activity.companyId}
+      and other.calendar_event_id = ${activity.calendarEventId}`
   const rows = await ctx.db
     .select({
       id: activity.id,
@@ -145,7 +151,10 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       actorName: user.name,
       authorId: note.authorId,
       contactId: activity.contactId,
-      contactName: contact.name,
+      contactName: onCompany
+        ? sql<string | null>`case when ${activity.calendarEventId} is null then ${contact.name}
+            else (select string_agg(person.name, ', ' order by person.name, person.id) ${sameMeeting}) end`
+        : contact.name,
       dealId: activity.dealId,
       dealTitle: deal.title,
       noteId: note.id,
@@ -181,6 +190,12 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
         ),
         // A deleted deal takes its entries off the company and contact timelines.
         or(isNull(activity.dealId), isNull(deal.deletedAt)),
+        onCompany
+          ? or(
+              isNull(activity.calendarEventId),
+              sql`not exists (select 1 ${sameMeeting} and other.id > ${activity.id})`,
+            )
+          : undefined,
         cursor ? lt(activity.id, decodeCursor(cursor)[1]) : undefined,
       ),
     )

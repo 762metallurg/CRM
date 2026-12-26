@@ -45,38 +45,49 @@ export const preview = (body: string, subject: string) => (body || subject).slic
 /** Gives a conversation the thread id Gmail assigned, or moves its message to the conversation that has it. */
 export async function joinThread(
   tx: Tx,
-  account: { id: string },
+  account: { id: string; workspaceId: string },
   sent: { messageId: string; conversationId: string; threadId: string },
 ) {
   const { messageId, conversationId, threadId } = sent
-  const [current] = await tx.select().from(conversation).where(eq(conversation.id, conversationId))
+  const ofWorkspace = (id: string) => and(eq(conversation.workspaceId, account.workspaceId), eq(conversation.id, id))
+  const [current] = await tx.select().from(conversation).where(ofWorkspace(conversationId))
   if (!current?.externalChatId.startsWith('new:')) return conversationId
   const [other] = await tx
     .select({ id: conversation.id, lastMessageAt: conversation.lastMessageAt })
     .from(conversation)
-    .where(and(eq(conversation.accountId, account.id), eq(conversation.externalChatId, threadId)))
+    .where(
+      and(
+        eq(conversation.workspaceId, account.workspaceId),
+        eq(conversation.accountId, account.id),
+        eq(conversation.externalChatId, threadId),
+      ),
+    )
     .for('update')
   if (!other) {
-    await tx.update(conversation).set({ externalChatId: threadId }).where(eq(conversation.id, conversationId))
+    await tx.update(conversation).set({ externalChatId: threadId }).where(ofWorkspace(conversationId))
     return conversationId
   }
-  await tx.update(message).set({ conversationId: other.id }).where(eq(message.id, messageId))
+  await tx
+    .update(message)
+    .set({ conversationId: other.id })
+    .where(and(eq(message.workspaceId, account.workspaceId), eq(message.id, messageId)))
   if (current.lastMessageAt >= other.lastMessageAt) {
     const { preview, previewKind, lastDirection, lastMessageAt } = current
     await tx
       .update(conversation)
       .set({ preview, previewKind, lastDirection, lastMessageAt })
-      .where(eq(conversation.id, other.id))
+      .where(ofWorkspace(other.id))
   }
-  await dropIfEmpty(tx, conversationId)
+  await dropIfEmpty(tx, account.workspaceId, conversationId)
   return other.id
 }
 
-export async function dropIfEmpty(tx: Tx, conversationId: string) {
+export async function dropIfEmpty(tx: Tx, workspaceId: string, conversationId: string) {
   await tx
     .delete(conversation)
     .where(
       and(
+        eq(conversation.workspaceId, workspaceId),
         eq(conversation.id, conversationId),
         sql`not exists (select 1 from ${message} where ${message.conversationId} = ${conversation.id})`,
       ),
@@ -123,7 +134,7 @@ async function adoptSent(tx: Tx, account: EmailAccount, email: EmailMessage) {
   await tx
     .update(message)
     .set({ externalId: email.externalId, rfcMessageId: email.messageId, status: 'sent', error: null })
-    .where(eq(message.id, found.id))
+    .where(and(eq(message.workspaceId, account.workspaceId), eq(message.id, found.id)))
   return joinThread(tx, account, {
     messageId: found.id,
     conversationId: found.conversationId,
@@ -216,6 +227,7 @@ export function storeEmail(
         fromAddress: email.from.address,
         toAddresses: email.to.map((one) => one.address),
         ccAddresses: email.cc.map((one) => one.address),
+        replyToAddresses: email.replyTo.map((one) => one.address),
         externalId: email.externalId,
         sentAt,
         statusAt: sentAt,
@@ -224,8 +236,23 @@ export function storeEmail(
       .returning({ id: message.id })
     if (!saved) return null
 
-    const latest = sentAt >= chat.lastMessageAt
-    if (latest) {
+    // Unread unless we have written since, whatever order the two turned up in.
+    if (live && !outgoing) {
+      await tx
+        .update(conversation)
+        .set({ unread: sql`${conversation.unread} + 1` })
+        .where(
+          and(
+            eq(conversation.workspaceId, account.workspaceId),
+            eq(conversation.id, chat.id),
+            sql`not exists (select 1 from ${message} where ${message.workspaceId} = ${account.workspaceId}
+              and ${message.conversationId} = ${chat.id} and ${message.direction} = 'out'
+              and ${message.status} <> 'failed' and ${message.sentAt} >= ${sentAt.toISOString()}::timestamptz)`,
+          ),
+        )
+    }
+
+    if (sentAt >= chat.lastMessageAt) {
       await tx
         .update(conversation)
         .set({
@@ -234,14 +261,14 @@ export function storeEmail(
           lastDirection: outgoing ? 'out' : 'in',
           lastMessageAt: sentAt,
           // Answering, from here or from Gmail, means it has been read.
-          ...(outgoing ? { unread: 0 } : live && { unread: sql`${conversation.unread} + 1` }),
+          ...(outgoing && { unread: 0 }),
         })
-        .where(eq(conversation.id, chat.id))
+        .where(and(eq(conversation.workspaceId, account.workspaceId), eq(conversation.id, chat.id)))
     }
     await tx
       .update(integrationAccount)
       .set({ lastMessageAt: sql`greatest(${integrationAccount.lastMessageAt}, ${sentAt.toISOString()}::timestamptz)` })
-      .where(eq(integrationAccount.id, account.id))
+      .where(and(eq(integrationAccount.workspaceId, account.workspaceId), eq(integrationAccount.id, account.id)))
 
     const linked = live && chat.contactId ? await markContactActive(tx, account.workspaceId, chat.contactId) : undefined
     const companyId =

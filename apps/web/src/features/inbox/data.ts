@@ -3,7 +3,8 @@ import { trpc } from '../../lib/trpc.ts'
 import type { GoogleStatus } from '../integrations/data.ts'
 import type { ReadOnlyReason } from './Composer.tsx'
 
-export type Conversation = inferOutput<typeof trpc.conversations.get>
+/** What the list and an opened chat both know. */
+export type Conversation = Omit<inferOutput<typeof trpc.conversations.get>, 'reply'>
 export type MessagePage = inferOutput<typeof trpc.conversations.messages>
 export type Message = MessagePage['items'][number]
 export type Filter = 'all' | 'unanswered' | 'telegram' | 'email'
