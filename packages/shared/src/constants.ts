@@ -95,3 +95,8 @@ export const maxEmailLength = 20_000
 
 /** Where the workspace's days begin and end. */
 export const timeZone = 'Europe/Kyiv'
+
+export const maxRuleActions = 5
+export const maxRules = 50
+export const maxIdleDays = 90
+export const maxTaskDelayDays = 30

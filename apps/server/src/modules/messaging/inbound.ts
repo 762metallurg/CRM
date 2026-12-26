@@ -3,6 +3,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import type { InboundMessage } from '../../integrations/channel.ts'
 import type { Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
+import type { Jobs } from '../../platform/jobs.ts'
 import { findByTelegram, markContactActive } from '../contacts/index.ts'
 import { recordMessage } from '../timeline/index.ts'
 import type { Messaging } from './runtime.ts'
@@ -13,7 +14,7 @@ export interface Account {
   workspaceId: string
 }
 
-async function findConversation(tx: Tx, account: Account, inbound: InboundMessage) {
+async function findConversation(tx: Tx, account: Account, inbound: InboundMessage, jobs: Jobs) {
   const where = and(eq(conversation.accountId, account.id), eq(conversation.externalChatId, inbound.chatId))
   const sender = { name: inbound.name, username: inbound.username }
   const [known] = await tx.select().from(conversation).where(where).for('update')
@@ -22,7 +23,7 @@ async function findConversation(tx: Tx, account: Account, inbound: InboundMessag
     return known
   }
   const match = inbound.username ? await findByTelegram(tx, account.workspaceId, inbound.username) : undefined
-  await tx
+  const [created] = await tx
     .insert(conversation)
     .values({
       ...sender,
@@ -32,15 +33,20 @@ async function findConversation(tx: Tx, account: Account, inbound: InboundMessag
       contactId: match?.id,
     })
     .onConflictDoNothing()
+    .returning({ id: conversation.id })
+  // Somebody nobody knows yet, writing for the first time.
+  if (created && !match) {
+    await jobs.emit(tx, { type: 'lead.new', workspaceId: account.workspaceId, conversationId: created.id })
+  }
   const [row] = await tx.select().from(conversation).where(where).for('update')
   if (!row) throw new Error('conversation missing after insert')
   return row
 }
 
 /** Saves a message once, however often it is delivered. Returns its conversation when it was new. */
-async function store(db: Db, account: Account, inbound: InboundMessage) {
+async function store(db: Db, account: Account, inbound: InboundMessage, jobs: Jobs) {
   return db.transaction(async (tx) => {
-    const chat = await findConversation(tx, account, inbound)
+    const chat = await findConversation(tx, account, inbound, jobs)
     const [saved] = await tx
       .insert(message)
       .values({
@@ -83,7 +89,7 @@ async function store(db: Db, account: Account, inbound: InboundMessage) {
 
 export async function receive(db: Db, messaging: Messaging, account: Account, inbound: InboundMessage[]) {
   for (const one of inbound) {
-    const conversationId = await store(db, account, one)
+    const conversationId = await store(db, account, one, messaging.jobs)
     if (conversationId) messaging.events.publish(account.workspaceId, { type: 'conversation', id: conversationId })
   }
 }

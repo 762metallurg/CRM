@@ -40,9 +40,12 @@ const ownerOnly = [
   'contacts.import',
   'contacts.export',
   'contacts.shareChannel',
+  ...['create', 'update', 'setEnabled', 'delete', 'restore'].map((name) => `automation.${name}`),
 ]
 const forEveryone = ['team.inviteInfo']
 const forTheTeam = [
+  'automation.list',
+  'automation.runs',
   'identity.members',
   'identity.me',
   'team.accept',

@@ -26,12 +26,14 @@ export interface Messaging {
   accountsChanged(): void
 }
 
-export function createMessaging(config: Config, jobs: Jobs = { sendMessage: async () => {} }): Messaging {
+const noJobs: Jobs = { sendMessage: async () => {}, emit: async () => {}, checkRules: async () => {} }
+
+export function createMessaging(config: Config, jobs: Partial<Jobs> = {}): Messaging {
   const telegram = telegramApi(config.telegramApiUrl)
   return {
     box: createSecretBox(config.encryptionKey),
     events: createEvents(),
-    jobs,
+    jobs: { ...noJobs, ...jobs },
     telegram,
     adapters: { telegram, simulator },
     email: null,

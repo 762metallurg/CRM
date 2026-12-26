@@ -1,3 +1,4 @@
+export { createContactFromChat, leadChat } from './conversations.ts'
 export { deliver } from './delivery.ts'
 export { emailRouter } from './email-router.ts'
 export { syncMail } from './email-sync.ts'

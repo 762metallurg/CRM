@@ -480,6 +480,11 @@ export async function setDealStatus(ctx: ServiceContext, input: z.infer<typeof d
         data: lostReason ? { reason: lostReason } : {},
       },
     ])
+    // Not for an Undo, which brings back a win the rules have seen.
+    if (status === 'won' && closedAt && !input.restore) {
+      const event = { type: 'deal.won', workspaceId: ctx.workspaceId, dealId: id } as const
+      await ctx.jobs?.emit(tx, { ...event, closedAt: closedAt.toISOString() })
+    }
   })
 }
 

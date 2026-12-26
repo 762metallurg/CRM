@@ -334,7 +334,8 @@ async function threadAddress(tx: Tx, ctx: ServiceContext, conversationId: string
 
 export async function createContactFromChat(
   ctx: ServiceContext,
-  messaging: Messaging,
+  /** Null when the caller tells open screens itself, after committing. */
+  messaging: Messaging | null,
   input: z.infer<typeof conversationContactSchema>,
 ) {
   const created = await ctx.db.transaction(async (tx) => {
@@ -348,7 +349,7 @@ export async function createContactFromChat(
     await setContact(tx, ctx, input.conversationId, row.id)
     return row
   })
-  changed(messaging, ctx, input.conversationId)
+  if (messaging) changed(messaging, ctx, input.conversationId)
   return created
 }
 
@@ -393,4 +394,13 @@ export async function simulate(ctx: ServiceContext, messaging: Messaging, input:
       sentAt: new Date(),
     },
   ])
+}
+
+/** The chat a rule for new leads is about. */
+export async function leadChat(db: ServiceContext['db'], workspaceId: string, id: string) {
+  const [row] = await db
+    .select({ id: conversation.id, name: conversation.name, contactId: conversation.contactId })
+    .from(conversation)
+    .where(and(eq(conversation.workspaceId, workspaceId), eq(conversation.id, id)))
+  return row
 }
