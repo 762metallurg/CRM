@@ -57,8 +57,9 @@ export const i18nReady = i18n
 export async function changeLocale(locale: Locale) {
   await i18n.loadLanguages(locale)
   if (i18n.hasResourceBundle(locale, 'translation')) await i18n.changeLanguage(locale)
-  // A browser may remember a failed load until the page is loaded again.
-  else {
+  // A browser may remember a failed load until the page is loaded again. Offline, loading it again would swap
+  // the app and whatever was being typed for the browser's own error page.
+  else if (navigator.onLine) {
     localStorage.setItem('locale', locale)
     window.location.reload()
   }

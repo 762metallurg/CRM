@@ -94,3 +94,16 @@ test('a language that cannot be loaded leaves words on the screen, not keys', as
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeVisible()
 })
+
+test('offline, a language that is not there leaves the page and what was typed', async ({ page, context }) => {
+  await signUp(page)
+  await page.goto('/settings?section=team')
+  const email = page.getByLabel('Colleague’s email')
+  await email.fill('half-typed')
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Українська' }).first().click()
+  // Long enough for the load to fail; a reload would empty the field or lose the page.
+  await page.waitForTimeout(1000)
+  await expect(email).toHaveValue('half-typed')
+  await context.setOffline(false)
+})
