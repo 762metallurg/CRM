@@ -5,6 +5,7 @@ import { APIError } from 'better-auth/api'
 import { and, eq } from 'drizzle-orm'
 import type { Config } from '../../platform/config.ts'
 import type { Db } from '../../platform/db.ts'
+import { googleAccountHooks, googleSignIn } from './google.ts'
 import { hashPassword, isLegacyHash, verifyPassword } from './password.ts'
 import * as schema from './schema.ts'
 
@@ -34,7 +35,11 @@ async function verifyAndUpgrade(db: Db, { hash, password }: { hash: string; pass
 }
 
 export function createAuth(db: Db, config: Config) {
+  const google = config.googleSignIn ? googleSignIn(config.googleSignIn) : undefined
   return betterAuth({
+    ...google,
+    // Where a failed sign-in ends up when it cannot say for itself, such as an expired one.
+    onAPIError: { errorURL: new URL('/login', config.appUrl).toString() },
     baseURL: config.appUrl,
     secret: config.authSecret,
     trustedOrigins: [config.appUrl],
@@ -53,6 +58,7 @@ export function createAuth(db: Db, config: Config) {
     },
     telemetry: { enabled: false },
     databaseHooks: {
+      account: google && googleAccountHooks,
       user: {
         create: { before: async (user) => ({ data: { name: validName(user.name) } }) },
         update: {

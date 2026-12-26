@@ -10,6 +10,31 @@ export interface GoogleConfig {
   urls: { auth: string; token: string; revoke: string; gmail: string; calendar: string }
 }
 
+export interface GoogleSignInConfig {
+  clientId: string
+  clientSecret: string
+  authUrl: string
+  tokenUrl: string
+}
+
+/** Signing in with Google needs only the client. The list of addresses limits which mailbox may be connected. */
+function googleSignInConfig(env: {
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  GOOGLE_API_URL?: string
+}): GoogleSignInConfig | null {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim()
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim()
+  if (!clientId || !clientSecret) return null
+  const fake = env.GOOGLE_API_URL?.replace(/\/$/, '') || undefined
+  return {
+    clientId,
+    clientSecret,
+    authUrl: `${fake ?? 'https://accounts.google.com'}/o/oauth2/v2/auth`,
+    tokenUrl: `${fake ?? 'https://oauth2.googleapis.com'}/token`,
+  }
+}
+
 function googleConfig(env: {
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
@@ -55,7 +80,7 @@ const schema = z
     ENCRYPTION_KEY: z.string().min(32).optional(),
     // Tests point this at a stand-in.
     TELEGRAM_API_URL: z.url().default('https://api.telegram.org'),
-    // Google sign-in for Gmail and Calendar. Without all three the feature is off.
+    // The id and secret switch on signing in with Google. Gmail and Calendar need all three.
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     // Comma-separated addresses that may be connected. Empty means nobody.
@@ -87,6 +112,7 @@ const schema = z
       encryptionKey: env.ENCRYPTION_KEY ?? env.BETTER_AUTH_SECRET ?? devSecret,
       telegramApiUrl: env.TELEGRAM_API_URL,
       google: googleConfig(env),
+      googleSignIn: googleSignInConfig(env),
     }
   })
 

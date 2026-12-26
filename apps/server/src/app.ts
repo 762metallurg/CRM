@@ -48,7 +48,7 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
         // Google sends the authorization code in the address it redirects to, which must not be logged.
         req: (request) => ({
           method: request.method,
-          url: request.url.startsWith('/oauth/') ? request.url.replace(/\?.*/, '') : request.url,
+          url: /^\/(oauth|api\/auth\/callback)\//.test(request.url) ? request.url.replace(/\?.*/, '') : request.url,
           host: request.host,
           remoteAddress: request.ip,
         }),
@@ -67,6 +67,9 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
 
   // Liveness only: querying here would keep a sleeping serverless database awake.
   app.get('/health', () => ({ ok: true }))
+
+  // Asked by the sign-in page, before there is a session.
+  app.get('/api/sign-in-options', () => ({ google: config.googleSignIn !== null }))
 
   app.route({
     method: ['GET', 'POST'],
