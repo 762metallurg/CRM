@@ -7,5 +7,6 @@ export {
   recordMeeting,
   recordMessage,
   relinkMessages,
+  removeMeeting,
   removeTaskActivities,
 } from './service.ts'

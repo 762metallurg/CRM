@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
+import type { Meeting } from '../../meetings/data.ts'
 import type { Task, TaskPreset } from '../data.ts'
 
-/** What can be done with a task anywhere in the calendar. */
+/** What can be done with a task or a meeting anywhere in the calendar. */
 export interface CalendarActions {
   today: string
   shortcuts: boolean
@@ -13,6 +14,7 @@ export interface CalendarActions {
   move: (task: Task, day: string) => void
   pickDay: (task: Task) => void
   openDay: (day: string) => void
+  openMeeting: (meeting: Meeting) => void
 }
 
 const Context = createContext<CalendarActions | null>(null)

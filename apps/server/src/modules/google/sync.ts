@@ -4,7 +4,7 @@ import { ProviderError } from '../../integrations/channel.ts'
 import type { SyncAccount } from '../../integrations/sync.ts'
 import type { Db } from '../../platform/db.ts'
 import { syncCalendar } from '../calendar/index.ts'
-import { googleAccountById, type Messaging, syncMail } from '../messaging/index.ts'
+import { googleAccountById, lockGoogleAccount, type Messaging, syncMail } from '../messaging/index.ts'
 import type { Google } from './runtime.ts'
 import { googleAccount } from './schema.ts'
 
@@ -58,7 +58,16 @@ export async function syncAccount(db: Db, deps: { google: Google; messaging: Mes
   if (state.scopes.includes(googleScopes.calendar)) {
     const error = await run(
       'Calendar',
-      () => syncCalendar({ db, adapter: setup.calendar }, account, state.calendarCursor),
+      () =>
+        syncCalendar(
+          {
+            db,
+            adapter: setup.calendar,
+            stillConnected: (tx) => lockGoogleAccount(tx, accountId, found.sealedToken as string),
+          },
+          account,
+          state.calendarCursor,
+        ),
       (calendarCursor) => ({ calendarCursor, calendarError: null }),
     )
     if (error) await save({ calendarError: error })

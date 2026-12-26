@@ -10,6 +10,7 @@ import {
 } from '@nytka/shared'
 import { TRPCError } from '@trpc/server'
 import { router, workspaceProcedure } from '../../platform/trpc.ts'
+import { addTestMeetings, removeTestMeetings } from '../calendar/index.ts'
 import { connectTelegram, disconnect, enableSimulator, listAccounts } from './accounts.ts'
 import {
   conversationCounts,
@@ -35,10 +36,17 @@ export const integrationsRouter = router({
   connectTelegram: ownerProcedure
     .input(connectTelegramSchema)
     .mutation(({ ctx, input }) => connectTelegram(ctx.service, ctx.messaging, input.token)),
-  enableSimulator: ownerProcedure.mutation(({ ctx }) => enableSimulator(ctx.service)),
-  disconnect: ownerProcedure
-    .input(idSchema)
-    .mutation(({ ctx, input }) => disconnect(ctx.service, ctx.messaging, input.id)),
+  // The simulator stands in for the calendar too, with meetings marked as test ones.
+  enableSimulator: ownerProcedure.mutation(async ({ ctx }) => {
+    const account = await enableSimulator(ctx.service)
+    await addTestMeetings(ctx.service, account.id)
+    return account
+  }),
+  disconnect: ownerProcedure.input(idSchema).mutation(async ({ ctx, input }) => {
+    await disconnect(ctx.service, ctx.messaging, input.id)
+    // Only a simulator account has test meetings, and `disconnect` has checked whose account it is.
+    await removeTestMeetings(ctx.service, input.id)
+  }),
 })
 
 export const conversationsRouter = router({

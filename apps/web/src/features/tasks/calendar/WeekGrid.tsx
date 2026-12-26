@@ -1,14 +1,17 @@
 import { useDroppable } from '@dnd-kit/core'
 import type { Locale } from '@nytka/shared/constants'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../../lib/cn.ts'
-import { timeOf } from '../../../lib/due.ts'
+import type { DayMeeting } from '../../meetings/data.ts'
 import type { Task } from '../data.ts'
 import { formatDay } from '../format.ts'
 import { useCalendar } from './context.ts'
 import { DayButton } from './DayButton.tsx'
 import { placeDay } from './dates.ts'
+import { type Days, dayEntries, type Entry } from './entries.ts'
 import { Item } from './Item.tsx'
+import { MeetingItem } from './MeetingItem.tsx'
 
 const hourPx = 48
 const untimedShown = 3
@@ -17,12 +20,17 @@ const workday = { from: 8, to: 19 }
 const columns = 'grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))]'
 const over = 'bg-accent-soft outline-2 -outline-offset-2 outline-accent'
 
-const minutes = (task: Task) => {
-  const [hour = 0, minute = 0] = timeOf(task.dueAt as string)
-    .split(':')
-    .map(Number)
+const minutes = (entry: Entry) => {
+  const [hour = 0, minute = 0] = (entry.time as string).split(':').map(Number)
   return hour * 60 + minute
 }
+
+const item = (entry: Entry, style?: CSSProperties) =>
+  entry.task ? (
+    <Item key={entry.key} task={entry.task} compact style={style} />
+  ) : (
+    <MeetingItem key={entry.key} meeting={entry.meeting} time={entry.time} compact style={style} />
+  )
 
 function Slot({ day, hour }: { day: string; hour: number }) {
   const drop = useDroppable({ id: `slot:${day}:${hour}`, data: { day, hour } })
@@ -31,20 +39,18 @@ function Slot({ day, hour }: { day: string; hour: number }) {
   )
 }
 
-function Untimed({ day, tasks }: { day: string; tasks: Task[] }) {
+function Untimed({ day, entries }: { day: string; entries: Entry[] }) {
   const { t } = useTranslation()
   const { openDay } = useCalendar()
   const drop = useDroppable({ id: `untimed:${day}`, data: { day, hour: null } })
-  const rest = tasks.length - untimedShown
+  const rest = entries.length - untimedShown
   return (
     <div
       ref={drop.setNodeRef}
       data-date={day}
       className={cn('flex min-h-9 min-w-0 flex-col gap-0.5 border-l border-line p-1', drop.isOver && over)}
     >
-      {tasks.slice(0, untimedShown).map((task) => (
-        <Item key={task.id} task={task} compact />
-      ))}
+      {entries.slice(0, untimedShown).map((entry) => item(entry))}
       {rest > 0 && (
         <button
           type="button"
@@ -59,10 +65,10 @@ function Untimed({ day, tasks }: { day: string; tasks: Task[] }) {
   )
 }
 
-function Timed({ day, tasks, from, hours }: { day: string; tasks: Task[]; from: number; hours: number[] }) {
+function Timed({ day, entries, from, hours }: { day: string; entries: Entry[]; from: number; hours: number[] }) {
   const { t } = useTranslation()
   const { openDay } = useCalendar()
-  const placed = placeDay(tasks.map((task) => ({ task, start: minutes(task) })))
+  const placed = placeDay(entries.map((entry) => ({ entry, start: minutes(entry) })))
   return (
     <div data-date={day} className="relative min-w-0 border-l border-line">
       {hours.map((hour) => (
@@ -77,7 +83,7 @@ function Timed({ day, tasks, from, hours }: { day: string; tasks: Task[]; from: 
           width: `calc(${100 / place.columns}% - 4px)`,
         }
         return place.item ? (
-          <Item key={place.item.task.id} task={place.item.task} compact style={style} />
+          item(place.item.entry, style)
         ) : (
           <button
             key={`more-${place.start}`}
@@ -95,14 +101,22 @@ function Timed({ day, tasks, from, hours }: { day: string; tasks: Task[]; from: 
   )
 }
 
-export function WeekGrid({ days, byDay }: { days: string[]; byDay: Map<string, Task[]> }) {
+export function WeekGrid({ days, byDay, meetings }: { days: string[]; byDay: Days<Task>; meetings: Days<DayMeeting> }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language as Locale
   const all = days.map((day) => {
     const tasks = byDay.get(day) ?? []
-    return { day, count: tasks.length, untimed: tasks.filter((x) => !x.dueAt), timed: tasks.filter((x) => x.dueAt) }
+    const met = meetings.get(day) ?? []
+    const entries = dayEntries(tasks, met)
+    return {
+      day,
+      count: tasks.length,
+      meetings: met.length,
+      untimed: entries.filter((x) => !x.time),
+      timed: entries.filter((x) => x.time),
+    }
   })
-  const starts = all.flatMap((d) => d.timed.map((task) => Math.floor(minutes(task) / 60)))
+  const starts = all.flatMap((d) => d.timed.map((entry) => Math.floor(minutes(entry) / 60)))
   const from = Math.min(workday.from, ...starts)
   const to = Math.max(workday.to, ...starts.map((hour) => hour + 1))
   const hours = Array.from({ length: to - from }, (_, index) => from + index)
@@ -111,9 +125,9 @@ export function WeekGrid({ days, byDay }: { days: string[]; byDay: Map<string, T
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className={columns}>
         <div />
-        {all.map(({ day, count }) => (
+        {all.map(({ day, count, meetings }) => (
           <div key={day} className="border-l border-line p-1">
-            <DayButton day={day} count={count}>
+            <DayButton day={day} count={count} meetings={meetings}>
               {formatDay(day, locale, { weekday: 'short', day: 'numeric' })}
             </DayButton>
           </div>
@@ -122,7 +136,7 @@ export function WeekGrid({ days, byDay }: { days: string[]; byDay: Map<string, T
       <div className={cn(columns, 'border-t border-line')}>
         <div className="p-1 text-xs text-muted">{t('tasks.calendar.untimed')}</div>
         {all.map(({ day, untimed }) => (
-          <Untimed key={day} day={day} tasks={untimed} />
+          <Untimed key={day} day={day} entries={untimed} />
         ))}
       </div>
       <div className={cn(columns, 'border-t border-line')}>
@@ -134,7 +148,7 @@ export function WeekGrid({ days, byDay }: { days: string[]; byDay: Map<string, T
           ))}
         </div>
         {all.map(({ day, timed }) => (
-          <Timed key={day} day={day} tasks={timed} from={from} hours={hours} />
+          <Timed key={day} day={day} entries={timed} from={from} hours={hours} />
         ))}
       </div>
     </div>

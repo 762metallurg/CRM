@@ -14,6 +14,8 @@ import { useDocumentTitle } from '../../lib/title.ts'
 import { trpc } from '../../lib/trpc.ts'
 import { openCreate } from '../command/store.ts'
 import { ImportButton } from '../import/ImportButton.tsx'
+import { meetingsByDay, useMeetings } from '../meetings/data.ts'
+import { MeetingList } from '../meetings/MeetingList.tsx'
 import { setSearchOpen } from '../search/store.ts'
 import { type Task, useTaskActions } from '../tasks/data.ts'
 import { Segmented } from '../tasks/Segmented.tsx'
@@ -24,7 +26,7 @@ import { useTaskEditor } from './useTaskEditor.tsx'
 
 const route = getRouteApi('/_app/')
 
-/** What needs doing now: late and today's tasks, unanswered messages, and open deals nobody has planned. */
+/** What needs doing now: late and today's tasks, today's meetings, unanswered messages, and open deals nobody has planned. */
 export function TodayPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language as Locale
@@ -57,7 +59,9 @@ export function TodayPage() {
   // Chats belong to nobody, so both views show them all.
   const accounts = useQuery(trpc.integrations.list.queryOptions())
   const messages = useQuery(trpc.conversations.list.queryOptions({ filter: 'unanswered', limit: maxPageSize }))
-  const queries = [late, due, unplanned, accounts, messages]
+  // Meetings come from the workspace's one calendar, so both views show them all.
+  const calendar = useMeetings(today, today)
+  const queries = [late, due, unplanned, accounts, messages, calendar]
 
   const container = useRef<HTMLDivElement>(null)
   const actions = useTaskActions()
@@ -80,9 +84,13 @@ export function TodayPage() {
   const deals = unplanned.data?.items ?? []
   const unanswered = messages.data?.items ?? []
   const inbox = !!accounts.data?.length
+  const meetings = (meetingsByDay(calendar.data ?? [], today, today).get(today) ?? []).map((entry) => entry.meeting)
+  // Messages and meetings make a second column beside the tasks.
+  const aside = inbox || meetings.length > 0
   const loading = queries.some((query) => query.isPending)
   const failed = queries.some((query) => query.isError && !query.data)
-  const nothing = !loading && !failed && overdue.length + todays.length + deals.length + unanswered.length === 0
+  const nothing =
+    !loading && !failed && overdue.length + todays.length + deals.length + unanswered.length + meetings.length === 0
 
   const date = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(
     new Date(),
@@ -140,9 +148,9 @@ export function TodayPage() {
           <Nothing />
         ) : (
           <>
-            {/* With an inbox the day's tasks are one column and the messages another, as on a phone they follow. */}
-            <div className={cn('grid items-start gap-4', (inbox || overdue.length > 0) && 'lg:grid-cols-2')}>
-              <div className={cn('min-w-0', inbox ? 'flex flex-col gap-4' : 'contents')}>
+            {/* The day's tasks are one column, messages and meetings another; on a phone they follow. */}
+            <div className={cn('grid items-start gap-4', (aside || overdue.length > 0) && 'lg:grid-cols-2')}>
+              <div className={cn('min-w-0', aside ? 'flex flex-col gap-4' : 'contents')}>
                 {overdue.length > 0 && (
                   <Section
                     title={t('agenda.overdue')}
@@ -165,21 +173,30 @@ export function TodayPage() {
                   }
                 </Section>
               </div>
-              {inbox && (
-                <Section
-                  title={t('agenda.unanswered')}
-                  count={unanswered.length}
-                  partial={!!messages.data?.nextCursor}
-                  tone={unanswered.length > 0 ? 'bg-warning-soft text-warning' : undefined}
-                >
-                  {(labelledBy) =>
-                    unanswered.length > 0 ? (
-                      <Unanswered chats={unanswered} labelledBy={labelledBy} />
-                    ) : (
-                      <p className="py-3 text-sm text-muted">{t('agenda.noUnanswered')}</p>
-                    )
-                  }
-                </Section>
+              {aside && (
+                <div className="flex min-w-0 flex-col gap-4">
+                  {inbox && (
+                    <Section
+                      title={t('agenda.unanswered')}
+                      count={unanswered.length}
+                      partial={!!messages.data?.nextCursor}
+                      tone={unanswered.length > 0 ? 'bg-warning-soft text-warning' : undefined}
+                    >
+                      {(labelledBy) =>
+                        unanswered.length > 0 ? (
+                          <Unanswered chats={unanswered} labelledBy={labelledBy} />
+                        ) : (
+                          <p className="py-3 text-sm text-muted">{t('agenda.noUnanswered')}</p>
+                        )
+                      }
+                    </Section>
+                  )}
+                  {meetings.length > 0 && (
+                    <Section title={t('meetings.today')} count={meetings.length} partial={false}>
+                      {(labelledBy) => <MeetingList meetings={meetings} labelledBy={labelledBy} />}
+                    </Section>
+                  )}
+                </div>
               )}
             </div>
             {deals.length > 0 && (

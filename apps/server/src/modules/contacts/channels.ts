@@ -1,6 +1,6 @@
 import type { ChannelKind } from '@nytka/shared'
 import { normalizeEmail, normalizePhone, normalizeText } from '@nytka/shared'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import type { Db } from '../../platform/db.ts'
 import { contact, contactChannel } from './schema.ts'
@@ -38,6 +38,15 @@ export const channelsOf = (db: Db | Tx, ctx: ServiceContext, contactId: string) 
     .from(contactChannel)
     .where(and(eq(contactChannel.workspaceId, ctx.workspaceId), eq(contactChannel.contactId, contactId)))
     .orderBy(contactChannel.kind, sql`${contactChannel.isPrimary} desc`, contactChannel.id)
+
+/** Which of these contacts are not deleted. */
+export async function listLiveContactIds(db: Db | Tx, workspaceId: string, ids: string[]) {
+  const rows = await db
+    .select({ id: contact.id })
+    .from(contact)
+    .where(and(eq(contact.workspaceId, workspaceId), inArray(contact.id, ids), isNull(contact.deletedAt)))
+  return rows.map((row) => row.id)
+}
 
 /** Every saved email address of the workspace's contacts: what mail and meetings are matched by. */
 export const listEmailAddresses = (db: Db | Tx, workspaceId: string) =>

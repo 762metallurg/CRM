@@ -44,7 +44,7 @@ Exceptions to module isolation: `reports` and `search` may read other modules' t
 `schema.ts` may reference another module's tables for foreign keys. Records keys include `workspace_id`, so
 the database itself rejects a link across workspaces. Notes are added through `contacts`, which owns the
 record and calls `timeline` in the same transaction. Two read-only joins are also allowed, for showing names:
-`contacts` and `timeline` join identity's `user` table, and `timeline` joins `contact` to name the contact of
+`contacts` and `timeline` join identity's `user` table, `calendar` joins `contact` to name who a meeting is with, and `timeline` joins `contact` to name the contact of
 a company's note and to hide the notes of deleted ones. The same goes for deals and tasks: `deals` joins `contact`
 and `company` for names and `task` for each deal's next step, `tasks` joins `contact`, `company` and `deal` for
 what a task is about, `messaging` joins `contact`, `company` and `user` to say who a chat is with, and `timeline`
@@ -124,7 +124,7 @@ own interfaces; do not force them into the chat one.
 | Telegram bot | Long polling locally, webhook in production |
 | Telegram Business | A normal bot connected to the account; receives `business_message`; replies limited to chats with incoming messages in the last 24 hours |
 | Gmail | Ask only for mail from or to contact addresses (`messages.list` with `q`); `history.list` would mean reading everyone else's headers to filter them. Poll; push later needs Pub/Sub |
-| Google Calendar | Store `syncToken`; on 410 wipe and resync. Push channels expire and are not renewed automatically |
+| Google Calendar | Store `syncToken`; on 410 list the window again and reconcile. Push channels expire and are not renewed automatically |
 | WhatsApp Cloud API | Free-form messages only within a 24-hour window, templates otherwise; needs a public webhook |
 
 Expose the reply window in the UI before the user types, not as a send error.
@@ -143,6 +143,12 @@ Expose the reply window in the UI before the user types, not as a send error.
 - **Sync:** a scheduled job queues one `google.sync` job per account every two minutes, and "sync now" queues
   the same. The queue's `exclusive` policy allows one per account, waiting or running. `syncMail` and
   `syncCalendar` get their cursor and return the next, so a failed run is repeated from the same place.
+- **Calendar:** every meeting of the primary calendar from 30 days back to 180 ahead is copied, also one with no
+  contact, as the task calendar shows the whole day; descriptions are not. Declined meetings and entries that are
+  not meetings (focus time, out of office, working location, birthdays) are left out. A sync token reports only
+  changes, so once a day everything is listed again, which moves the window on and drops what is gone. Contacts
+  are matched by attendee and organizer address on every run, which finds a contact or address added later.
+- The simulator adds test meetings (ids starting `test:`) when it is switched on, and removes them when off.
 - **Mail:** each contact address gets its own first copy of 30 days (`mail_synced_address`), then is asked for
   since the last run. Gmail's search is loose, so every message's addresses are compared exactly before it is
   saved. A run fetches at most 80 messages, to stay under Gmail's quota, and the next one goes on. Ids of synced

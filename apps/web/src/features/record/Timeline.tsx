@@ -24,6 +24,8 @@ import { formatWhen } from '../../lib/format.ts'
 import { optimistic } from '../../lib/optimistic.ts'
 import { toasterId } from '../../lib/toaster.ts'
 import { trpc } from '../../lib/trpc.ts'
+import { formatMeetingWhen, useMeetingTitle } from '../meetings/data.ts'
+import { TestBadge } from '../meetings/TestBadge.tsx'
 import { type Activity, type TimelinePage, undoDuration } from './data.ts'
 
 const input = (record: TimelineRecord) => ({ record, limit: 20 })
@@ -182,6 +184,12 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
   const editButton = useRef<HTMLButtonElement>(null)
   const focusNext = useRef<'field' | 'button' | null>(null)
   const Icon = icons[item.type]
+  const meetingTitle = useMeetingTitle()
+  // A meeting's entry was written when it was copied; what matters is when the meeting is.
+  const meeting =
+    item.meetingStartsAt && item.meetingEndsAt
+      ? { startsAt: item.meetingStartsAt, endsAt: item.meetingEndsAt, allDay: !!item.meetingAllDay }
+      : null
 
   useEffect(() => {
     if (focusNext.current === 'field') field.current?.focus()
@@ -208,7 +216,10 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
     deal_reopened: () => t('record.timeline.dealReopened'),
     task_done: () => t('record.timeline.taskDone', { title: data.title }),
     message: () => t(item.messageDirection === 'out' ? 'record.timeline.messageOut' : 'record.timeline.messageIn'),
-    meeting: () => t('record.timeline.meeting', { title: item.meetingTitle }),
+    meeting: () =>
+      t('record.timeline.meeting', {
+        title: meetingTitle({ title: item.meetingTitle ?? '', test: !!item.meetingTest }),
+      }),
   }
   const title = titles[item.type]()
 
@@ -276,15 +287,28 @@ function Entry({ item, about, onCompany, onDeal, own, owner, continues, onSave, 
               </Button>
             </div>
           )}
-          <time
-            dateTime={item.occurredAt}
-            title={new Date(item.occurredAt).toLocaleString(i18n.language, { timeZone: 'Europe/Kyiv' })}
-            className="ml-auto shrink-0 text-xs text-muted"
-          >
-            {formatWhen(item.occurredAt, i18n.language as Locale)}
-          </time>
+          {meeting ? (
+            item.meetingTest && (
+              <span className="ml-auto">
+                <TestBadge />
+              </span>
+            )
+          ) : (
+            <time
+              dateTime={item.occurredAt}
+              title={new Date(item.occurredAt).toLocaleString(i18n.language, { timeZone: 'Europe/Kyiv' })}
+              className="ml-auto shrink-0 text-xs text-muted"
+            >
+              {formatWhen(item.occurredAt, i18n.language as Locale)}
+            </time>
+          )}
         </div>
         {item.type !== 'note' && item.actorName && <p className="text-sm text-muted">{item.actorName}</p>}
+        {meeting && (
+          <p className="text-sm text-muted">
+            <time dateTime={meeting.startsAt}>{formatMeetingWhen(meeting, i18n.language as Locale)}</time>
+          </p>
+        )}
         {item.messageKind && (
           <p className="text-sm break-words whitespace-pre-wrap text-muted">
             {item.messageKind !== 'text' && (

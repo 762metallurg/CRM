@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, isNull, lt, or, type SQL, sql } from 'drizzle-o
 import type { ServiceContext, Tx } from '../../platform/context.ts'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 // Read-only joins: which contact or deal an entry is about. Those modules call into this one, so it cannot call back.
-import { calendarEvent } from '../calendar/schema.ts'
+import { calendarEvent, testPrefix } from '../calendar/schema.ts'
 import { contact } from '../contacts/schema.ts'
 import { deal } from '../deals/schema.ts'
 import { user } from '../identity/index.ts'
@@ -30,6 +30,12 @@ export async function recordActivities(tx: Tx, ctx: ServiceContext, entries: New
   await tx.insert(activity).values(entries.map((e) => ({ ...e, workspaceId: ctx.workspaceId, actorId: ctx.userId })))
 }
 
+/** The timeline orders by id, which for something that happened earlier has to be of that time. */
+const backdated = (at: Date) => ({
+  id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`,
+  occurredAt: at,
+})
+
 /** A chat message on the timeline. Nobody in the workspace did it when it came in, so the actor is given. */
 export async function recordMessage(
   tx: Tx,
@@ -47,19 +53,43 @@ export async function recordMessage(
   await tx.insert(activity).values({
     ...values,
     type: 'message',
-    ...(at && { id: sql`uuidv7(${at.toISOString()}::timestamptz - clock_timestamp())`, occurredAt: at }),
+    ...(at && backdated(at)),
   })
 }
 
 /** A synced meeting with a contact. Safe to repeat: the contact gets one entry for it. */
 export async function recordMeeting(
   tx: Tx,
-  entry: { workspaceId: string; calendarEventId: string; contactId: string; companyId: string | null },
+  entry: {
+    workspaceId: string
+    calendarEventId: string
+    contactId: string
+    companyId: string | null
+    /** When it was, for a past meeting copied later: it goes there on the timeline, as old mail does. */
+    at?: Date
+  },
 ) {
+  const { at, ...values } = entry
   await tx
     .insert(activity)
-    .values({ ...entry, type: 'meeting', actorId: null })
+    .values({ ...values, type: 'meeting', actorId: null, ...(at && backdated(at)) })
     .onConflictDoNothing()
+}
+
+/** The meeting turned out not to be with this contact. */
+export async function removeMeeting(
+  tx: Tx,
+  entry: { workspaceId: string; calendarEventId: string; contactId: string },
+) {
+  await tx
+    .delete(activity)
+    .where(
+      and(
+        eq(activity.workspaceId, entry.workspaceId),
+        eq(activity.calendarEventId, entry.calendarEventId),
+        eq(activity.contactId, entry.contactId),
+      ),
+    )
 }
 
 /** Moves a chat's messages to another contact's timeline, or to nobody's. */
@@ -126,7 +156,9 @@ export async function listTimeline(ctx: ServiceContext, record: TimelineRecord, 
       messageSubject: message.subject,
       meetingTitle: calendarEvent.title,
       meetingStartsAt: calendarEvent.startsAt,
+      meetingEndsAt: calendarEvent.endsAt,
       meetingAllDay: calendarEvent.allDay,
+      meetingTest: sql<boolean | null>`starts_with(${calendarEvent.externalId}, ${testPrefix})`,
       noteBody: note.body,
     })
     .from(activity)

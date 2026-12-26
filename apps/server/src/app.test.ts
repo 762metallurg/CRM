@@ -189,6 +189,15 @@ describe('identity', () => {
   })
 })
 
+describe('batched calls', () => {
+  it('takes as many procedures in one path as a screen asks for at once', async () => {
+    const cookie = await signUp('batch@example.com')
+    const names = Array.from({ length: 20 }, () => 'identity.me').join(',')
+    const response = await app.inject({ url: `/trpc/${names}?batch=1`, headers: { cookie } })
+    expect(response.statusCode).toBe(200)
+  })
+})
+
 describe('logging', () => {
   it('reports a failed request outside production, and nothing else', async () => {
     const lines: string[] = []

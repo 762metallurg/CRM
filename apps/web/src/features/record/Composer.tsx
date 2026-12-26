@@ -51,6 +51,8 @@ export function Composer({ record }: { record: TimelineRecord }) {
       meetingTitle: null,
       meetingStartsAt: null,
       meetingAllDay: null,
+      meetingEndsAt: null,
+      meetingTest: null,
     }
     return { ...data, pages: [{ ...first, items: [pending, ...first.items] }, ...rest] }
   })

@@ -20,6 +20,8 @@ import { cn } from '../../../lib/cn.ts'
 import { addDays, dayOf, timeOf } from '../../../lib/due.ts'
 import { useSingleKeys } from '../../../lib/shortcuts.ts'
 import { trpc } from '../../../lib/trpc.ts'
+import { type Meeting, meetingsByDay, useMeetings } from '../../meetings/data.ts'
+import MeetingDialog from '../../meetings/MeetingDialog.tsx'
 import { type Task, type TaskPreset, useTaskActions } from '../data.ts'
 import { formatDay } from '../format.ts'
 import { Segmented } from '../Segmented.tsx'
@@ -99,6 +101,16 @@ export default function Calendar(props: Props) {
     [query.data, state],
   )
 
+  // Meetings are neither open nor completed tasks, so only a list of the completed leaves them out.
+  const from = days[0] as string
+  const to = days.at(-1) as string
+  const meetings = useMeetings(from, to)
+  const meetingDays = useMemo(
+    () => meetingsByDay(state === 'done' ? [] : (meetings.data ?? []), from, to),
+    [meetings.data, state, from, to],
+  )
+  const [meeting, setMeeting] = useState<Meeting>()
+
   const actions = useTaskActions()
   const container = useRef<HTMLDivElement>(null)
   const [openDay, setOpenDay] = useState<string>()
@@ -130,6 +142,7 @@ export default function Calendar(props: Props) {
     edit: props.onEdit,
     add: props.onAdd,
     openDay: setOpenDay,
+    openMeeting: setMeeting,
     pickDay: setPicking,
     toggle(task) {
       if (state !== 'all') leave(task)
@@ -261,6 +274,14 @@ export default function Calendar(props: Props) {
               </Button>
             </div>
           )}
+          {meetings.isError && (
+            <div role="alert" className="mb-2 flex flex-wrap items-center gap-3 text-sm">
+              {t('meetings.loadFailed')}
+              <Button variant="outline" size="sm" onClick={() => void meetings.refetch()}>
+                {t('meetings.retry')}
+              </Button>
+            </div>
+          )}
           <DndContext
             sensors={sensors}
             collisionDetection={pointerWithin}
@@ -270,11 +291,11 @@ export default function Calendar(props: Props) {
             onDragEnd={onDragEnd}
           >
             {isPhone ? (
-              <PhoneMonth days={days} selected={day} byDay={byDay} onSelect={onDay} />
+              <PhoneMonth days={days} selected={day} byDay={byDay} meetings={meetingDays} onSelect={onDay} />
             ) : span === 'week' ? (
-              <WeekGrid days={days} byDay={byDay} />
+              <WeekGrid days={days} byDay={byDay} meetings={meetingDays} />
             ) : (
-              <MonthGrid days={days} month={day.slice(0, 7)} byDay={byDay} />
+              <MonthGrid days={days} month={day.slice(0, 7)} byDay={byDay} meetings={meetingDays} />
             )}
             <DragOverlay dropAnimation={null}>
               {dragged && (
@@ -293,7 +314,21 @@ export default function Calendar(props: Props) {
           {!isPhone && <p className="mt-2 text-xs text-muted">{t('tasks.calendar.hint')}</p>}
         </div>
       )}
-      {openDay && <DayDialog day={openDay} tasks={byDay.get(openDay) ?? []} onClose={() => setOpenDay(undefined)} />}
+      {openDay && (
+        <DayDialog
+          day={openDay}
+          tasks={byDay.get(openDay) ?? []}
+          meetings={meetingDays.get(openDay) ?? []}
+          onClose={() => setOpenDay(undefined)}
+        />
+      )}
+      {meeting && (
+        <MeetingDialog
+          meeting={meeting}
+          onClose={() => setMeeting(undefined)}
+          onOpenContact={() => setOpenDay(undefined)}
+        />
+      )}
       {picking && (
         <PickDayDialog
           task={picking}
