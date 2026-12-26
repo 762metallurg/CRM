@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { optimistic } from '../../lib/optimistic.ts'
 import { trpc } from '../../lib/trpc.ts'
-import type { en } from './locales.ts'
+import type { en } from './locales.en.ts'
 
 export type Pipeline = inferOutput<typeof trpc.pipelines.list>[number]
 export type Stage = Pipeline['stages'][number]

@@ -51,7 +51,8 @@ what a task is about, `messaging` joins `contact`, `company` and `user` to say w
 joins `deal`, `message` and `calendar_event`. Writes and checks, such as whether someone is a member
 of the workspace, go through the other module's `index.ts`.
 
-On the web, each feature keeps its translations in `features/<name>/locales.ts`. The open record panel is
+On the web, each feature keeps its translations in `features/<name>/locales.en.ts` and `locales.uk.ts`, so that each language is a chunk of its own and
+only the one shown is loaded. The open record panel is
 the `?contact=` or `?company=` URL parameter.
 
 ## 3. Web

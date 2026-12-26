@@ -4,7 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { NotFound } from './components/NotFound.tsx'
 import { LoadFailed, Loading } from './components/Status.tsx'
-import './lib/i18n.ts'
+import { i18nReady } from './lib/i18n.ts'
 import { queryClient } from './lib/trpc.ts'
 import { routeTree } from './routeTree.gen.ts'
 import './styles.css'
@@ -27,10 +27,14 @@ declare module '@tanstack/react-router' {
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
+const app = createRoot(root)
+// Draws either way: a dictionary that failed to load must not leave a blank page.
+void i18nReady.finally(() =>
+  app.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 )
