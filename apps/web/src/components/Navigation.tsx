@@ -2,6 +2,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import { LogOut } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { setSessionEnded } from '../lib/session.ts'
 import { queryClient } from '../lib/trpc.ts'
 import { primarySections, secondarySections } from './nav.ts'
 import { LanguageSwitcher, ThemeToggle } from './Preferences.tsx'
@@ -26,6 +27,8 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       return setSignOutFailed(true)
     }
     queryClient.clear()
+    // A request that was under way may have been refused in the meantime.
+    setSessionEnded(false)
     await router.navigate({ to: '/login' })
   }
 

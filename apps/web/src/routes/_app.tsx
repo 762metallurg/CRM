@@ -1,14 +1,18 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { AppShell } from '../components/AppShell.tsx'
 import { useLiveUpdates } from '../lib/live.ts'
 import { pendingInvite } from '../lib/pending-invite.ts'
 import { type RecordSearch, useOpenRecord } from '../lib/record.ts'
 import { idParam } from '../lib/search-params.ts'
+import { useSessionEnded } from '../lib/session.ts'
 import { isUnauthorized, queryClient, trpc } from '../lib/trpc.ts'
 
 // Loaded only when a record is opened, to keep the first screen small.
 const RecordPanel = lazy(() => import('../features/record/RecordPanel.tsx'))
+// Fetched ahead of need: the moment it is needed may be one when nothing can be fetched.
+const sessionDialog = () => import('../features/session/SessionDialog.tsx')
+const SessionDialog = lazy(sessionDialog)
 
 export const Route = createFileRoute('/_app')({
   validateSearch: (search: Record<string, unknown>): RecordSearch => ({
@@ -33,6 +37,8 @@ function Layout() {
   const { contact, company, deal } = Route.useSearch()
   const openRecord = useOpenRecord()
   useLiveUpdates()
+  const sessionEnded = useSessionEnded()
+  useEffect(() => void sessionDialog().catch(() => {}), [])
   const record = contact ? { contactId: contact } : company ? { companyId: company } : deal ? { dealId: deal } : null
   return (
     <AppShell>
@@ -40,6 +46,11 @@ function Layout() {
       {record && (
         <Suspense>
           <RecordPanel record={record} onClose={() => void openRecord(null)} />
+        </Suspense>
+      )}
+      {sessionEnded && (
+        <Suspense>
+          <SessionDialog />
         </Suspense>
       )}
     </AppShell>

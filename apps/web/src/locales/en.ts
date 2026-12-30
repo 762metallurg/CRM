@@ -64,6 +64,12 @@ export const en = {
     toSignIn: 'Already have an account? Sign in',
     signOut: 'Sign out',
     signOutFailed: 'Could not sign out, you are still signed in. Check your connection and try again.',
+    session: {
+      title: 'Your session has ended',
+      body: 'Sign in again. What you typed stays where it was.',
+      newTab: 'Sign in in a new tab (for Google accounts)',
+      otherAccount: 'Use a different account',
+    },
     errors: {
       invalidSignIn: 'Check your email and password.',
       invalidSignUp: 'Check your name, email and password.',

@@ -84,6 +84,12 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
     toSignIn: 'Вже є обліковий запис? Увійти',
     signOut: 'Вийти',
     signOutFailed: 'Не вдалося вийти, ви досі в системі. Перевірте зʼєднання й спробуйте ще раз.',
+    session: {
+      title: 'Сесія завершилася',
+      body: 'Увійдіть знову. Введений текст залишиться на місці.',
+      newTab: 'Увійти в новій вкладці (для входу через Google)',
+      otherAccount: 'Увійти в інший обліковий запис',
+    },
     errors: {
       invalidSignIn: 'Перевірте пошту та пароль.',
       invalidSignUp: 'Перевірте імʼя, пошту та пароль.',

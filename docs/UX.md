@@ -70,6 +70,7 @@ drag, tick or move. Meetings also appear on Today, on a contact ("Upcoming meeti
 | Creating | Short form, only essential fields; everything else later |
 | Loading | Skeletons shaped like the content; no full-page spinners |
 | Errors | Say what happened and what to do; never lose typed text |
+| Session ended | Sign in again in a dialog over the page, never by leaving it |
 | Lists | Filters and sort live in the URL; views can be saved |
 | Bulk work | Multi-select with shift-click; assign, move, delete with Undo |
 | Drag and drop | Always paired with a "Move to…" menu and keyboard moves (WCAG 2.5.7 and 2.1.1) |
