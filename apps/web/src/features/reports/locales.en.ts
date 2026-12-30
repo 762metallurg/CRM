@@ -28,6 +28,7 @@ export const en = {
   conversionHint_one: 'Deals created in {{count}} day',
   conversionHint_other: 'Deals created in {{count}} days',
   won: 'Won',
+  deletedStage: '{{name}} (deleted)',
   noDeals: 'No deals to show for these dates.',
   stale: 'Stalled deals',
   staleHint_one: 'Open deals with no activity for {{count}} day or more, as of today',

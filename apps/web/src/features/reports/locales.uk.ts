@@ -36,6 +36,7 @@ export const uk: typeof en &
   conversionHint_many: 'Угоди, створені за {{count}} днів',
   conversionHint_other: 'Угоди, створені за {{count}} дня',
   won: 'Виграно',
+  deletedStage: '{{name}} (видалено)',
   noDeals: 'За ці дати немає угод.',
   stale: 'Угоди, що застоялися',
   staleHint_one: 'Відкриті угоди без активності {{count}} день і довше, станом на сьогодні',

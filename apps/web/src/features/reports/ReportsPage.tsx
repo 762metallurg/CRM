@@ -250,8 +250,9 @@ function Figures({ report, locale }: { report: Report; locale: Locale }) {
   const { now, before, currency, stale } = report
 
   const relative = (current: number, previous: number) => {
-    if (previous === 0 || current === previous) return null
-    const change = (current - previous) / previous
+    const change = previous === 0 ? 0 : (current - previous) / previous
+    // A change that would read as 0% is not one to show.
+    if (Math.round(change * 100) === 0) return null
     return <Change value={change} text={percent(Math.abs(change), locale)} />
   }
   const rateChange =
@@ -294,7 +295,7 @@ function Figures({ report, locale }: { report: Report; locale: Locale }) {
           hint={t('reports.byStageHint', { currency })}
           bars={report.stages.map((s) => ({
             key: s.id,
-            label: s.name,
+            label: s.deleted ? t('reports.deletedStage', { name: s.name }) : s.name,
             share: largest ? s.amount / largest : 0,
             value: shortMoney(s.amount, currency, locale),
             detail: `${formatMoney(s.amount, currency, locale)}, ${t('reports.dealCount', { count: s.count })}`,

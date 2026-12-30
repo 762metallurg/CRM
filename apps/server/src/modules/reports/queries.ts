@@ -56,7 +56,7 @@ const openByStage = (ctx: ServiceContext, pipelineId: string, month: string, cur
     where ${stage.workspaceId} = ${ctx.workspaceId} and ${stage.pipelineId} = ${pipelineId}
     group by ${stage.id}
     having ${stage.deletedAt} is null or count(open.stage_id) > 0
-    order by ${stage.position}, ${stage.id}`,
+    order by ${stage.deletedAt} is not null, ${stage.position}, ${stage.id}`,
   )
 
 /** How the deals closed within the month ended, and how long the won ones took. All currencies. */
@@ -108,11 +108,11 @@ function conversion(ctx: ServiceContext, pipelineId: string, month: string) {
     ctx,
     sql`with standing as (${standing(ctx, end)}),
     cohort as (
-      select ${dealStageHistory.dealId} as deal_id, max(${stage.position}) as reached,
+      select ${dealStageHistory.dealId} as deal_id, max(${stage.position}) filter (where ${stage.deletedAt} is null) as reached,
         bool_or(standing.status = 'won') as won
       from ${dealStageHistory}
       inner join ${stage} on ${stage.id} = ${dealStageHistory.stageId}
-      inner join standing on standing.deal_id = ${dealStageHistory.dealId}
+      inner join standing on standing.deal_id = ${dealStageHistory.dealId} and standing.pipeline_id = ${pipelineId}
       inner join ${deal} on ${deal.id} = ${dealStageHistory.dealId}
         and ${deal.createdAt} >= ${until} - make_interval(days => ${conversionDays}::int)
       where ${dealStageHistory.workspaceId} = ${ctx.workspaceId}
@@ -121,7 +121,10 @@ function conversion(ctx: ServiceContext, pipelineId: string, month: string) {
     )
     select id, name, count, total from (
       select ${stage.id} as id, ${stage.name} as name, ${stage.position} as position,
-        count(cohort.deal_id) filter (where cohort.won or cohort.reached >= ${stage.position})::int as count,
+        -- Every deal of the cohort was at least at the start, even one only ever seen at a stage since deleted.
+        count(cohort.deal_id) filter (where cohort.won or cohort.reached >= ${stage.position} or ${stage.position} =
+          (select min(s.position) from ${stage} s where s.workspace_id = ${ctx.workspaceId}
+            and s.pipeline_id = ${pipelineId} and s.deleted_at is null))::int as count,
         count(cohort.deal_id)::int as total
       from ${stage} left join cohort on true
       where ${stage.workspaceId} = ${ctx.workspaceId} and ${stage.pipelineId} = ${pipelineId}
@@ -182,8 +185,12 @@ export async function getReport(ctx: ServiceContext, input: z.infer<typeof repor
 
   const used = await rows<{ currency: Currency }>(
     ctx,
+    // Also those of deals since moved away, which past months still count.
     sql`select distinct ${deal.currency} as currency from ${deal} where ${deal.workspaceId} = ${ctx.workspaceId}
-      and ${deal.pipelineId} = ${pipelineId} and ${deal.deletedAt} is null order by currency`,
+      and ${deal.deletedAt} is null and exists (select 1 from ${dealStageHistory}
+        where ${dealStageHistory.workspaceId} = ${deal.workspaceId} and ${dealStageHistory.dealId} = ${deal.id}
+          and ${dealStageHistory.pipelineId} = ${pipelineId})
+      order by currency`,
   )
   const currencies = used.map((row) => row.currency)
   // Ordered as the enum is, hryvnia first.
@@ -204,7 +211,7 @@ export async function getReport(ctx: ServiceContext, input: z.infer<typeof repor
     currencies,
     now: { ...sum(stages), ...ended },
     before: { ...sum(stagesBefore), ...endedBefore },
-    stages: stages.map(({ id, name, count, amount }) => ({ id, name, count, amount })),
+    stages: stages.map(({ id, name, deleted, count, amount }) => ({ id, name, deleted, count, amount })),
     conversion: funnel,
     stale: idle,
   }

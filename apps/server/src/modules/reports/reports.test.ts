@@ -108,6 +108,35 @@ describe('reports', () => {
     await api.deals.setStatus({ id: moved, status: 'won', restore: true })
     expect((await report('2026-02')).now).toMatchObject({ won: 1 })
     expect((await report('2026-03')).now).toMatchObject({ won: 0 })
+    // Reopened for good after that Undo: February still has the sale, and only February.
+    await api.deals.setStatus({ id: moved, status: 'open' })
+    expect((await report('2026-02')).now).toMatchObject({ won: 1 })
+    expect((await report('2026-03')).now).toMatchObject({ won: 0 })
+  })
+
+  it('keeps each pipeline’s funnel and currencies to what happened in it', async () => {
+    const { api, pipeline, second, third, deal, report } = await setup()
+    const month = new Date().toISOString().slice(0, 7)
+    await api.pipelines.create({ name: 'Інша', stages: [{ name: 'Старт', probability: 10 }] })
+    const other = (await api.pipelines.list()).find((p) => p.id !== pipeline.id)
+    const away = await deal('Переїхала', 100, 'USD')
+    await api.deals.move({ id: away, stageId: other?.stages[0]?.id ?? '' })
+    await api.deals.setStatus({ id: away, status: 'won' })
+
+    const gone = await deal('Була далеко', 200)
+    await api.deals.move({ id: gone, stageId: third.id })
+    await api.pipelines.deleteStage({ id: third.id, moveToStageId: second.id })
+    await api.pipelines.addStage({ pipelineId: pipeline.id, name: 'Нова', probability: 70 })
+
+    const now = await report(month)
+    // The deal that left is not in this funnel, and nobody entered the stage added since.
+    expect(now.conversion.map((s) => [s.name, s.count, s.total])).toEqual([
+      ['Нові', 1, 1],
+      ['Кваліфіковані', 1, 1],
+      ['Нова', 0, 1],
+      [null, 0, 1],
+    ])
+    expect(now.currencies).toEqual(['UAH', 'USD'])
   })
 
   it('lists open deals gone quiet, longest first', async () => {
