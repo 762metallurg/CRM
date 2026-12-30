@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect } from 'react'
 import { AppShell } from '../components/AppShell.tsx'
@@ -37,6 +38,9 @@ function Layout() {
   const { contact, company, deal } = Route.useSearch()
   const openRecord = useOpenRecord()
   useLiveUpdates()
+  // Watched for as long as the app is open: an unwatched answer is dropped after a while, and without it an ended
+  // session is not told apart from never having signed in.
+  useQuery(trpc.identity.me.queryOptions())
   const sessionEnded = useSessionEnded()
   useEffect(() => void sessionDialog().catch(() => {}), [])
   const record = contact ? { contactId: contact } : company ? { companyId: company } : deal ? { dealId: deal } : null
