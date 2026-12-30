@@ -15,6 +15,7 @@ export function invalidateRecords() {
       trpc.search,
       trpc.conversations,
       trpc.calendar,
+      trpc.reports,
     ].map((router) => {
       // The same goes for any list on screen that is still loading for the first time, such as a filter just chosen.
       void queryClient.cancelQueries({

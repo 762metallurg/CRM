@@ -46,6 +46,7 @@ const forEveryone = ['team.inviteInfo']
 const forTheTeam = [
   'automation.list',
   'automation.runs',
+  'reports.get',
   'identity.members',
   'identity.me',
   'team.accept',

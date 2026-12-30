@@ -11,6 +11,7 @@ import * as mailText from '../features/mail/locales.en.ts'
 import * as meetingsText from '../features/meetings/locales.en.ts'
 import * as pipelinesText from '../features/pipelines/locales.en.ts'
 import * as recordText from '../features/record/locales.en.ts'
+import * as reportsText from '../features/reports/locales.en.ts'
 import * as searchText from '../features/search/locales.en.ts'
 import * as tasksText from '../features/tasks/locales.en.ts'
 import * as teamText from '../features/team/locales.en.ts'
@@ -20,6 +21,7 @@ export const en = {
   contacts: contactsText.en,
   companies: companiesText.en,
   record: recordText.en,
+  reports: reportsText.en,
   csv: csvText.en,
   export: exportText.en,
   search: searchText.en,
@@ -74,10 +76,6 @@ export const en = {
       tooMany: 'Too many attempts. Wait a minute and try again.',
       generic: 'Something went wrong. Check your connection and try again.',
     },
-  },
-  soon: {
-    title: 'Not built yet',
-    body: 'This section is on the roadmap.',
   },
   settings: {
     language: 'Language',

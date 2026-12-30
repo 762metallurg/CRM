@@ -7,7 +7,7 @@ import { contact } from '../contacts/schema.ts'
 import { deal, dealContact } from './schema.ts'
 
 /** The latest of the deal's own activity and that of its contacts. */
-const since = sql`greatest(${deal.lastActivityAt}, (
+export const dealActiveSince = sql`greatest(${deal.lastActivityAt}, (
   select max(${contact.lastActivityAt}) from ${dealContact}
   inner join ${contact} on ${contact.id} = ${dealContact.contactId} and ${contact.deletedAt} is null
   where ${dealContact.workspaceId} = ${deal.workspaceId} and ${dealContact.dealId} = ${deal.id}))`
@@ -24,7 +24,7 @@ export function idleDeals(
       title: deal.title,
       ownerId: deal.ownerId,
       /** To the microsecond, as text: it goes into the key of the run. */
-      since: sql<string>`extract(epoch from ${since})::text`,
+      since: sql<string>`extract(epoch from ${dealActiveSince})::text`,
     })
     .from(deal)
     .where(
@@ -32,7 +32,7 @@ export function idleDeals(
         eq(deal.workspaceId, workspaceId),
         isNull(deal.deletedAt),
         eq(deal.status, 'open'),
-        sql`${since} < now() - make_interval(days => ${days}::int)`,
+        sql`${dealActiveSince} < now() - make_interval(days => ${days}::int)`,
         stageIds?.length ? inArray(deal.stageId, stageIds) : undefined,
         minAmount ? and(eq(deal.currency, minAmount.currency), gte(deal.amount, minAmount.amount)) : undefined,
       ),

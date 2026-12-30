@@ -2,7 +2,7 @@
 
 A sales CRM for small teams: every customer has one thread of history and a clear next step.
 Ukrainian and English. A portfolio project in progress: contacts, companies, deals with a board, tasks with a
-calendar, a Today screen, and search and commands on `Ctrl/Cmd+K` (`?` lists the keyboard shortcuts).
+calendar, a Today screen, a Telegram inbox, Gmail and Google Calendar, a team, automation rules, reports, and search and commands on `Ctrl/Cmd+K` (`?` lists the keyboard shortcuts).
 
 ## Run locally
 
