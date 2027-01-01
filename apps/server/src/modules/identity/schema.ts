@@ -70,6 +70,8 @@ export const workspace = pgTable('workspace', {
   id: id(),
   name: text('name').notNull(),
   createdAt: createdAt(),
+  /** Set only for a visitor's private copy of the demo, which is deleted after this moment. */
+  demoExpiresAt: time('demo_expires_at'),
 })
 
 export const workspaceRole = pgEnum('workspace_role', ['owner', 'member'])

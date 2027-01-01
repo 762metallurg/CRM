@@ -28,6 +28,7 @@ export interface OAuthSession {
   userId: string
   workspaceId: string
   role: WorkspaceRole
+  demo: boolean
 }
 
 export function googleRoutes(
@@ -69,7 +70,7 @@ export function googleRoutes(
     reply.header('cache-control', 'no-store')
     const session = await sessionOf(request)
     if (!session) return reply.redirect('/')
-    if (session.role !== 'owner') return finish(reply, 'forbidden')
+    if (session.role !== 'owner' || session.demo) return finish(reply, 'forbidden')
     if (!google.setup) return finish(reply, 'failed')
     const state = randomToken()
     const verifier = randomToken()

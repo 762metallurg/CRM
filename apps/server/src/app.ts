@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static'
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
 import { fromNodeHeaders } from 'better-auth/node'
 import Fastify, { type FastifyRequest } from 'fastify'
+import { demoRoutes } from './demo.ts'
 import { createGoogle, type Google, googleRoutes } from './modules/google/index.ts'
 import { clientIpHeader, createAuth, ensureMembership } from './modules/identity/index.ts'
 import { createMessaging, type Messaging, messagingRoutes } from './modules/messaging/index.ts'
@@ -95,6 +96,8 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
     },
   })
 
+  demoRoutes(app, { db, config, auth, messaging, google, headersOf: (r) => withClientIp(r, config.clientIpHeader) })
+
   messagingRoutes(app, db, messaging, async (request) => {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
     if (!session) return null
@@ -110,8 +113,8 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
     async sessionOf(request) {
       const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
       if (!session) return null
-      const { workspaceId, role } = await ensureMembership(db, session.user)
-      return { userId: session.user.id, workspaceId, role }
+      const { workspaceId, role, demo } = await ensureMembership(db, session.user)
+      return { userId: session.user.id, workspaceId, role, demo }
     },
   })
 

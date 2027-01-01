@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher, ThemeToggle } from '../components/Preferences.tsx'
 import { Button } from '../components/ui/button.tsx'
 import { Field } from '../components/ui/field.tsx'
+import { TryDemo } from '../features/demo/TryDemo.tsx'
 import { GoogleSignIn } from '../features/google-signin/GoogleSignIn.tsx'
 import { CopyInviteLink } from '../features/team/CopyInviteLink.tsx'
 import { authClient } from '../lib/auth.ts'
@@ -133,6 +134,7 @@ function LoginPage() {
             {t(mode === 'signIn' ? 'auth.toSignUp' : 'auth.toSignIn')}
           </Button>
         </form>
+        {!invite && !search.redirect && <TryDemo />}
       </main>
     </div>
   )

@@ -7,5 +7,6 @@ export const identityRouter = router({
     user: { id: ctx.user.id, name: ctx.user.name, email: ctx.user.email },
     workspace: { id: ctx.workspaceId, name: ctx.membership.workspaceName },
     role: ctx.membership.role,
+    demo: ctx.membership.demo,
   })),
 })

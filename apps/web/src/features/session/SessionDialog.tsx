@@ -17,6 +17,9 @@ export default function SessionDialog() {
   const [problem, setProblem] = useState<Problem>()
   const [pending, setPending] = useState(false)
 
+  // A demo visitor has no password, and the copy is most likely gone.
+  const demo = !!me?.demo
+
   /** Goes on where the person left off, if they are signed in again. Rejects if not. */
   const resume = useCallback(async () => {
     const now = await queryClient.fetchQuery({ ...trpc.identity.me.queryOptions(), staleTime: 0, retry: false })
@@ -71,33 +74,51 @@ export default function SessionDialog() {
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-surface p-6"
         >
           <div>
-            <Dialog.Title className="text-lg font-semibold">{t('auth.session.title')}</Dialog.Title>
-            <Dialog.Description className="mt-1 text-sm text-muted">{t('auth.session.body')}</Dialog.Description>
+            <Dialog.Title className="text-lg font-semibold">
+              {t(demo ? 'demo.endedTitle' : 'auth.session.title')}
+            </Dialog.Title>
+            <Dialog.Description className="mt-1 text-sm text-muted">
+              {t(demo ? 'demo.endedBody' : 'auth.session.body')}
+            </Dialog.Description>
           </div>
-          <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
-            <Field label={t('auth.email')} type="email" autoComplete="username" value={me?.user.email ?? ''} readOnly />
-            <Field
-              label={t('auth.password')}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-            {problem && (
-              <p role="alert" className="text-sm text-danger">
-                {t(`auth.errors.${problem}`)}
-              </p>
-            )}
-            <Button type="submit" disabled={pending}>
-              {t('auth.signIn')}
-            </Button>
-          </form>
-          <a href="/login" target="_blank" rel="noopener" className="text-center text-sm text-accent underline">
-            {t('auth.session.newTab')}
-          </a>
-          <a href="/login" onClick={signOutFirst} className="text-center text-sm text-muted underline">
-            {t('auth.session.otherAccount')}
-          </a>
+          {demo ? (
+            <a href="/login" className="text-center text-sm text-accent underline">
+              {t('demo.again')}
+            </a>
+          ) : (
+            <>
+              <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+                <Field
+                  label={t('auth.email')}
+                  type="email"
+                  autoComplete="username"
+                  value={me?.user.email ?? ''}
+                  readOnly
+                />
+                <Field
+                  label={t('auth.password')}
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+                {problem && (
+                  <p role="alert" className="text-sm text-danger">
+                    {t(`auth.errors.${problem}`)}
+                  </p>
+                )}
+                <Button type="submit" disabled={pending}>
+                  {t('auth.signIn')}
+                </Button>
+              </form>
+              <a href="/login" target="_blank" rel="noopener" className="text-center text-sm text-accent underline">
+                {t('auth.session.newTab')}
+              </a>
+              <a href="/login" onClick={signOutFirst} className="text-center text-sm text-muted underline">
+                {t('auth.session.otherAccount')}
+              </a>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

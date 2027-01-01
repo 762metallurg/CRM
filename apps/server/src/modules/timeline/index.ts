@@ -1,3 +1,4 @@
+export { backdateDealActivity } from './backdate.ts'
 export { timelineRouter } from './router.ts'
 export {
   insertNote,

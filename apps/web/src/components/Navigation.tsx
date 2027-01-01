@@ -2,6 +2,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import { LogOut } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useIsDemo } from '../lib/role.ts'
 import { setSessionEnded } from '../lib/session.ts'
 import { queryClient } from '../lib/trpc.ts'
 import { primarySections, secondarySections } from './nav.ts'
@@ -14,6 +15,7 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter()
   const [signOutFailed, setSignOutFailed] = useState(false)
   const unread = useUnreadChats()
+  const demo = useIsDemo()
 
   async function signOut() {
     setSignOutFailed(false)
@@ -58,13 +60,14 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1">
       <ul className="flex flex-col gap-0.5">{items(primarySections)}</ul>
       <ul className="mt-auto flex flex-col gap-0.5">{items(secondarySections)}</ul>
+      {demo && <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('demo.notice')}</p>}
       <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
         <LanguageSwitcher />
         <ThemeToggle />
       </div>
       <Button variant="ghost" size="sm" className="justify-start" onClick={() => void signOut()}>
         <LogOut size={18} aria-hidden />
-        {t('auth.signOut')}
+        {t(demo ? 'demo.leave' : 'auth.signOut')}
       </Button>
       {signOutFailed && (
         <p role="alert" className="px-3 text-sm text-danger">

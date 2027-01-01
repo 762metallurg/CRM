@@ -2,6 +2,7 @@ import { googleSyncMinutes } from '@nytka/shared'
 import { buildApp } from './app.ts'
 import { runEvent, runScheduled } from './modules/automation/index.ts'
 import { createGoogle, syncAccount } from './modules/google/index.ts'
+import { purgeExpiredDemos } from './modules/identity/index.ts'
 import { createMessaging, deliver, liveGoogleAccounts, startPolling } from './modules/messaging/index.ts'
 import { loadConfig } from './platform/config.ts'
 import { createDb } from './platform/db.ts'
@@ -23,6 +24,7 @@ const queue = await startJobs(
     run: (accountId) => syncAccount(db, { google, messaging }, accountId),
   },
   { event: (event) => runEvent(db, messaging, event), check: () => runScheduled(db) },
+  () => purgeExpiredDemos(db),
 )
 messaging.jobs = queue.jobs
 google.requestSync = queue.requestSync

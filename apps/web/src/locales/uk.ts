@@ -3,6 +3,7 @@ import * as commandText from '../features/command/locales.uk.ts'
 import * as companiesText from '../features/companies/locales.uk.ts'
 import * as contactsText from '../features/contacts/locales.uk.ts'
 import * as dealsText from '../features/deals/locales.uk.ts'
+import * as demoText from '../features/demo/locales.uk.ts'
 import * as exportText from '../features/export/locales.uk.ts'
 import * as csvText from '../features/import/locales.uk.ts'
 import * as inboxText from '../features/inbox/locales.uk.ts'
@@ -43,6 +44,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   csv: csvText.uk,
   export: exportText.uk,
   search: searchText.uk,
+  demo: demoText.uk,
   deals: dealsText.uk,
   tasks: tasksText.uk,
   pipeline: pipelinesText.uk,

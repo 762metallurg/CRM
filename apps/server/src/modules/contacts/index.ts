@@ -1,3 +1,4 @@
+export { backdateContact } from './backdate.ts'
 export { type ChannelInput, channelsOf, listEmailAddresses, listLiveContactIds } from './channels.ts'
 export { assertCompany, createCompany, findOrCreateCompany } from './companies.ts'
 export { hasRecords, reassignRecords } from './ownership.ts'

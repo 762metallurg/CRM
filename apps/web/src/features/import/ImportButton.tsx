@@ -2,6 +2,7 @@ import { Upload } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
+import { useIsDemo } from '../../lib/role.ts'
 
 // The dialog brings the CSV parser with it, so both wait until someone imports.
 const ImportDialog = lazy(() => import('./ImportDialog.tsx'))
@@ -11,6 +12,9 @@ export function ImportButton() {
   const { t } = useTranslation()
   const [importing, setImporting] = useState(false)
   const button = useRef<HTMLSpanElement>(null)
+  const demo = useIsDemo()
+  // The demo takes no files.
+  if (demo) return null
 
   return (
     <>

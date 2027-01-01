@@ -3,6 +3,7 @@ import * as commandText from '../features/command/locales.en.ts'
 import * as companiesText from '../features/companies/locales.en.ts'
 import * as contactsText from '../features/contacts/locales.en.ts'
 import * as dealsText from '../features/deals/locales.en.ts'
+import * as demoText from '../features/demo/locales.en.ts'
 import * as exportText from '../features/export/locales.en.ts'
 import * as csvText from '../features/import/locales.en.ts'
 import * as inboxText from '../features/inbox/locales.en.ts'
@@ -25,6 +26,7 @@ export const en = {
   csv: csvText.en,
   export: exportText.en,
   search: searchText.en,
+  demo: demoText.en,
   deals: dealsText.en,
   tasks: tasksText.en,
   pipeline: pipelinesText.en,

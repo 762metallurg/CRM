@@ -18,7 +18,7 @@ import {
   idsSchema,
   noteCreateSchema,
 } from '@nytka/shared'
-import { ownerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
+import { ownerProcedure, realOwnerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
 import { addChannel, removeChannel, restoreChannel, shareChannel, updateChannel } from './channel-changes.ts'
 import { createCompany, getCompany, listCompanies, setCompaniesDeleted, updateCompany } from './companies.ts'
 import { exportContacts } from './export.ts'
@@ -63,7 +63,7 @@ export const contactsRouter = router({
   assign: workspaceProcedure
     .input(assignSchema)
     .mutation(({ ctx, input }) => assignContacts(ctx.service, input.ids, input.ownerId)),
-  import: ownerProcedure
+  import: realOwnerProcedure
     .input(contactImportSchema)
     .mutation(({ ctx, input }) => importContacts(ctx.service, input.rows)),
   export: ownerProcedure.input(contactExportSchema).query(({ ctx, input }) => exportContacts(ctx.service, input)),

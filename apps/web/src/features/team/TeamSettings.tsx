@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/button.tsx'
 import { Field } from '../../components/ui/field.tsx'
 import { cn } from '../../lib/cn.ts'
 import { invalidateRecords } from '../../lib/invalidate.ts'
+import { useIsDemo } from '../../lib/role.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 
 type Member = inferOutput<typeof trpc.team.overview>['members'][number]
@@ -29,6 +30,7 @@ export default function TeamSettings() {
   const { t } = useTranslation()
   const team = useQuery(trpc.team.overview.queryOptions())
   const [removing, setRemoving] = useState<Member>()
+  const demo = useIsDemo()
   const revoke = useMutation(
     trpc.team.revokeInvite.mutationOptions({ onSuccess: refresh, onError: () => toast.error(t('team.failed')) }),
   )
@@ -113,7 +115,7 @@ export default function TeamSettings() {
         </ul>
       </section>
 
-      <InviteForm />
+      {demo ? <p className="text-sm text-muted">{t('demo.noInvites')}</p> : <InviteForm />}
       <p className="text-xs text-muted">{t('team.roles')}</p>
 
       {removing && (
