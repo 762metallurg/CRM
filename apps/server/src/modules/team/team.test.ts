@@ -44,6 +44,8 @@ const ownerOnly = [
 ]
 const forEveryone = ['team.inviteInfo']
 const forTheTeam = [
+  'assistant.chats',
+  'assistant.messages',
   'automation.list',
   'automation.runs',
   'reports.get',

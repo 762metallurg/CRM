@@ -16,12 +16,14 @@
     "db:migrate": "node --env-file-if-exists=../../.env src/platform/migrate.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.112",
     "@better-auth/drizzle-adapter": "1.7.32",
     "@fastify/compress": "9.4.2",
     "@fastify/helmet": "13.2.1",
     "@fastify/static": "11.0.0",
     "@nytka/shared": "workspace:*",
     "@trpc/server": "11.37.2",
+    "ai": "7.1.23",
     "better-auth": "1.7.32",
     "drizzle-orm": "1.0.0-rc.6",
     "fastify": "5.12.10",

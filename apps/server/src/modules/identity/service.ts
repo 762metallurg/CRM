@@ -6,6 +6,8 @@ import type { Db } from '../../platform/db.ts'
 import { membership, session, user, workspace } from './schema.ts'
 
 export interface Membership {
+  /** The row itself: what belongs to one person in one workspace hangs on it and goes with it. */
+  id: string
   workspaceId: string
   workspaceName: string
   role: WorkspaceRole
@@ -16,6 +18,7 @@ export interface Membership {
 async function findMembership(db: Db, userId: string): Promise<Membership | undefined> {
   const [row] = await db
     .select({
+      id: membership.id,
       workspaceId: membership.workspaceId,
       workspaceName: workspace.name,
       role: membership.role,

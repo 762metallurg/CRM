@@ -7,12 +7,14 @@ import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/a
 import { fromNodeHeaders } from 'better-auth/node'
 import Fastify, { type FastifyRequest } from 'fastify'
 import { demoRoutes } from './demo.ts'
+import { assistantRoutes } from './modules/assistant/index.ts'
 import { createGoogle, type Google, googleRoutes } from './modules/google/index.ts'
 import { clientIpHeader, createAuth, ensureMembership } from './modules/identity/index.ts'
 import { createMessaging, type Messaging, messagingRoutes } from './modules/messaging/index.ts'
 import type { Config } from './platform/config.ts'
 import type { Db } from './platform/db.ts'
 import { sameOrigin, securityHeaders } from './platform/security.ts'
+import { createCallerFactory } from './platform/trpc.ts'
 import { type AppRouter, appRouter } from './router.ts'
 
 const defaultWebRoot = fileURLToPath(new URL('../../web/dist', import.meta.url))
@@ -116,6 +118,19 @@ export async function buildApp(db: Db, config: Config, options: AppOptions = {})
       const { workspaceId, role, demo } = await ensureMembership(db, session.user)
       return { userId: session.user.id, workspaceId, role, demo }
     },
+  })
+
+  const callerFor = createCallerFactory(appRouter)
+  await assistantRoutes(app, {
+    db,
+    config,
+    events: messaging.events,
+    async askerOf(request) {
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
+      if (!session) return null
+      return { user: session.user, membership: await ensureMembership(db, session.user) }
+    },
+    apiFor: ({ user, membership }) => callerFor({ db, messaging, google, user, membership }),
   })
 
   // Its own scope, so that the origin check covers exactly the tRPC routes.

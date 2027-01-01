@@ -65,6 +65,21 @@ function googleConfig(env: {
   }
 }
 
+/** The assistant's model, behind any OpenAI-compatible address: a LiteLLM proxy or a provider itself. */
+export interface LlmConfig {
+  baseUrl: string
+  apiKey: string
+  model: string
+}
+
+/** Without all three the assistant is off. */
+function llmConfig(env: { LLM_BASE_URL?: string; LLM_API_KEY?: string; LLM_MODEL?: string }): LlmConfig | null {
+  const baseUrl = env.LLM_BASE_URL?.replace(/\/$/, '')
+  const apiKey = env.LLM_API_KEY?.trim()
+  const model = env.LLM_MODEL?.trim()
+  return baseUrl && apiKey && model ? { baseUrl, apiKey, model } : null
+}
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -87,6 +102,10 @@ const schema = z
     GOOGLE_ALLOWED_EMAILS: z.string().optional(),
     // Tests point this at a stand-in, which then serves every Google host.
     GOOGLE_API_URL: z.url().optional().or(z.literal('')),
+    // The assistant needs all three.
+    LLM_BASE_URL: z.url().optional().or(z.literal('')),
+    LLM_API_KEY: z.string().optional(),
+    LLM_MODEL: z.string().optional(),
     // A header the platform sets to the visitor's address. Only safe when clients cannot reach the app around it.
     CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   })
@@ -113,6 +132,7 @@ const schema = z
       telegramApiUrl: env.TELEGRAM_API_URL,
       google: googleConfig(env),
       googleSignIn: googleSignInConfig(env),
+      llm: llmConfig(env),
     }
   })
 

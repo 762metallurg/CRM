@@ -1,3 +1,4 @@
+import { assistantRouter } from './modules/assistant/index.ts'
 import { automationRouter } from './modules/automation/index.ts'
 import { calendarRouter } from './modules/calendar/index.ts'
 import { companiesRouter, contactsRouter } from './modules/contacts/index.ts'
@@ -29,6 +30,7 @@ export const appRouter = router({
   team: teamRouter,
   automation: automationRouter,
   reports: reportsRouter,
+  assistant: assistantRouter,
 })
 
 export type AppRouter = typeof appRouter
