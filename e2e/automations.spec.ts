@@ -7,6 +7,8 @@ const card = (page: Page, name: string) => page.getByRole('region', { name, exac
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 
 test('a rule for new leads turns a test message into a contact, a deal and a task', async ({ page }) => {
+  // Longer than usual: the rule's job is delayed on purpose, and the wait for it alone may take 40 s.
+  test.setTimeout(75_000)
   await signUp(page)
   // Gives the workspace its pipeline, which the new deal goes into.
   await page.goto('/deals')

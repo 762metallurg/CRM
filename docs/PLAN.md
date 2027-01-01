@@ -401,4 +401,6 @@ The first part of Phase 7, built on 2027-01-01 to the description in section 5. 
 - The server refuses a demo copy: connecting Telegram or Google, inviting or joining, and CSV import. The screens
   hide them. Export works.
 
-Not yet: the accessibility pass, performance numbers, and the README with screenshots.
+Then, the same day: the README with screenshots and the measured times; automated accessibility checks of every
+screen, which passed without changes. Open: search for a word every contact has takes about 230 ms at p95, over the
+200 ms target (section 6); INP is not measured; no screen reader pass has been done.
