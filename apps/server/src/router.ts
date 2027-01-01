@@ -5,6 +5,7 @@ import { dealsRouter, pipelinesRouter } from './modules/deals/index.ts'
 import { googleRouter } from './modules/google/index.ts'
 import { identityRouter } from './modules/identity/index.ts'
 import { conversationsRouter, emailRouter, integrationsRouter } from './modules/messaging/index.ts'
+import { reportsRouter } from './modules/reports/index.ts'
 import { searchRouter } from './modules/search/index.ts'
 import { tasksRouter } from './modules/tasks/index.ts'
 import { teamRouter } from './modules/team/index.ts'
@@ -27,6 +28,7 @@ export const appRouter = router({
   calendar: calendarRouter,
   team: teamRouter,
   automation: automationRouter,
+  reports: reportsRouter,
 })
 
 export type AppRouter = typeof appRouter

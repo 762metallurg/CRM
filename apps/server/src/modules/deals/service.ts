@@ -471,7 +471,8 @@ export async function setDealStatus(ctx: ServiceContext, input: z.infer<typeof d
       pipelineId: current.pipelineId,
       stageId: current.stageId,
       status,
-      changedAt: now,
+      // An Undo puts the closing back where it was, so that reports do not count it in a second month.
+      changedAt: closedAt ?? now,
     })
     await recordActivities(tx, ctx, [
       {

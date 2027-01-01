@@ -99,7 +99,8 @@ apps/web/src
 - A task's `due_on` is the calendar day where the user is and `due_at` the exact moment, so that a task with no
   time stays on its day.
 - Pipelines and stages are soft-deleted, because the stage history points at them.
-- Never sum mixed currencies. Reports (Phase 6) will need the exchange rate stored with each deal.
+- Never sum mixed currencies. Reports count money in one chosen currency at a time, so no exchange rates are stored.
+- Reports rebuild a past month from `deal_stage_history`; `reports/queries.ts` says what has no history.
 
 ## 5. Integrations
 

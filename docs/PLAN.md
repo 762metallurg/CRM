@@ -367,3 +367,24 @@ Defaults taken:
 - A rule switched on over many neglected deals catches up 100 at a time.
 - The log shows the latest 50 runs. A deal or chat that a condition leaves out is logged as skipped for "won"
   rules only; idle rules would otherwise log every deal they pass over.
+
+## 14. Phase 6: reports
+
+Built on 2026-12-30. Decided with the owner:
+
+- **Currencies:** money is counted in one currency at a time, with a switch when a pipeline has more than one. No
+  exchange rates.
+
+What the figures mean:
+
+- A month is a calendar month in Europe/Kyiv. Each figure is compared with the month before.
+- **Pipeline value** and **forecast** (amount × stage probability): deals open when the month ended.
+- **Win rate:** won out of all deals closed within the month. **Sales cycle:** average days from creating a deal to
+  winning it, for those won within the month.
+- **Stage conversion:** of the deals created in the 90 days before the month ended, the share that entered each
+  stage or a later one, or was won.
+- **Stalled deals:** open, with no activity for 7 days (the deal's or its contacts'), as of today whatever the month.
+- A past month is rebuilt from the stage history, with today's amounts and probabilities. Deleted deals are left out.
+- Members see reports too.
+
+The charts are plain HTML bars with their values written out, so Recharts was not added.
