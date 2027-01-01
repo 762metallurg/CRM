@@ -1,0 +1,28 @@
+# Spike only: docker compose -f spikes/litellm/compose.yml up -d
+name: nytka-litellm-spike
+
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.116.0
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000", "--num_workers", "1"]
+    environment:
+      # Local development only.
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-spike-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - ./config.yaml:/etc/litellm/config.yaml:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: [local]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
+volumes:
+  ollama:

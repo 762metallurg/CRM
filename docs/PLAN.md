@@ -479,11 +479,22 @@ Deleting, import and export, people, integrations, pipelines and automation rule
 Tests use a fake OpenAI-compatible server, as the Google tests do. They cover what a member and another workspace
 cannot reach, that nothing changes without confirmation, and that an instruction inside a message does not act.
 
+### Spike results
+
+Run on 2027-01-01, details in [spikes/litellm](../spikes/litellm/README.md).
+
+- LiteLLM, the AI SDK, tool calls, approval and streaming work together on Node 26.
+- A small local model (`qwen3.5:4b`) passed all seven Ukrainian and English tool scenarios, three runs each. It is
+  far too slow on a CPU for use.
+- The proxy does not fit on Render's free service: it ran out of memory at 512 MB. With 1 GB it ran.
+- After a rejected change the model has to be told not to propose it again.
+- Left: try hosted models, and choose one and the hosting.
+
 ### To settle before starting
 
 | Question | Proposed |
 | --- | --- |
-| Where LiteLLM runs when deployed. Its docs start load tests at 4 GiB a worker; Render's free service has 512 MB | Try it on a free service of its own. If it does not fit, point the server at a provider's OpenAI-compatible address in production and keep LiteLLM for local work |
+| Where LiteLLM runs when deployed. Its docs start load tests at 4 GiB a worker; Render's free service has 512 MB | It does not fit on Render free (spike). Point the server at a provider's OpenAI-compatible address in production and keep LiteLLM for local work |
 | Which model. Only free tiers are used so far, and their limits are tight | Pick in the spike |
 | What a provider may do with the data. On Gemini's unpaid tier Google may use it and people may read it, and apps for users in the EEA, Switzerland or the UK must use the paid one | Use only a provider that does not train on it. Check Google's rules for Gmail and Calendar data before the agent reads them |
 | The public demo | Demo data only, a few messages per copy and a daily total; switched off when the limit is reached |
