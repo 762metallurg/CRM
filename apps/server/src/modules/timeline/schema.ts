@@ -13,15 +13,19 @@ const workspaceId = () =>
     .notNull()
     .references(() => workspace.id, { onDelete: 'cascade' })
 
-export const note = pgTable('note', {
-  id: id(),
-  workspaceId: workspaceId(),
-  body: text('body').notNull(),
-  authorId: uuid('author_id').references(() => user.id, { onDelete: 'set null' }),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  deletedAt: time('deleted_at'),
-})
+export const note = pgTable(
+  'note',
+  {
+    id: id(),
+    workspaceId: workspaceId(),
+    body: text('body').notNull(),
+    authorId: uuid('author_id').references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: time('deleted_at'),
+  },
+  (t) => [index('note_search_idx').using('gin', t.body.op('gin_trgm_ops'))],
+)
 
 export const activityType = pgEnum('activity_type', [
   'created',

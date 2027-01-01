@@ -55,6 +55,30 @@ describe('global search', () => {
     expect(result.companies).toHaveLength(5)
   })
 
+  it('ranks a whole word above the start of one, and that above its middle', async () => {
+    const { api } = await testWorkspace(db)
+    // Created worst first, so that the order cannot come from which is newest.
+    for (const name of ['Іван', 'Іванна', 'Селіван']) await api.contacts.create({ name: `Петро ${name}` })
+    for (const name of ['Селіван', 'Іванна', 'Іван']) await api.companies.create({ name })
+
+    const result = await api.search.global({ q: 'іван' })
+    expect(names(result.contacts)).toEqual(['Петро Іван', 'Петро Іванна', 'Петро Селіван'])
+    expect(names(result.companies)).toEqual(['Іван', 'Іванна', 'Селіван'])
+    // Signs that mean something to a regular expression are only text.
+    for (const q of ['(іван', 'іван+', '[a-z]{2}', 'a\\m|.*']) {
+      await expect(api.search.global({ q }), q).resolves.toBeDefined()
+    }
+  })
+
+  it('finds a note by a word with an apostrophe, however it was written', async () => {
+    const { api } = await testWorkspace(db)
+    const { id: contactId } = await api.contacts.create({ name: 'Олена' })
+    await api.contacts.addNote({ record: { contactId }, body: 'Пам’ятати про знижку' })
+    for (const q of ["пам'ятати", 'ПАМʼЯТАТИ', 'знижку']) {
+      expect((await api.search.global({ q })).notes, q).toHaveLength(1)
+    }
+  })
+
   it('matches companies by name and domain, and notes by their text', async () => {
     const { api } = await testWorkspace(db)
     const { id: companyId } = await api.companies.create({ name: 'ТОВ «Явір»', domain: 'yavir.ua' })

@@ -404,8 +404,9 @@ The first part of Phase 7, built on 2027-01-01 to the description in section 5. 
   hide them. Export works.
 
 Then, the same day: the README with screenshots and the measured times; automated accessibility checks of every
-screen, which passed without changes. Open: search for a word every contact has takes about 230 ms at p95, over the
-200 ms target (section 6); INP is not measured; no screen reader pass has been done.
+screen, which passed without changes. Search for a word every contact has was over the 200 ms target (section 6) at
+about 230 ms p95; a text index on notes and cheaper ranking brought it to 94 ms. Open: INP is not measured; no screen
+reader pass has been done.
 
 ## 16. Phase 8: AI assistant
 

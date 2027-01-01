@@ -5,7 +5,7 @@ import { testDatabaseUrl } from '../../test/database.ts'
 import { recreateDatabase } from '../../test/global-setup.ts'
 import { testWorkspace } from '../../test/workspace.ts'
 import { seedWorkspace } from '../contacts/index.ts'
-import { companyMatches, contactMatches, dealMatches } from './queries.ts'
+import { companyMatches, contactMatches, dealMatches, noteMatches } from './queries.ts'
 import { tuneForSearch } from './service.ts'
 import { searchWords } from './terms.ts'
 
@@ -13,6 +13,19 @@ import { searchWords } from './terms.ts'
 const url = testDatabaseUrl(`nytka_plan${process.env.TEST_DB_SUFFIX ?? ''}`)
 const db = createDb(url)
 let ctx: { db: typeof db; workspaceId: string; userId: string; role: 'owner' }
+
+/** A note on every contact, written directly like the deals. */
+async function fillNotes(workspaceId: string) {
+  await db.$client.query(
+    `with made as (
+       insert into note (id, workspace_id, body) select id, workspace_id, search_text from contact where workspace_id = $1
+       returning id
+     )
+     insert into activity (id, workspace_id, type, contact_id, note_id)
+     select gen_random_uuid(), $1, 'note', made.id, made.id from made`,
+    [workspaceId],
+  )
+}
 
 /** As many deals as contacts, titled after them, written directly: the API would take minutes. */
 async function fillDeals(workspaceId: string, count: number) {
@@ -29,13 +42,14 @@ async function fillDeals(workspaceId: string, count: number) {
 
 beforeAll(async () => {
   await recreateDatabase(url)
-  for (const table of ['contact', 'company', 'deal']) {
+  for (const table of ['contact', 'company', 'deal', 'note']) {
     await db.$client.query(`alter table ${table} set (autovacuum_enabled = false)`)
   }
   const fill = async (count: number, seed: number) => {
     const { workspaceId, userId } = await testWorkspace(db)
     await seedWorkspace({ db, workspaceId, userId, role: 'owner' as const }, { count, seed })
     await fillDeals(workspaceId, count)
+    await fillNotes(workspaceId)
     return { db, workspaceId, userId, role: 'owner' as const }
   }
   // Statistics taken before one workspace grew large, as after a bulk import and before autovacuum.
@@ -46,6 +60,17 @@ beforeAll(async () => {
 afterAll(() => db.$client.end())
 
 describe('name search on a large workspace with old statistics', () => {
+  it('asks the trigram index for a rare word in notes', async () => {
+    // Notes are written one at a time, never in bulk, so their statistics keep up.
+    await db.$client.query('analyze note, activity')
+    await db.transaction(async (tx) => {
+      await tuneForSearch(tx)
+      const query = noteMatches(tx, ctx, searchWords('щзшгнек'))
+      const plan = (await tx.execute(sql`explain ${query.getSQL()}`)) as unknown as { rows: object[] }
+      expect(JSON.stringify(plan.rows)).toContain('note_search_idx')
+    })
+  })
+
   it.each(['коваленко', 'щзшгнек', 'олена коваленко', '24-7 явір'])('asks the trigram index for "%s"', async (q) => {
     await db.transaction(async (tx) => {
       await tuneForSearch(tx)
