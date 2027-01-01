@@ -14,8 +14,12 @@ export { membership, user } from './schema.ts'
 export {
   addMember,
   assertMember,
+  countDemoWorkspaces,
   countMembers,
+  createDemoWorkspace,
+  deleteDemoUser,
   deleteWorkspace,
+  demoEmailDomain,
   ensureMembership,
   listMembers,
   listTeam,
@@ -23,5 +27,6 @@ export {
   lockWorkspace,
   type Membership,
   ownerOf,
+  purgeExpiredDemos,
   removeMembership,
 } from './service.ts'

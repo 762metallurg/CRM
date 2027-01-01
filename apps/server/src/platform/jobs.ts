@@ -10,6 +10,7 @@ const checkQueue = 'automation.check'
 /** Time for an Undo of what set the rule off. */
 const eventDelaySeconds = 10
 const checkEveryMinutes = 15
+const purgeQueue = 'demo.purge'
 
 /** A change that automation rules may act on. */
 export type DomainEvent =
@@ -42,6 +43,8 @@ export async function startJobs(
   /** Null when there is nothing to sync. */
   sync: (SyncJobs & { everyMinutes: number }) | null = null,
   automation: AutomationJobs | null = null,
+  /** Deletes the demo copies whose time is up. */
+  purge: (() => Promise<unknown>) | null = null,
 ) {
   const boss = new PgBoss(databaseUrl)
   boss.on('error', (error) => console.error('Job queue:', error.message))
@@ -84,6 +87,13 @@ export async function startJobs(
     await boss.schedule(checkQueue, `*/${checkEveryMinutes} * * * *`)
     // A host that was asleep missed its checks.
     await checkRules()
+  }
+  await boss.createQueue(purgeQueue, { policy: 'stately', retryLimit: 0, expireInSeconds: 10 * 60 })
+  if (purge) {
+    await boss.work(purgeQueue, async () => void (await purge()))
+    await boss.schedule(purgeQueue, '0 * * * *')
+    // A host that was asleep missed its hours.
+    await boss.send(purgeQueue, {})
   }
   const jobs: Jobs = {
     checkRules,

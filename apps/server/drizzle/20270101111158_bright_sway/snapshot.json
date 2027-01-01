@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a5717dfd-feef-4cdd-9090-3e582b11f92f",
+  "prevIds": [
+    "e7d866de-cbb0-4e0e-bc13-595895e353fb"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "workspace",
+        "demo_expires_at"
+      ],
+      "writes": [
+        "s|col|public.workspace.demo_expires_at",
+        "n|col|public.workspace.demo_expires_at",
+        "e|col|public.workspace.demo_expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.workspace",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workspace",
+        "name": "demo_expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

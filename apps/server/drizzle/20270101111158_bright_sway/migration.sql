@@ -1,0 +1,1 @@
+ALTER TABLE "workspace" ADD COLUMN "demo_expires_at" timestamp with time zone;

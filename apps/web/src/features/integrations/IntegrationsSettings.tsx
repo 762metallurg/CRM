@@ -38,8 +38,14 @@ export default function IntegrationsSettings({ googleResult, onDismissResult }: 
   return (
     <div className="flex flex-col gap-4">
       {!owner && <p className="text-sm text-muted">{t('integrations.ownerOnly')}</p>}
-      <TelegramCard accounts={accounts.data.filter((a) => a.provider === 'telegram')} owner={owner} />
-      <GoogleCard owner={owner} result={googleResult} onDismissResult={onDismissResult} />
+      {me.data.demo ? (
+        <p className="text-sm text-muted">{t('demo.noAccounts')}</p>
+      ) : (
+        <>
+          <TelegramCard accounts={accounts.data.filter((a) => a.provider === 'telegram')} owner={owner} />
+          <GoogleCard owner={owner} result={googleResult} onDismissResult={onDismissResult} />
+        </>
+      )}
       <SimulatorCard account={accounts.data.find((a) => a.provider === 'simulator')} owner={owner} />
     </div>
   )

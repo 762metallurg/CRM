@@ -1,4 +1,5 @@
 export { dealActiveSince, dealFacts, idleDeals } from './automation.ts'
+export { backdateDeal } from './backdate.ts'
 export { hasDeals, reassignDeals } from './ownership.ts'
 export { createPipeline, ensurePipeline, listPipelines } from './pipelines.ts'
 export { dealsRouter, pipelinesRouter } from './router.ts'

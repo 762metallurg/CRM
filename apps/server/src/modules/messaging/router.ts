@@ -8,7 +8,7 @@ import {
   messageSendSchema,
   simulateSchema,
 } from '@nytka/shared'
-import { ownerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
+import { ownerProcedure, realOwnerProcedure, router, workspaceProcedure } from '../../platform/trpc.ts'
 import { addTestMeetings, removeTestMeetings } from '../calendar/index.ts'
 import { connectTelegram, disconnect, enableSimulator, listAccounts } from './accounts.ts'
 import {
@@ -26,7 +26,7 @@ import {
 
 export const integrationsRouter = router({
   list: workspaceProcedure.query(({ ctx }) => listAccounts(ctx.service)),
-  connectTelegram: ownerProcedure
+  connectTelegram: realOwnerProcedure
     .input(connectTelegramSchema)
     .mutation(({ ctx, input }) => connectTelegram(ctx.service, ctx.messaging, input.token)),
   // The simulator stands in for the calendar too, with meetings marked as test ones.

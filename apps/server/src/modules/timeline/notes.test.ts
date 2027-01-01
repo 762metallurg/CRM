@@ -25,7 +25,7 @@ describe('notes', () => {
       messaging: author.messaging,
       google: createGoogle(db, loadConfig({}), author.messaging),
       user: { id: colleague.id, name: 'Софія', email },
-      membership: { workspaceId: author.workspaceId, workspaceName: 'Shared', role: 'member' },
+      membership: { workspaceId: author.workspaceId, workspaceName: 'Shared', role: 'member', demo: false },
     })
 
     const { id } = await author.api.contacts.create({ name: 'Олена' })

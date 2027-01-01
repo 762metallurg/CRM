@@ -46,3 +46,9 @@ export const ownerProcedure = workspaceProcedure.use(({ ctx, next }) => {
   if (ctx.membership.role !== 'owner') throw new TRPCError({ code: 'FORBIDDEN' })
   return next()
 })
+
+/** What reaches outside the app or takes a file, which a demo copy may not do. */
+export const realOwnerProcedure = ownerProcedure.use(({ ctx, next }) => {
+  if (ctx.membership.demo) throw new TRPCError({ code: 'FORBIDDEN', message: 'DEMO' })
+  return next()
+})
