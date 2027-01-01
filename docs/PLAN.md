@@ -395,11 +395,10 @@ The first part of Phase 7, built on 2027-01-01 to the description in section 5. 
 
 - **Try the demo** on the sign-in page makes a throwaway user (an address under `.invalid`, a password nobody is
   told) who owns a private copy: 60 contacts, 36 deals dated over the last two months, tasks, three new Telegram
-  chats, test meetings and one "deal gone quiet" rule, in Ukrainian or English.
+  chats, two emails, test meetings and one "deal gone quiet" rule, in Ukrainian or English.
 - A copy lasts 24 hours; an hourly job deletes it with its user. A sleeping host deletes it when it wakes.
 - One address may make 5 copies an hour, and 200 may exist at once.
 - The server refuses a demo copy: connecting Telegram or Google, inviting or joining, and CSV import. The screens
   hide them. Export works.
 
-Not yet: sample email threads (the simulator makes no new ones), the accessibility pass, performance numbers, and
-the README with screenshots.
+Not yet: the accessibility pass, performance numbers, and the README with screenshots.
