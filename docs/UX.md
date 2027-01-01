@@ -78,6 +78,7 @@ drag, tick or move. Meetings also appear on Today, on a contact ("Upcoming meeti
 | Duplicates | Warn while typing a phone or email, with a link to the existing record |
 | Import | Upload, map columns, preview, report of skipped rows |
 | Small screens | Today, Inbox and record panel must work on a phone; board becomes a stage-switched list |
+| Touch typing | Fields use 16px text on a touch screen, or iOS Safari zooms in on focus |
 
 **Filter chips** are 40 px tall, like buttons, inputs and segmented switches, and have hover and focus states.
 
