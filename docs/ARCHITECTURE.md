@@ -185,9 +185,11 @@ show the button, and Google returns to `/api/auth/callback/google`. It asks for 
 ## 7. Search, sorting and Ukrainian text
 
 - PostgreSQL has no built-in Ukrainian text-search configuration. For names, companies, phones and emails
-  use `pg_trgm` (substring and typo tolerance). Note bodies are matched with `ILIKE` and have no text index.
-  Full-text search with the `simple` configuration is an option for message bodies later; a Ukrainian hunspell
-  dictionary may not be installable on managed hosting.
+  use `pg_trgm` (substring and typo tolerance). Note bodies are matched with `ILIKE`,
+  which a trigram index serves. Full-text search with the `simple` configuration is an option for message bodies
+  later; a Ukrainian hunspell dictionary may not be installable on managed hosting.
+- Ranking measures `word_similarity` only for near misses. A row that contains the word is graded by where it
+  sits (whole word, start, middle), as trigram scoring of thousands of rows took most of a common search.
 - Global search compares `workspace_id::text` when the words have trigrams, so the planner cannot choose the
   `workspace_id` b-tree and score every row of a large workspace. With stale statistics it did, which was
   several times slower. `search/plan.test.ts` checks the plan.

@@ -1,0 +1,1 @@
+CREATE INDEX "note_search_idx" ON "note" USING gin ("body" gin_trgm_ops);

@@ -1,0 +1,59 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "20803502-53a3-48f9-b9ae-d0dba8d1ffe5",
+  "prevIds": [
+    "a5717dfd-feef-4cdd-9090-3e582b11f92f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "note",
+        "note_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.note_search_idx",
+        "n|idx|public.note_search_idx",
+        "e|idx|public.note_search_idx",
+        "n|rel|public.note_search_idx"
+      ],
+      "reads": [
+        "n|tbl|public.note",
+        "n|sch|public",
+        "n|col|public.note.body"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "note",
+        "name": "note_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "body",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

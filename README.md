@@ -44,10 +44,10 @@ local database, so without network time (`pnpm --filter @nytka/server bench`, 10
 
 | Request | p95 |
 | --- | --- |
-| Lists, single records, timelines, open tasks | 10–16 ms |
+| Lists, single records, timelines, open tasks | 12–17 ms |
 | Deal board, reports | about 30 ms |
-| Search for a name | 125 ms |
-| Search for a word that every contact has | 227 ms (the target is 200) |
+| Search for a name | 38 ms |
+| Search for a word that every contact has | 94 ms (the target is 200) |
 
 On the live site, largest contentful paint with an empty cache and the server awake was 1.1–1.5 s (median of 5
 loads of sign-in, Today, deals and contacts, on a desktop connection; target 2.5 s). The first screen carries

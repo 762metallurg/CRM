@@ -38,16 +38,29 @@ function matches(column: Column, words: string[]) {
   )
 }
 
+/**
+ * How well one word is found. A hit is graded as a whole word, then the start of one, then the middle, and only a
+ * near miss is measured by trigrams: `word_similarity` on every row that a common word matches takes far longer.
+ */
+function closeness(column: Column, word: string) {
+  const start = `\\m(?:${searchForms(word).map(literal).join('|')})`
+  const graded = sql`1 + (${column} ~ ${start})::int * 0.5 + (${column} ~ ${`${start}\\M`})::int`
+  return sql`case when ${contains(column, word)} then ${graded} else word_similarity(${word}, ${column}) end`
+}
+
+/** The text as a regular expression that matches only itself. */
+const literal = (text: string) => text.replace(/[\\^$.|?*+()[\]{}]/g, '\\$&')
+
 /** Exact hits first, then the closest. */
 function ranking(column: Column, words: string[]): SQL[] {
   const exact = and(...words.map((word) => contains(column, word)))
-  const closeness = sql.join(
-    words.map((word) => sql`word_similarity(${word}, ${column}) + (${contains(column, word)})::int`),
+  const total = sql.join(
+    words.map((word) => closeness(column, word)),
     sql` + `,
   )
   // Search keys start with the name, so this favours names that begin with what was typed.
   const prefix = sql`${column} like ${likeContains(words.join(' ')).slice(1)}`
-  return [sql`(${exact}) desc`, sql`(${prefix}) desc`, sql`${closeness} desc`]
+  return [sql`(${exact}) desc`, sql`(${prefix}) desc`, sql`${total} desc`]
 }
 
 const primary = (kind: 'email' | 'phone') =>
@@ -130,12 +143,15 @@ const noteContains = (word: string) => {
   const text = word.includes("'")
     ? sql`translate(${note.body}, ${apostrophes}, ${"'".repeat(apostrophes.length)})`
     : note.body
-  return or(...searchForms(word).map((form) => sql`${text} ilike ${likeContains(form)}`))
+  const found = or(...searchForms(word).map((form) => sql`${text} ilike ${likeContains(form)}`))
+  if (!word.includes("'")) return found
+  // The index holds the body as written, so it is asked for the parts between the apostrophes.
+  return and(found, ...word.split("'").map((part) => sql`${note.body} ilike ${likeContains(part)}`))
 }
 
 /**
- * Newest notes containing every word, on a record that still exists. There is no text index on notes:
- * the scan is limited to this workspace's timeline through its index.
+ * Newest notes containing every word, on a record that still exists. The trigram index on note bodies finds the
+ * rare words; for common ones the planner reads the timeline from the newest and soon has enough.
  */
 export const noteMatches = (db: Executor, ctx: ServiceContext, words: string[]) =>
   db
