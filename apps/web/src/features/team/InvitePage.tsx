@@ -39,7 +39,8 @@ function Invitation({ token }: { token: string | null }) {
   const { t } = useTranslation()
   useDocumentTitle(t('team.invite.title'))
   const router = useRouter()
-  const info = useMutation(trpc.team.inviteInfo.mutationOptions())
+  // Only reads: a mutation so that the token stays out of addresses.
+  const info = useMutation(trpc.team.inviteInfo.mutationOptions({ meta: { leavable: true } }))
   const me = useQuery({ ...trpc.identity.me.queryOptions(), retry: false, staleTime: 0 })
   const accept = useMutation(trpc.team.accept.mutationOptions())
   const [signOutFailed, setSignOutFailed] = useState(false)
