@@ -1,36 +1,36 @@
-# Changelog
+# Список изменений
 
-Changes that people using or reviewing Nytka would notice. Newest first. Numbers are pull requests.
+Изменения, заметные тем, кто пользуется Nytka или знакомится с проектом. Сначала новые. Числа — номера pull request.
 
-## Not released yet
+## Ещё не выпущено
 
-### Added
+### Добавлено
 
-- The browser now asks before you close or reload the tab while a change has not reached the server: one still on
-  its way, waiting its turn or made offline, or a message that failed to send.
+- Браузер спрашивает подтверждение перед закрытием или перезагрузкой вкладки, пока изменение не дошло до сервера:
+  оно ещё отправляется, ждёт своей очереди или сделано без сети, либо сообщение не удалось отправить. (#47)
 
 ## 2027-01-01
 
-### Added
+### Добавлено
 
-- **Reports:** pipeline value, weighted forecast, win rate and sales cycle, each compared with the month before,
-  plus value by stage, stage conversion and stalled deals. (#43)
-- **Public demo:** **Try the demo** on the sign-in page gives you a private copy filled with made-up data, with no
-  sign-up. It is deleted after 24 hours. Real accounts cannot be connected to it, nobody can be invited and nothing
-  can be imported. (#44)
-- Two email threads in each demo copy, next to the Telegram chats. (#45)
-- A README with the demo link, screenshots and measured speed. (#45)
+- **Отчёты:** стоимость воронки, взвешенный прогноз, доля выигранных сделок и цикл продажи — каждый показатель в
+  сравнении с предыдущим месяцем, а также стоимость по этапам, конверсия этапов и зависшие сделки. (#43)
+- **Открытое демо:** кнопка **Try the demo** («Спробувати демо») на странице входа даёт личную копию с выдуманными
+  данными без регистрации. Через 24 часа она удаляется. Подключить к ней настоящие аккаунты, пригласить людей или
+  импортировать данные нельзя. (#44)
+- Две почтовые переписки в каждой демокопии, рядом с чатами Telegram. (#45)
+- README со ссылкой на демо, скриншотами и измеренной скоростью. (#45)
 
-### Fixed
+### Исправлено
 
-- When your session ends, you now sign in again in a dialog over the page, and notes, replies and emails you had
-  typed stay where they were. (#42)
-- The header of an email thread is no longer cramped: the **Task** and **Deal** buttons move below the name when
-  there is little room, and a long address wraps after the `@`. (#46)
+- Когда сессия заканчивается, вход теперь происходит в окне поверх страницы, а набранные заметки, ответы и письма
+  остаются на месте. (#42)
+- Шапка почтовой переписки больше не тесная: когда места мало, кнопки создания задачи и сделки переносятся под имя,
+  а длинный адрес переносится после `@`. (#46)
 
-### For developers
+### Для разработчиков
 
-- `pnpm --filter @nytka/server bench` measures API response times with 10,000 contacts and 100,000 timeline
-  entries. (#45)
-- Browser tests now check every screen against WCAG 2.2 AA, in both themes, at desktop and phone sizes. (#45)
-- A new column, `workspace.demo_expires_at`. The migration runs when the server starts. (#44)
+- `pnpm --filter @nytka/server bench` измеряет время ответа API на 10 000 контактов и 100 000 записей в лентах
+  событий. (#45)
+- Браузерные тесты проверяют каждый экран на соответствие WCAG 2.2 AA: в обеих темах, на десктопе и телефоне. (#45)
+- Новая колонка `workspace.demo_expires_at`. Миграция выполняется при запуске сервера. (#44)
