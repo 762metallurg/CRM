@@ -410,7 +410,8 @@ reader pass has been done.
 
 ## 16. Phase 8: AI assistant
 
-Added to the plan on 2027-01-01, not started. A chat in which a signed-in user asks about their CRM and has tasks
+Added to the plan on 2027-01-01. Status: the spike and the server side are built (reading only); there is no screen
+yet. A chat in which a signed-in user asks about their CRM and has tasks
 done for them. Models are reached through [LiteLLM](https://docs.litellm.ai/).
 
 ### First version
@@ -489,6 +490,15 @@ Run on 2027-01-01, details in [spikes/litellm](../spikes/litellm/README.md).
 - The proxy does not fit on Render's free service: it ran out of memory at 512 MB. With 1 GB it ran.
 - After a rejected change the model has to be told not to propose it again.
 - Left: try hosted models, and choose one and the hosting.
+
+### Server (step 2)
+
+Built on 2027-01-01, see [ARCHITECTURE.md](ARCHITECTURE.md#ai-assistant). Defaults taken:
+
+- 16 read tools. Changing anything waits for step 4; asked to, the assistant says what to do on screen.
+- Demo copies are refused until they have limits of their own (step 5).
+- Checked by hand with the spike's local model through LiteLLM: two Ukrainian questions about overdue tasks and a
+  deal's amount got the right answers (the first ran into the 120-second limit near its end, on a CPU).
 
 ### To settle before starting
 

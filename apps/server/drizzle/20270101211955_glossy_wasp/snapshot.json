@@ -1,0 +1,589 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "62b6bff2-8ab0-41f2-8db4-df89f06d668f",
+  "prevIds": [
+    "20803502-53a3-48f9-b9ae-d0dba8d1ffe5"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_chat"
+      ],
+      "writes": [
+        "s|tbl|public.assistant_chat",
+        "n|tbl|public.assistant_chat",
+        "e|tbl|public.assistant_chat",
+        "n|rel|public.assistant_chat",
+        "n|type|public.assistant_chat",
+        "n|rel|public.assistant_chat_pkey",
+        "n|rel|public.assistant_chat_workspace_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_message"
+      ],
+      "writes": [
+        "s|tbl|public.assistant_message",
+        "n|tbl|public.assistant_message",
+        "e|tbl|public.assistant_message",
+        "n|rel|public.assistant_message",
+        "n|type|public.assistant_message",
+        "n|rel|public.assistant_message_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "assistant_chat",
+        "assistant_chat_recent_idx"
+      ],
+      "writes": [
+        "s|idx|public.assistant_chat_recent_idx",
+        "n|idx|public.assistant_chat_recent_idx",
+        "e|idx|public.assistant_chat_recent_idx",
+        "n|rel|public.assistant_chat_recent_idx"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_chat",
+        "n|sch|public",
+        "n|col|public.assistant_chat.workspace_id",
+        "n|col|public.assistant_chat.membership_id",
+        "n|col|public.assistant_chat.updated_at",
+        "n|col|public.assistant_chat.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "assistant_message",
+        "assistant_message_chat_idx"
+      ],
+      "writes": [
+        "s|idx|public.assistant_message_chat_idx",
+        "n|idx|public.assistant_message_chat_idx",
+        "e|idx|public.assistant_message_chat_idx",
+        "n|rel|public.assistant_message_chat_idx"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_message",
+        "n|sch|public",
+        "n|col|public.assistant_message.workspace_id",
+        "n|col|public.assistant_message.chat_id",
+        "n|col|public.assistant_message.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_chat"
+      ],
+      "writes": [
+        "s|fk|public.assistant_chat.assistant_chat_workspace_id_workspace_id_fkey",
+        "n|fk|public.assistant_chat.assistant_chat_workspace_id_workspace_id_fkey",
+        "e|fk|public.assistant_chat.assistant_chat_workspace_id_workspace_id_fkey",
+        "n|con|public.assistant_chat.assistant_chat_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_chat",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.assistant_chat.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_chat"
+      ],
+      "writes": [
+        "s|fk|public.assistant_chat.assistant_chat_membership_id_membership_id_fkey",
+        "n|fk|public.assistant_chat.assistant_chat_membership_id_membership_id_fkey",
+        "e|fk|public.assistant_chat.assistant_chat_membership_id_membership_id_fkey",
+        "n|con|public.assistant_chat.assistant_chat_membership_id_membership_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_chat",
+        "n|sch|public",
+        "n|tbl|public.membership",
+        "n|sch|public",
+        "n|col|public.assistant_chat.membership_id",
+        "n|col|public.membership.id",
+        "e|uniqueness|public.membership.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_message"
+      ],
+      "writes": [
+        "s|fk|public.assistant_message.assistant_message_workspace_id_workspace_id_fkey",
+        "n|fk|public.assistant_message.assistant_message_workspace_id_workspace_id_fkey",
+        "e|fk|public.assistant_message.assistant_message_workspace_id_workspace_id_fkey",
+        "n|con|public.assistant_message.assistant_message_workspace_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_message",
+        "n|sch|public",
+        "n|tbl|public.workspace",
+        "n|sch|public",
+        "n|col|public.assistant_message.workspace_id",
+        "n|col|public.workspace.id",
+        "e|uniqueness|public.workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assistant_message"
+      ],
+      "writes": [
+        "s|fk|public.assistant_message.assistant_message_OEKXvq2y4HHZ_fkey",
+        "n|fk|public.assistant_message.assistant_message_OEKXvq2y4HHZ_fkey",
+        "e|fk|public.assistant_message.assistant_message_OEKXvq2y4HHZ_fkey",
+        "n|con|public.assistant_message.assistant_message_OEKXvq2y4HHZ_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.assistant_message",
+        "n|sch|public",
+        "n|tbl|public.assistant_chat",
+        "n|sch|public",
+        "n|col|public.assistant_message.workspace_id",
+        "n|col|public.assistant_message.chat_id",
+        "n|col|public.assistant_chat.workspace_id",
+        "n|col|public.assistant_chat.id",
+        "e|uniqueness|public.assistant_chat.id.workspace_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assistant_chat",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assistant_message",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "membership_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "chat_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "data",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "assistant_chat_recent_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "membership_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "assistant_message_chat_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "chat_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "assistant_chat_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "assistant_chat_membership_id_membership_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "membership_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "membership",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "assistant_message_workspace_id_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "assistant_message_OEKXvq2y4HHZ_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id",
+          "chat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "assistant_chat",
+        "columnsTo": [
+          "workspace_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "assistant_chat_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_message",
+        "name": "assistant_message_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assistant_chat",
+        "name": "assistant_chat_workspace_id_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

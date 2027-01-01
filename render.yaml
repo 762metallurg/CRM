@@ -18,3 +18,10 @@ services:
         sync: false
       - key: GOOGLE_ALLOWED_EMAILS
         sync: false
+      # The AI assistant; optional, all three or none. See docs/PLAN.md, section 16.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false

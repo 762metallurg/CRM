@@ -7,7 +7,7 @@ import { appRouter } from '../../router.ts'
 import { testDatabaseUrl } from '../../test/database.ts'
 import { testWorkspace } from '../../test/workspace.ts'
 import { createGoogle } from '../google/index.ts'
-import { membership, user } from '../identity/index.ts'
+import { ensureMembership, membership, user } from '../identity/index.ts'
 
 const db = createDb(testDatabaseUrl())
 afterAll(() => db.$client.end())
@@ -25,7 +25,7 @@ describe('notes', () => {
       messaging: author.messaging,
       google: createGoogle(db, loadConfig({}), author.messaging),
       user: { id: colleague.id, name: 'Софія', email },
-      membership: { workspaceId: author.workspaceId, workspaceName: 'Shared', role: 'member', demo: false },
+      membership: await ensureMembership(db, { id: colleague.id, name: 'Софія' }),
     })
 
     const { id } = await author.api.contacts.create({ name: 'Олена' })

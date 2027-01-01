@@ -14,6 +14,9 @@ export const passwordMaxLength = 128
 export const channelKinds = ['email', 'phone', 'telegram'] as const
 export type ChannelKind = (typeof channelKinds)[number]
 
+/** A question to the assistant. */
+export const maxAssistantTextLength = 4000
+
 export const pageSize = 50
 export const maxPageSize = 200
 export const maxBulkIds = 500

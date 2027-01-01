@@ -65,7 +65,8 @@ test('a meeting from the calendar appears on the right contact, on Today and in 
   await expect(row).toBeFocused()
 
   await page.goto('/tasks?view=calendar')
-  const inCalendar = page.getByRole('button', { name: /Meeting: .*Product demo/ })
+  // Late in the evening the meeting runs past midnight, and the calendar then shows it on both days.
+  const inCalendar = page.getByRole('button', { name: /Meeting: .*Product demo/ }).first()
   await inCalendar.click()
   await expect(details).toBeVisible()
   await page.keyboard.press('Escape')

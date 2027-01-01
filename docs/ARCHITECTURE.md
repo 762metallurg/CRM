@@ -32,6 +32,7 @@ apps/server/src
     automation/   rules, runs
     reports/      read-only queries
     search/
+    assistant/    chats with the AI assistant, its tools and the reply stream
   integrations/
     telegram/  google/  gmail/  google-calendar/  simulator/
   platform/       db, jobs, auth, config, crypto, logging
@@ -92,6 +93,7 @@ apps/web/src
 | `mail_synced_address` | contact addresses whose earlier mail has been copied |
 | `automation_rule`, `automation_run` | run has a unique idempotency key |
 | `saved_view` | |
+| `assistant_chat`, `assistant_message` | a person's chats with the assistant, with tool calls and results; go with the membership |
 
 - IDs are UUIDv7. Deletes of records are soft (`deleted_at`) so they can be undone; a separate hard delete
   serves privacy requests.
@@ -168,6 +170,19 @@ show the button, and Google returns to `/api/auth/callback/google`. It asks for 
 - Google's answers are checked with Zod (`integrations/google/http.ts`). Request logs drop every query
   string: Google's redirect holds the authorization code, and tRPC reads hold search text.
 - Tests use `test/fake-google.ts`, which `GOOGLE_API_URL` points the app at.
+
+### AI assistant
+
+- The model is reached through any OpenAI-compatible address (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`), such as a
+  LiteLLM proxy. Without all three the assistant is off; demo copies do not have it yet.
+- **Rights:** every tool calls the app's tRPC procedures as the asker (`modules/assistant/tools.ts`), so roles, input
+  checks and mail visibility are those of the screens. The tools only read.
+- **Asking:** `POST /api/assistant/chat` answers with server-sent events (`AssistantEvent` in `packages/shared`),
+  with the origin check. Closing the request stops the model; so does removing the person from the workspace.
+- **Limits:** one reply at a time and 10 questions a minute per person (in memory), 8 model calls, about 40,000
+  tokens and 120 seconds per reply. The model is given the end of a chat, not all of it.
+- Logs hold the kind of a failure, never its message: providers quote the request in it.
+- Tests use `test/fake-llm.ts`.
 
 ## 6. Events and automation
 
