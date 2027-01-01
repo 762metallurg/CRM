@@ -1,0 +1,32 @@
+# The app asks for a name from this list; which provider answers is decided here.
+model_list:
+  - model_name: local
+    litellm_params:
+      model: ollama_chat/qwen3.5:4b
+      api_base: http://ollama:11434
+    model_info:
+      supports_function_calling: true
+  - model_name: gemini
+    litellm_params:
+      model: gemini/gemini-flash-latest
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: groq
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: openrouter
+    litellm_params:
+      model: openrouter/openai/gpt-oss-120b:free
+      api_key: os.environ/OPENROUTER_API_KEY
+  # Answers by itself, to measure the proxy without a provider.
+  - model_name: mock
+    litellm_params:
+      model: openai/mock
+      api_key: none
+      mock_response: "Добрий день! Це перевірка проксі."
+
+litellm_settings:
+  # Providers differ in the parameters they take; drop the ones a provider lacks.
+  drop_params: true
+  # Logs hold no prompts or replies.
+  turn_off_message_logging: true
