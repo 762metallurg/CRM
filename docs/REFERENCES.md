@@ -52,6 +52,20 @@ Researched 2026-12-25. Limits and prices change; re-check before relying on them
 | grammY (Telegram library) | https://grammy.dev |
 | WhatsApp Cloud API | https://developers.facebook.com/docs/whatsapp/cloud-api/get-started |
 
+## AI assistant
+
+Added 2027-01-01.
+
+| Topic | Link |
+| --- | --- |
+| LiteLLM proxy, sizing | https://docs.litellm.ai/docs/proxy/prod |
+| LiteLLM security notice, March 2026 | https://docs.litellm.ai/blog/security-update-march-2026 |
+| AI SDK, tools and approval | https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling |
+| AI SDK, OpenAI-compatible providers | https://ai-sdk.dev/providers/openai-compatible-providers |
+| OpenAI Agents SDK (alternative) | https://openai.github.io/openai-agents-js/ |
+| Gemini API terms | https://ai.google.dev/gemini-api/terms |
+| Google API user data policy | https://developers.google.com/terms/api-services-user-data-policy |
+
 ## UX and accessibility
 
 | Topic | Link |
