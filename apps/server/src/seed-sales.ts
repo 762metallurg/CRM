@@ -91,5 +91,5 @@ export async function seedSales(context: Context, { locale = 'uk', withPast = fa
     // Making the deal marked its contact as active just now, which would hide that the deal is quiet.
     await backdateContact(db, workspaceId, contact.id, lastActivityAt)
   }
-  return { deals: contacts.length, tasks: taskCount }
+  return { deals: contacts.length, tasks: taskCount, contactIds: contacts.map((c) => c.id) }
 }

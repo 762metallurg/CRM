@@ -47,6 +47,18 @@ const chats = {
   ],
 } as const
 
+/** Mail from contacts, as a subject and a text. */
+const mail = {
+  uk: [
+    ['Договір на підпис', 'Добрий день! Переглянули договір, є два уточнення щодо строків. Коли зручно обговорити?'],
+    ['Рахунок за січень', 'Вітаю! Надішліть, будь ласка, рахунок до пʼятниці, щоб встигнути з оплатою.'],
+  ],
+  en: [
+    ['The contract', 'Hello! We have read the contract and have two questions about the dates. When can we talk?'],
+    ['January invoice', 'Hi! Could you send the invoice by Friday, so that we can pay it in time?'],
+  ],
+} as const
+
 const body = z.object({ locale: z.enum(locales).catch('uk') })
 
 /** Counts attempts per address in memory: one process serves everything, and a restart forgiving is fine. */
@@ -71,7 +83,7 @@ interface Deps {
   headersOf(request: FastifyRequest): Headers
 }
 
-/** Sample companies, contacts, deals, tasks, chats and one rule, in the visitor's language where it matters. */
+/** Sample companies, contacts, deals, tasks, chats, mail and one rule, in the visitor's language where it matters. */
 async function fill(deps: Deps, user: { id: string; name: string; email: string }, locale: Locale) {
   const { db, messaging, google } = deps
   const membership = await ensureMembership(db, user)
@@ -79,8 +91,14 @@ async function fill(deps: Deps, user: { id: string; name: string; email: string 
   const context = { db, messaging, google, user, membership }
   const api = createCallerFactory(appRouter)(context)
   await seedWorkspace({ db, workspaceId, userId: user.id, role: 'owner' }, { count: contactCount })
-  await seedSales(context, { locale, withPast: true })
+  const sales = await seedSales(context, { locale, withPast: true })
   await api.integrations.enableSimulator()
+  // From contacts without a deal: new mail would mark a deal gone quiet as active again.
+  const everyone = (await api.contacts.list({ sort: 'recent', limit: contactCount })).items
+  const others = everyone.filter((contact) => !sales.contactIds.includes(contact.id))
+  for (const [i, [subject, text]] of mail[locale].entries()) {
+    await api.email.simulate({ contactId: (others[i] as (typeof others)[number]).id, subject, text })
+  }
   for (const [name, username, text] of chats[locale]) {
     await api.conversations.simulate({ sender: { name, username }, text })
   }

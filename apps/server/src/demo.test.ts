@@ -46,7 +46,7 @@ describe('the public demo', { timeout: 60_000 }, () => {
     expect((await second.get('identity.me')).workspace.id).not.toBe(me.workspace.id)
 
     expect(await first.get('contacts.count')).toBeGreaterThanOrEqual(60)
-    expect((await first.get('conversations.list')).items).toHaveLength(3)
+    expect((await first.get('conversations.list')).items).toHaveLength(5)
     expect(await first.get('automation.list')).toHaveLength(1)
     const [pipeline] = await second.get('pipelines.list')
     expect(pipeline.name).toBe('Sales pipeline')
