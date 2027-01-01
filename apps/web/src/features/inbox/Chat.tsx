@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { TRPCClientError } from '@trpc/client'
 import { ChevronLeft, Ellipsis, Plus } from 'lucide-react'
-import { type Ref, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, type Ref, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadError } from '../../components/LoadError.tsx'
 import { Button } from '../../components/ui/button.tsx'
@@ -128,7 +128,7 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
   return (
     <>
       <section aria-label={name} className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-line bg-surface px-2 py-2 md:px-4 md:py-3">
+        <header className="@container flex flex-wrap items-center gap-2 border-b border-line bg-surface px-2 py-2 md:px-4 md:py-3">
           <Button
             ref={back}
             variant="ghost"
@@ -139,7 +139,8 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
           >
             <ChevronLeft size={20} aria-hidden />
           </Button>
-          <Avatar name={name} />
+          {/* Left out of the narrowest header, where the address needs the width. */}
+          <Avatar name={name} className="hidden @3xs:flex" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold">
               {chat.contactId ? (
@@ -156,7 +157,17 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
             </h2>
             {/* An address is read in full; a chat's handle is short enough to cut. */}
             <p className={email ? 'text-xs text-muted [overflow-wrap:anywhere]' : 'truncate text-xs text-muted'}>
-              {via}
+              {/* Where there is not room for all of it, an address breaks after the @ before anywhere else. */}
+              {via.split('@').map((part, i) => (
+                <Fragment key={part}>
+                  {i > 0 && (
+                    <>
+                      @<wbr />
+                    </>
+                  )}
+                  {part}
+                </Fragment>
+              ))}
             </p>
             {email && (
               <p className="text-sm break-words [overflow-wrap:anywhere]">
@@ -164,8 +175,9 @@ export function Chat({ id, listed, composer, wantsComposer, onBack }: Props) {
               </p>
             )}
           </div>
+          {/* On a row of their own unless the header has room left for the name and the address. */}
           {chat.contactId && (
-            <div className="hidden gap-2 lg:flex">
+            <div className="order-last hidden basis-full gap-2 pl-10 lg:flex @xl:order-none @xl:basis-auto @xl:pl-0">
               <Button variant="outline" onClick={actions.onTask}>
                 <Plus size={16} aria-hidden />
                 {t('inbox.context.task')}
