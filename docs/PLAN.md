@@ -72,6 +72,7 @@ its exit check.
 | **5. Automation** | Rules, scheduler, run log | An idle deal creates exactly one task |
 | **6. Reports** | Dashboard | Figures match hand-checked seed data |
 | **7. Showcase** | Public demo, accessibility pass, performance numbers, README with screenshots | A stranger can understand it in two minutes |
+| **8. AI assistant** | Chat with an agent that reads the CRM and carries out tasks, through LiteLLM (section 16) | Asked in Ukrainian to add a task for an idle deal, it finds the deal, shows the change and makes it once confirmed |
 
 Phases 0–2 alone are already a presentable portfolio piece. If time runs short, finish Telegram and
 reports, and leave Google for last.
@@ -405,3 +406,86 @@ The first part of Phase 7, built on 2027-01-01 to the description in section 5. 
 Then, the same day: the README with screenshots and the measured times; automated accessibility checks of every
 screen, which passed without changes. Open: search for a word every contact has takes about 230 ms at p95, over the
 200 ms target (section 6); INP is not measured; no screen reader pass has been done.
+
+## 16. Phase 8: AI assistant
+
+Added to the plan on 2027-01-01, not started. A chat in which a signed-in user asks about their CRM and has tasks
+done for them. Models are reached through [LiteLLM](https://docs.litellm.ai/).
+
+### First version
+
+- A chat panel, full screen on a phone, opened from the navigation, the command menu or a shortcut.
+- Replies appear as they are written, with a Stop button. Each step is shown ("Searching deals…"), and records
+  in an answer open their panel.
+- Earlier chats are kept. A chat is private to the person who wrote it, the owner included, as it may hold mail
+  that others do not see.
+- Ukrainian and English: it answers in the language it is asked in.
+- The open record is passed along, so "write a note on this contact" works.
+- Not in the first version: voice, file uploads, web browsing, running by itself on a schedule, several agents.
+
+### How it works
+
+- **Gateway:** the server speaks the OpenAI-compatible API, set by `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`.
+  That address is a LiteLLM proxy, so changing the model or provider is configuration. Without the three, the
+  feature is off. Provider keys stay with LiteLLM.
+- **Agent loop:** the [AI SDK](https://ai-sdk.dev) (`ai`, `@ai-sdk/openai-compatible`) in a new
+  `modules/assistant`: tools with Zod schemas, streaming and approval of tool calls. The OpenAI Agents SDK is the
+  alternative if this falls short. Steps and tokens per request are capped.
+- **Streaming:** the reply runs in the request, not in a pg-boss job, as someone is waiting for it. The route keeps
+  the origin check and has its own rate limit.
+- **Tables:** `assistant_chat` and `assistant_message` (text, tool calls, their results and approvals), scoped by
+  workspace and user, deleted with the membership.
+
+### What the agent can do
+
+It gets data through tools, as needed, not as a copy of the CRM in the prompt. Results are short and paged.
+
+| Area | Reads | Changes, once confirmed |
+| --- | --- | --- |
+| Contacts, companies | search, record, timeline | create, edit, add a note |
+| Deals | list, record, pipelines and stages | create, edit, move, close as won or lost |
+| Tasks, calendar | due and overdue, by record; meetings | create, edit, finish |
+| Inbox and mail | chats, threads | draft a reply; send it |
+| Reports | the dashboard figures and stalled deals | none |
+| Team | who can be assigned | none |
+
+The prompt itself holds only today's date and time zone, the user's name, role and language, and the open record.
+
+Deleting, import and export, people, integrations, pipelines and automation rules are left to the screens.
+
+### Rules
+
+- **Same rights as the user.** A tool passes the same role, demo and input checks as the matching tRPC procedure.
+  These are in the routers, so calling a service directly would skip them. A member reads only the mail and meetings
+  the screens show them.
+- **Confirm before changing.** Every change is shown as a card with what will change, and runs only after the user
+  accepts it. A message or email is shown in full, with its recipient, and is never sent without that. The server
+  holds the pending call, so the browser cannot alter it, and it runs at most once.
+- **Messages and mail are untrusted.** Anyone can write to the bot, and their text may try to instruct the agent.
+  It is passed as data, no tool reaches outside the CRM, and answers are rendered as text, without remote images or
+  outside links.
+- What the agent does is written to the timeline like any other change, marked as done through the assistant.
+- Logs hold no prompts or replies.
+
+### Order of work
+
+1. Spike: LiteLLM in Docker, one model that calls tools reliably in Ukrainian, where to host the proxy.
+2. Server: tables, gateway, agent loop, read tools, streaming.
+3. Chat screen (mockups in [UX.md](UX.md) first).
+4. Change tools and confirmation cards.
+5. Demo limits, then a medium review and a test with a real model on the live site.
+
+Tests use a fake OpenAI-compatible server, as the Google tests do. They cover what a member and another workspace
+cannot reach, that nothing changes without confirmation, and that an instruction inside a message does not act.
+
+### To settle before starting
+
+| Question | Proposed |
+| --- | --- |
+| Where LiteLLM runs when deployed. Its docs start load tests at 4 GiB a worker; Render's free service has 512 MB | Try it on a free service of its own. If it does not fit, point the server at a provider's OpenAI-compatible address in production and keep LiteLLM for local work |
+| Which model. Only free tiers are used so far, and their limits are tight | Pick in the spike |
+| What a provider may do with the data. On Gemini's unpaid tier Google may use it and people may read it, and apps for users in the EEA, Switzerland or the UK must use the paid one | Use only a provider that does not train on it. Check Google's rules for Gmail and Calendar data before the agent reads them |
+| The public demo | Demo data only, a few messages per copy and a daily total; switched off when the limit is reached |
+
+Install LiteLLM from its official Docker image, pinned to a version: its PyPI releases 1.82.7 and 1.82.8 carried
+credential-stealing code ([LiteLLM's notice](https://docs.litellm.ai/blog/security-update-march-2026)).
