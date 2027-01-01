@@ -171,3 +171,14 @@ test('explains what is wrong with the form', async ({ page }) => {
   await submit.click()
   await expect(page.getByRole('alert')).toHaveText('Пароль може містити щонайбільше 128 символів.')
 })
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  // iOS Safari zooms into a focused field with smaller text. Chromium does not, so the size is what is checked.
+  test('fields are large enough for iOS not to zoom into them', async ({ page }) => {
+    await page.goto('/login')
+    await expect(page.getByLabel('Електронна пошта')).toHaveCSS('font-size', '16px')
+    await expect(page.getByLabel('Пароль')).toHaveCSS('font-size', '16px')
+  })
+})

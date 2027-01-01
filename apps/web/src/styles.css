@@ -71,3 +71,13 @@
 [data-sonner-toast] {
   pointer-events: auto;
 }
+
+/* iOS Safari zooms into a focused field whose text is under 16px, which pushes the page off the screen.
+   Outside any layer, so it wins over text-sm on the field itself. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
