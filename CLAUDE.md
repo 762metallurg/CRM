@@ -3,7 +3,7 @@
 Nytka (Ukrainian "нитка", thread) is a small-team sales CRM built as a portfolio project. UI in Ukrainian and English.
 The goals, in order: excellent UX, fast, clean architecture that can grow without over-engineering.
 
-**Status:** Phases 0, 1, 2 and 3 are done. Deployed to https://nytka.onrender.com (Render, database on Neon). Merging to `main` deploys.
+**Status:** Phases 0 to 6 are built; what is left to check live is noted in the plan. Deployed to https://nytka.onrender.com (Render, database on Neon). Merging to `main` deploys.
 See the roadmap in [docs/PLAN.md](docs/PLAN.md).
 
 ## Read before working

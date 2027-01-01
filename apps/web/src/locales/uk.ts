@@ -11,6 +11,7 @@ import * as mailText from '../features/mail/locales.uk.ts'
 import * as meetingsText from '../features/meetings/locales.uk.ts'
 import * as pipelinesText from '../features/pipelines/locales.uk.ts'
 import * as recordText from '../features/record/locales.uk.ts'
+import * as reportsText from '../features/reports/locales.uk.ts'
 import * as searchText from '../features/search/locales.uk.ts'
 import * as tasksText from '../features/tasks/locales.uk.ts'
 import * as teamText from '../features/team/locales.uk.ts'
@@ -38,6 +39,7 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
   contacts: contactsText.uk,
   companies: companiesText.uk,
   record: recordText.uk,
+  reports: reportsText.uk,
   csv: csvText.uk,
   export: exportText.uk,
   search: searchText.uk,
@@ -102,10 +104,6 @@ export const uk: Omit<Translation<typeof en>, 'auth' | keyof FeatureKeys> & { au
       tooMany: 'Забагато спроб. Зачекайте хвилину й спробуйте ще раз.',
       generic: 'Щось пішло не так. Перевірте зʼєднання й спробуйте ще раз.',
     },
-  },
-  soon: {
-    title: 'Ще не готово',
-    body: 'Цей розділ є в планах.',
   },
   settings: {
     language: 'Мова',

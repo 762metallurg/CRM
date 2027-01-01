@@ -100,3 +100,8 @@ export const maxRuleActions = 5
 export const maxRules = 50
 export const maxIdleDays = 90
 export const maxTaskDelayDays = 30
+
+/** An open deal this many days without activity is listed in reports as stalled. */
+export const staleDealDays = 7
+/** Stage conversion looks at the deals created in this many days before the end of the month. */
+export const conversionDays = 90
