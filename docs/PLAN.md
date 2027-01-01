@@ -193,8 +193,9 @@ Order of work: the server (tables, adapters, webhook, send job, live stream, API
 
 Left open after Phase 3:
 
-- A change still waiting out its Undo window is lost if the tab is reloaded or closed, though the screen shows it
-  as done. A leave-page warning is one option.
+- Done on 2027-01-01: the browser asks before leaving while a change has not reached the server (on its way,
+  queued or made offline) or a message has not been accepted. Changes are sent at once; Undo takes them back, so
+  nothing waits for its window.
 - A failed reply that the server holds can be retried but not deleted.
 - On touch screens Enter makes a new line and the button sends.
 - What a member who is not the owner sees has not been checked on screen: members cannot be added yet.

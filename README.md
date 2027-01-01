@@ -117,6 +117,6 @@ of the app (default 1), or `CLIENT_IP_HEADER` to a header your platform sets.
 
 ## Documentation
 
-[Plan](docs/PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [UX guide](docs/UX.md) · [References](docs/REFERENCES.md)
+[Plan](docs/PLAN.md) · [Architecture](docs/ARCHITECTURE.md) · [UX guide](docs/UX.md) · [References](docs/REFERENCES.md) · [Changelog](CHANGELOG.md)
 
 The screenshots above are retaken with `node scripts/screenshots.ts <address of a running app>`.

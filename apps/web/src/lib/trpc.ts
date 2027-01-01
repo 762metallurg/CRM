@@ -2,6 +2,7 @@ import type { AppRouter } from '@nytka/server/router'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { createTRPCClient, httpBatchLink, TRPCClientError } from '@trpc/client'
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query'
+import { holdPage } from './leave-warning.ts'
 import { setSessionEnded } from './session.ts'
 
 export const isUnauthorized = (error: unknown) =>
@@ -28,3 +29,13 @@ export const trpc = createTRPCOptionsProxy<AppRouter>({
   client: createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: '/trpc' })] }),
   queryClient,
 })
+
+// Changes on their way, waiting their turn or held while offline are lost with the page, though the screen already
+// shows them. `meta.leavable` marks a call that loses nothing of the person's.
+const mutations = queryClient.getMutationCache()
+mutations.subscribe(() =>
+  holdPage(
+    'changes',
+    mutations.getAll().some((m) => m.state.status === 'pending' && !m.options.meta?.leavable),
+  ),
+)

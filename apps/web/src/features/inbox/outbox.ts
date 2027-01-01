@@ -2,6 +2,7 @@
 // switching chats and leaving the inbox.
 import { TRPCClientError } from '@trpc/client'
 import { useMemo, useSyncExternalStore } from 'react'
+import { holdPage } from '../../lib/leave-warning.ts'
 import { queryClient, trpc } from '../../lib/trpc.ts'
 
 export const drafts = new Map<string, string>()
@@ -24,6 +25,11 @@ const subscribe = (listener: () => void) => {
 }
 function set(next: Unsent[]) {
   items = next
+  // A message the server never accepted, a failed one included, is kept nowhere else.
+  holdPage(
+    'messages',
+    next.some((item) => !item.id),
+  )
   for (const listener of listeners) listener()
 }
 const change = (key: string, changes: Partial<Unsent>) =>

@@ -30,6 +30,8 @@ function useMarkRead(chat: Conversation | undefined) {
   const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible')
   const { mutate } = useMutation(
     trpc.conversations.markRead.mutationOptions({
+      // Done again the next time the chat is opened.
+      meta: { leavable: true },
       onSuccess: () => queryClient.invalidateQueries(trpc.conversations.pathFilter()),
     }),
   )
