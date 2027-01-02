@@ -3,6 +3,7 @@ import type { ModelMessage } from 'ai'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { decodeCursor, encodeCursor } from '../../platform/cursor.ts'
 import type { Db } from '../../platform/db.ts'
+import { type Mention, mentioned } from './mentions.ts'
 import { assistantChat, assistantMessage } from './schema.ts'
 
 /** Whose chats these are. Every query is held to it. */
@@ -123,6 +124,8 @@ export interface ShownMessage {
   text: string
   /** The tools run, in order. Their results stay on the server. */
   steps: string[]
+  /** The records the answer names, so that the screen can open them. */
+  records: Mention[]
   createdAt: Date
 }
 
@@ -130,7 +133,18 @@ export interface ShownMessage {
 export async function listChatMessages(ctx: ChatContext, chatId: string): Promise<ShownMessage[]> {
   await assertChat(ctx, chatId)
   const shown: ShownMessage[] = []
+  /** What each answer's tools returned. */
+  const results = new Map<ShownMessage, { tool: string; value: unknown }[]>()
   for (const { id, data, createdAt } of await latest(ctx, chatId, shownMessages)) {
+    if (data.role === 'tool') {
+      const answer = shown.at(-1)
+      if (answer?.role !== 'assistant') continue
+      for (const part of data.content) {
+        if (part.type !== 'tool-result' || part.output.type !== 'json') continue
+        results.get(answer)?.push({ tool: part.toolName, value: part.output.value })
+      }
+      continue
+    }
     if (data.role !== 'user' && data.role !== 'assistant') continue
     const parts = typeof data.content === 'string' ? [{ type: 'text' as const, text: data.content }] : data.content
     const text = parts.map((part) => (part.type === 'text' ? part.text : '')).join('')
@@ -140,7 +154,12 @@ export async function listChatMessages(ctx: ChatContext, chatId: string): Promis
     if (data.role === 'assistant' && previous?.role === 'assistant') {
       previous.text = [previous.text, text].filter(Boolean).join('\n\n')
       previous.steps.push(...steps)
-    } else shown.push({ id, role: data.role, text, steps, createdAt })
+    } else {
+      const message: ShownMessage = { id, role: data.role, text, steps, records: [], createdAt }
+      shown.push(message)
+      results.set(message, [])
+    }
   }
+  for (const message of shown) message.records = mentioned(message.text, results.get(message) ?? [])
   return shown
 }

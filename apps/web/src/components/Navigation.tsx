@@ -1,7 +1,9 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { LogOut, Sparkles } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAssistantOffered } from '../features/assistant/offered.ts'
+import { loadAssistantPanel, openAssistant } from '../features/assistant/store.ts'
 import { useIsDemo } from '../lib/role.ts'
 import { setSessionEnded } from '../lib/session.ts'
 import { queryClient } from '../lib/trpc.ts'
@@ -16,6 +18,7 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const [signOutFailed, setSignOutFailed] = useState(false)
   const unread = useUnreadChats()
   const demo = useIsDemo()
+  const assistant = useAssistantOffered()
 
   async function signOut() {
     setSignOutFailed(false)
@@ -59,7 +62,27 @@ export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav aria-label={t('nav.main')} className="flex flex-1 flex-col gap-1">
       <ul className="flex flex-col gap-0.5">{items(primarySections)}</ul>
-      <ul className="mt-auto flex flex-col gap-0.5">{items(secondarySections)}</ul>
+      <ul className="mt-auto flex flex-col gap-0.5">
+        {assistant && (
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              className="flex min-h-9 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-accent-soft hover:text-ink"
+              onPointerEnter={() => void loadAssistantPanel()}
+              onFocus={() => void loadAssistantPanel()}
+              onClick={() => {
+                onNavigate?.()
+                openAssistant()
+              }}
+            >
+              <Sparkles size={18} aria-hidden />
+              {t('assistant.title')}
+            </button>
+          </li>
+        )}
+        {items(secondarySections)}
+      </ul>
       {demo && <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">{t('demo.notice')}</p>}
       <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
         <LanguageSwitcher />

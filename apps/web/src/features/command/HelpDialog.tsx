@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useReturnFocus } from '../../components/return-focus.ts'
 import { Button } from '../../components/ui/button.tsx'
 import { isMac } from '../../lib/shortcuts.ts'
+import { useAssistantOffered } from '../assistant/offered.ts'
 import { ShortcutsToggle } from './ShortcutsToggle.tsx'
 
 const mod = isMac ? '⌘' : 'Ctrl'
@@ -15,6 +16,7 @@ const sections = [
     rows: [
       ['search', [`${mod} K`, `${mod} F`]],
       ['create', ['C']],
+      ['assistant', ['A']],
       ['find', ['/']],
       ['list', ['J', 'K']],
       ['open', ['Enter']],
@@ -55,6 +57,7 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const { t } = useTranslation()
   const id = useId()
   const returnFocus = useReturnFocus()
+  const assistant = useAssistantOffered()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -81,19 +84,21 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                   {t(`command.sections.${section.name}`)}
                 </h3>
                 <dl aria-labelledby={`${id}-${section.name}`}>
-                  {section.rows.map(([name, keys]) => (
-                    <div key={name} className="flex min-h-9 items-center justify-between gap-4 text-sm">
-                      <dt>{t(`command.keys.${name}`)}</dt>
-                      <dd className="flex flex-wrap justify-end gap-1">
-                        {keys.map((key) => (
-                          <kbd key={key} className="rounded-md border border-line px-2 py-0.5 font-sans text-xs">
-                            {/* The other keys are labelled the same in every language. */}
-                            {key === 'Space' ? t('tasks.calendar.space') : key}
-                          </kbd>
-                        ))}
-                      </dd>
-                    </div>
-                  ))}
+                  {section.rows
+                    .filter(([name]) => name !== 'assistant' || assistant)
+                    .map(([name, keys]) => (
+                      <div key={name} className="flex min-h-9 items-center justify-between gap-4 text-sm">
+                        <dt>{t(`command.keys.${name}`)}</dt>
+                        <dd className="flex flex-wrap justify-end gap-1">
+                          {keys.map((key) => (
+                            <kbd key={key} className="rounded-md border border-line px-2 py-0.5 font-sans text-xs">
+                              {/* The other keys are labelled the same in every language. */}
+                              {key === 'Space' ? t('tasks.calendar.space') : key}
+                            </kbd>
+                          ))}
+                        </dd>
+                      </div>
+                    ))}
                 </dl>
               </div>
             ))}

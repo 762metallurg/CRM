@@ -143,6 +143,18 @@ describe('a reply', () => {
     expect(llm.requests[0]?.tools?.map((t) => t.function.name)).toContain('get_report')
   })
 
+  it('says which records an answer names', async () => {
+    const who = await person()
+    const api = await who.caller()
+    const { id } = await api.contacts.create({ name: 'Ірина Коваль', channels: [] })
+    llm.say({ tool: 'search', args: { query: 'Ірина' } }, { text: 'Напишіть Ірині Коваль.' })
+
+    const { chatId } = await ask(who, 'Кому написати?')
+
+    const [, answer] = await api.assistant.messages({ chatId })
+    expect(answer?.records).toEqual([{ record: { contactId: id }, name: 'Ірина Коваль' }])
+  })
+
   it('keeps the chat and gives it to the model again', async () => {
     const who = await person()
     llm.say({ tool: 'list_members', args: {} }, { text: 'Лише ви.' })

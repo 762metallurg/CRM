@@ -1,8 +1,10 @@
 import { useRouter } from '@tanstack/react-router'
-import { Building2, CircleCheck, Kanban, Keyboard, type LucideIcon, Mail, User } from 'lucide-react'
+import { Building2, CircleCheck, Kanban, Keyboard, type LucideIcon, Mail, Sparkles, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { primarySections, secondarySections } from '../../components/nav.ts'
 import { singleKeysEnabled } from '../../lib/shortcuts.ts'
+import { useAssistantOffered } from '../assistant/offered.ts'
+import { openAssistant } from '../assistant/store.ts'
 import { useMailbox } from '../integrations/data.ts'
 import { type CreateKind, openCreate, openHelp } from './store.ts'
 
@@ -34,6 +36,7 @@ export function useCommands(mode: 'all' | 'create'): Command[] {
   const page = router.state.location.pathname
   // Writing an email is offered once there is something to send it through.
   const mail = useMailbox().offered
+  const assistant = useAssistantOffered()
 
   const create: Command[] = creations
     .filter(({ kind }) => kind !== 'email' || mail)
@@ -48,8 +51,22 @@ export function useCommands(mode: 'all' | 'create'): Command[] {
   if (mode === 'create') return create
   if (create[0] && singleKeysEnabled()) create[0] = { ...create[0], hint: 'C' }
 
+  const ask: Command[] = assistant
+    ? [
+        {
+          key: 'assistant',
+          group: 'actions',
+          title: t('assistant.askAbout'),
+          icon: Sparkles,
+          hint: singleKeysEnabled() ? 'A' : undefined,
+          run: openAssistant,
+        },
+      ]
+    : []
+
   return [
     ...create,
+    ...ask,
     {
       key: 'help',
       group: 'actions',

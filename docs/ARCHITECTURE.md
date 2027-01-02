@@ -182,7 +182,10 @@ show the button, and Google returns to `/api/auth/callback/google`. It asks for 
 - **Limits:** one reply at a time and 10 questions a minute per person (in memory), 8 model calls, about 40,000
   tokens and 120 seconds per reply. The model is given the end of a chat, not all of it.
 - Logs hold the kind of a failure, never its message: providers quote the request in it.
-- Tests use `test/fake-llm.ts`.
+- **Record links:** `assistant.messages` returns the records each answer names, taken from its tool results
+  (`modules/assistant/mentions.ts`), never from the model's words. Answers are shown as plain text.
+- **Screen:** `features/assistant`. Its state lives outside the panel, so closing it does not stop a reply.
+- Tests use `test/fake-llm.ts`; the browser tests run it through `e2e/fake-llm.ts`.
 
 ## 6. Events and automation
 
