@@ -10,6 +10,8 @@ const field = (page: Page) => panel(page).getByRole('textbox', { name: 'Ваше
 const send = (page: Page) => panel(page).getByRole('button', { name: 'Надіслати' })
 
 async function ask(page: Page, text: string) {
+  // Enter does nothing while a reply is still being written, and its words show before it is over.
+  await expect(panel(page).getByRole('button', { name: 'Зупинити' })).toHaveCount(0)
   await field(page).fill(text)
   await field(page).press('Enter')
 }
