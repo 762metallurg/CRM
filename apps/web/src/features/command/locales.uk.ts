@@ -20,6 +20,7 @@ export const uk: typeof en = {
   keys: {
     search: 'Пошук і команди',
     create: 'Створити',
+    assistant: 'Запитати асистента',
     find: 'Пошук',
     list: 'Рух по списку',
     open: 'Відкрити',

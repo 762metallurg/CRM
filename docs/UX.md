@@ -62,6 +62,30 @@ Name, owner, stage                 [Message] [Email] [Task] [⋯]
 Meetings and tasks differ by icon as well as colour. A meeting is read-only: it opens its details, and has no
 drag, tick or move. Meetings also appear on Today, on a contact ("Upcoming meetings") and on timelines.
 
+**Assistant** (a panel over the page; full screen on a phone). Opened from the navigation, the command menu,
+`A`, or the button on an open record. It is offered only when a model is set up.
+
+```
+┌ Assistant            [Chats] [+ New] [✕] ┐   ┌ Chats                [✕] ┐
+│                      ┌──────────────────┐│   │ Overdue tasks      14:05 │
+│                      │ What is overdue? ││   │ Acme deal         1 Jan  │
+│                      └──────────────────┘│   │ …                        │
+│ ✓ Looked at tasks                        │   │ [Show more]              │
+│ Two tasks are overdue: …                 │   └──────────────────────────┘
+│ [Deal: Acme website] [Contact: Iryna]    │
+│                                          │   Empty: one sentence on what it
+│ ◌ Searching…                             │   can do (it only reads) and three
+├──────────────────────────────────────────┤   example questions to click.
+│ Viewing: Iryna Koval                     │
+│ [ Ask about your CRM…           ] [Send] │   While it answers, Send is Stop.
+└──────────────────────────────────────────┘
+```
+
+- `Enter` sends and `Shift+Enter` makes a new line; on a touch screen `Enter` is a new line.
+- Choosing a record under an answer closes the panel and opens the record. The chat is there on the next opening.
+- Closing the panel does not stop a reply; **Stop** does.
+- A failed or refused question says why and offers to try again. The typed text is never lost.
+
 ## 4. Interaction rules
 
 | Situation | Rule |
@@ -101,6 +125,7 @@ Shortcuts, also listed in the app under `?`:
 | `/` | The same, ready to search |
 | `C` | Create: a contact, company, deal or task, with the current section's first |
 | `?` | List the shortcuts |
+| `A` | Open the assistant, where there is one |
 | `J` / `K`, `Enter`, `Esc` | Move in a list, open, close |
 
 In the inbox `Enter` on a chat opens it with the reply box focused, `Enter` there sends (`Shift+Enter` makes a

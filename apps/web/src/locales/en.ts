@@ -1,3 +1,4 @@
+import * as assistantText from '../features/assistant/locales.en.ts'
 import * as automationText from '../features/automations/locales.en.ts'
 import * as commandText from '../features/command/locales.en.ts'
 import * as companiesText from '../features/companies/locales.en.ts'
@@ -38,6 +39,7 @@ export const en = {
   mail: mailText.en,
   team: teamText.en,
   automation: automationText.en,
+  assistant: assistantText.en,
   nav: {
     today: 'Today',
     inbox: 'Inbox',

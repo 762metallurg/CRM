@@ -10,7 +10,7 @@ export type Turn =
   /** Some of an answer, and then nothing more. */
   | { hang: string }
 
-interface Sent {
+export interface Sent {
   model: string
   tool_choice?: string
   tools?: { function: { name: string } }[]
@@ -22,14 +22,17 @@ export function createFakeLlm() {
   const requests: Sent[] = []
   let calls = 0
   /** What is said when the script has run out. */
-  let fallback: Turn = { text: 'Гаразд.' }
+  let fallback: Turn | ((sent: Sent) => Turn) = { text: 'Гаразд.' }
 
   const server = createServer((request, response) => {
+    // For whoever waits for it to be up.
+    if (request.method === 'GET') return response.end('ok')
     let body = ''
     request.on('data', (chunk) => (body += chunk))
     request.on('end', () => {
-      requests.push(JSON.parse(body) as Sent)
-      const turn = script.shift() ?? fallback
+      const sent = JSON.parse(body) as Sent
+      requests.push(sent)
+      const turn = script.shift() ?? (typeof fallback === 'function' ? fallback(sent) : fallback)
       if ('fail' in turn) {
         response.writeHead(turn.fail, { 'content-type': 'application/json' })
         return response.end(JSON.stringify({ error: { message: `refused: ${body}` } }))
@@ -65,7 +68,7 @@ export function createFakeLlm() {
     say(...turns: Turn[]) {
       script.push(...turns)
     },
-    otherwise(turn: Turn) {
+    otherwise(turn: Turn | ((sent: Sent) => Turn)) {
       fallback = turn
     },
     reset() {
@@ -73,8 +76,8 @@ export function createFakeLlm() {
       requests.length = 0
       fallback = { text: 'Гаразд.' }
     },
-    async start() {
-      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    async start(port = 0) {
+      await new Promise<void>((done) => server.listen(port, '127.0.0.1', done))
       return `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
     },
     async stop() {

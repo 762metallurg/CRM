@@ -16,6 +16,8 @@ const telegramPort = port + 1000
 const telegram = `http://127.0.0.1:${telegramPort}`
 const googlePort = port + 2000
 const google = `http://127.0.0.1:${googlePort}`
+const llmPort = port + 3000
+const llm = `http://127.0.0.1:${llmPort}`
 
 export default defineConfig({
   testDir: 'e2e',
@@ -36,6 +38,11 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: `node e2e/fake-llm.ts ${llmPort}`,
+      url: `${llm}/health`,
+      reuseExistingServer: false,
+    },
+    {
       command: `pnpm build && node apps/server/src/test/global-setup.ts ${database} && node apps/server/src/main.ts`,
       url: `${url}/health`,
       env: {
@@ -44,6 +51,9 @@ export default defineConfig({
         APP_URL: url,
         TELEGRAM_API_URL: telegram,
         GOOGLE_API_URL: google,
+        LLM_BASE_URL: `${llm}/v1`,
+        LLM_API_KEY: 'test',
+        LLM_MODEL: 'fake',
         GOOGLE_CLIENT_ID: fakeClient.id,
         GOOGLE_CLIENT_SECRET: fakeClient.secret,
         GOOGLE_ALLOWED_EMAILS: allowedGoogleEmails.join(','),

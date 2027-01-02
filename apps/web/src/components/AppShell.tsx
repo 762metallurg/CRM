@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react'
 import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Toaster } from 'sonner'
+import { Assistant } from '../features/assistant/Assistant.tsx'
 import { Commands } from '../features/command/Commands.tsx'
 import { GlobalSearch, SearchButton } from '../features/search/GlobalSearch.tsx'
 import { cn } from '../lib/cn.ts'
@@ -76,6 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Commands />
+      <Assistant />
       {/* Messages with an Undo button, used instead of confirmation dialogs. */}
       <Toaster position="bottom-center" />
     </div>

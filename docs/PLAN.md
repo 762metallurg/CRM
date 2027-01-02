@@ -410,8 +410,8 @@ reader pass has been done.
 
 ## 16. Phase 8: AI assistant
 
-Added to the plan on 2027-01-01. Status: the spike and the server side are built (reading only); there is no screen
-yet. A chat in which a signed-in user asks about their CRM and has tasks
+Added to the plan on 2027-01-01. Status: the spike, the server side and the chat screen are built (reading only); it
+has not been tried with a hosted model. A chat in which a signed-in user asks about their CRM and has tasks
 done for them. Models are reached through [LiteLLM](https://docs.litellm.ai/).
 
 ### First version
@@ -495,10 +495,19 @@ Run on 2027-01-01, details in [spikes/litellm](../spikes/litellm/README.md).
 
 Built on 2027-01-01, see [ARCHITECTURE.md](ARCHITECTURE.md#ai-assistant). Defaults taken:
 
-- 16 read tools. Changing anything waits for step 4; asked to, the assistant says what to do on screen.
+- 15 read tools. Changing anything waits for step 4; asked to, the assistant says what to do on screen.
 - Demo copies are refused until they have limits of their own (step 5).
 - Checked by hand with the spike's local model through LiteLLM: two Ukrainian questions about overdue tasks and a
   deal's amount got the right answers (the first ran into the 120-second limit near its end, on a CPU).
+
+### Chat screen (step 3)
+
+Built on 2027-01-02, see [UX.md](UX.md#3-key-screens). Defaults taken:
+
+- A panel over the page, as the record panel is. It is offered only when a model is set up, so the deployed site
+  shows nothing until the three settings are there.
+- Records under an answer are the ones the tools returned **and** the answer names. The model writes no links.
+- Earlier chats can be reopened, not deleted or renamed.
 
 ### To settle before starting
 

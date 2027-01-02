@@ -1,9 +1,11 @@
-import { Trash2, TriangleAlert, X } from 'lucide-react'
+import { Sparkles, Trash2, TriangleAlert, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/ui/button.tsx'
 import { cn } from '../../lib/cn.ts'
+import { useAssistantOffered } from '../assistant/offered.ts'
+import { loadAssistantPanel, openAssistant } from '../assistant/store.ts'
 import { isNotFound } from './data.ts'
 
 /** Two letters for the avatar. A quoted name, as in ТОВ «Явір», stands without its legal form. */
@@ -37,6 +39,7 @@ export function Frame(props: {
 }) {
   const { t } = useTranslation()
   const [tab, setTab] = useState<'history' | 'fields'>('history')
+  const assistant = useAssistantOffered()
   return (
     <>
       <header className="flex items-start gap-3 border-b border-line p-4 md:px-6">
@@ -52,6 +55,19 @@ export function Frame(props: {
           </Dialog.Title>
           <p className="text-sm break-words text-muted">{props.subtitle.filter(Boolean).join(' · ')}</p>
         </div>
+        {assistant && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-label={t('assistant.askAbout')}
+            title={t('assistant.askAbout')}
+            onPointerEnter={() => void loadAssistantPanel()}
+            onClick={openAssistant}
+          >
+            <Sparkles size={18} aria-hidden />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"

@@ -12,6 +12,7 @@ export const en = {
   keys: {
     search: 'Search and commands',
     create: 'Create',
+    assistant: 'Ask the assistant',
     find: 'Search',
     list: 'Move in a list',
     open: 'Open',
