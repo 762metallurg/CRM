@@ -46,7 +46,7 @@ export async function ask(question: string, open: TimelineRecord | undefined) {
 
   let id = chatId
   try {
-    const response = await fetch('/api/assistant/chat', {
+    const request: RequestInit = {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -57,7 +57,14 @@ export async function ask(question: string, open: TimelineRecord | undefined) {
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
       signal: stop.signal,
-    })
+    }
+    let response = await fetch('/api/assistant/chat', request)
+    // A stopped reply takes the server a moment to put away: asked again at once, it is still busy.
+    for (let tries = 0; response.status === 409 && tries < 5; tries++) {
+      await new Promise((done) => setTimeout(done, 400))
+      stop.signal.throwIfAborted()
+      response = await fetch('/api/assistant/chat', request)
+    }
     if (!response.ok || !response.body) {
       if (response.status === 401) setSessionEnded(true)
       const body = (await response.json().catch(() => ({}))) as { error?: string }
